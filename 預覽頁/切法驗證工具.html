@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>切法驗證工具</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<style>
+:root{--steel:#e9ecee;--panel:#fff;--ink:#17212b;--muted:#5a6672;--line:#cfd5da;--blue:#1e4f8f;--blue-soft:#e4ecf6;--marker:#ffd84d;--red:#b3261e;--green:#2f7d57;--green-soft:#e3f1ea;--amber-soft:#fff3cf;
+  --ui:"Avenir Next","Segoe UI","PingFang TC","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;--mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+*{box-sizing:border-box}
+[hidden]{display:none !important}
+body{margin:0;background:var(--steel);color:var(--ink);font-family:var(--ui);font-size:15.5px;line-height:1.65}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.wrap{max-width:1500px;margin:0 auto;padding:22px 18px 60px}
+h1{font-size:1.6rem;margin:0 0 4px}
+.lead{margin:0 0 12px;color:var(--muted);max-width:60em}
+.warn{background:var(--amber-soft);border:1.5px solid #d9b65a;border-radius:8px;padding:8px 14px;margin:0 0 16px;max-width:none}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,480px);gap:16px;align-items:start}
+.card{background:var(--panel);border:1.5px solid var(--ink);border-radius:8px;padding:14px 16px;margin-bottom:14px}
+.card h2{font-size:1.08rem;margin:0 0 8px;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.card h2 .n{background:var(--ink);color:#fff;border-radius:4px;padding:0 8px;font-size:.9rem}
+.card h2 small{font-weight:400;color:var(--muted);font-size:.86rem}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-bottom:8px}
+.f{display:flex;flex-direction:column;gap:2px;min-width:0}
+.f > span{font-size:.82rem;font-weight:600}
+.f input,.f select{border:1.5px solid var(--ink);border-radius:6px;padding:5px 8px;background:#fff;min-width:0}
+.f.grow{flex:1 1 220px}
+.f.num input{width:84px}
+textarea{width:100%;border:1.5px solid var(--ink);border-radius:6px;padding:8px 10px;background:#fff;min-height:110px;resize:vertical;font-family:var(--mono);font-size:.86rem}
+.btn{border:1.5px solid var(--ink);background:#fff;border-radius:6px;padding:5px 14px;font-weight:600;white-space:nowrap}
+.btn:hover{background:#f3f5f6}
+.btn.primary{background:var(--blue);border-color:var(--blue);color:#fff}
+.btn.primary:hover{background:#18427a}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.hint{font-size:.84rem;color:var(--muted);margin:4px 0 0}
+.status{font-size:.88rem;margin:6px 0 0;min-height:1.4em}
+.status.err{color:var(--red);font-weight:600;white-space:pre-wrap}
+.status.ok{color:var(--green);font-weight:600}
+.cks{display:flex;gap:6px 18px;flex-wrap:wrap;margin-bottom:8px}
+label.ck{display:flex;gap:7px;align-items:center;cursor:pointer}
+input[type=checkbox],input[type=radio]{width:17px;height:17px;accent-color:var(--blue);margin:0;flex:none}
+table{border-collapse:collapse;width:100%;font-size:.9rem}
+th,td{border-bottom:1px solid var(--line);padding:5px 8px;text-align:left;vertical-align:top}
+th{font-size:.8rem;color:var(--muted);font-weight:600;border-bottom:1.5px solid var(--ink);white-space:nowrap}
+td.r,th.r{text-align:right;font-variant-numeric:tabular-nums}
+.tw{overflow-x:auto}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;margin-top:10px}
+.col{border:1.5px solid var(--line);border-radius:8px;padding:8px;min-width:0}
+.col h3{margin:0 0 6px;font-size:.92rem}
+.hit{display:block;width:100%;text-align:left;background:#fff;border:1.5px solid var(--line);border-radius:6px;padding:6px 8px;margin-bottom:6px;line-height:1.4}
+.hit:hover{border-color:var(--blue)}
+.hit b{font-size:.86rem}
+.hit small{display:block;color:var(--muted);font-size:.78rem}
+.hit span{display:block;font-size:.82rem;color:#3b4652;overflow-wrap:anywhere}
+.answer{border:1.5px solid var(--blue);background:var(--blue-soft);border-radius:8px;padding:10px 14px;margin-top:10px;white-space:pre-wrap;overflow-wrap:anywhere}
+h3.sub{font-size:.95rem;margin:14px 0 6px}
+h3.sub small{font-weight:400;color:var(--muted);font-size:.84rem}
+#anTable th{width:9.5em;text-align:left;border-bottom:1px solid var(--line);color:var(--ink);font-size:.9rem}
+#anTable td b.y{color:var(--green)}#anTable td b.n{color:var(--red)}
+.opt{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;align-items:start;border:1.5px solid var(--line);border-radius:8px;padding:8px 12px;margin-bottom:6px;cursor:pointer}
+.opt:hover{border-color:var(--blue)}
+.opt.on{border-color:var(--blue);background:var(--blue-soft)}
+.opt.dis{cursor:not-allowed;background:#f4f5f6;color:var(--muted)}
+.opt input{margin-top:5px}
+.opt .nm{font-weight:700}
+.opt .rec{display:inline-block;background:var(--green);color:#fff;border-radius:4px;font-size:.76rem;padding:0 7px;margin-left:8px;font-weight:700}
+.opt .est{color:var(--muted);font-size:.86rem;margin-left:8px;font-weight:400}
+.opt .why{grid-column:2;font-size:.86rem;color:#3b4652}
+.miss td{color:var(--red)}.soft td{color:#8a5a00}
+.yes{color:var(--green);font-weight:700}.no{color:var(--red);font-weight:700}
+.sum td{font-weight:700;background:var(--green-soft)}
+/* 檢視 */
+.viewer{position:sticky;top:10px}
+.seg{display:flex;border:1.5px solid var(--ink);border-radius:6px;overflow:hidden;flex-wrap:wrap}
+.seg button{background:#fff;border:none;border-right:1.5px solid var(--ink);padding:3px 10px;font-size:.86rem;flex:1}
+.seg button:last-child{border-right:none}
+.seg button[aria-pressed="true"]{background:var(--ink);color:#fff}
+.clist{list-style:none;margin:8px 0;padding:0;max-height:210px;overflow:auto;border:1.5px solid var(--line);border-radius:6px}
+.clist button{display:block;width:100%;text-align:left;background:#fff;border:none;border-bottom:1px solid var(--line);padding:4px 8px;font-size:.84rem;line-height:1.35}
+.clist button:hover{background:#f3f5f6}
+.clist button[aria-current="true"]{background:var(--blue-soft);box-shadow:inset 3px 0 0 var(--blue)}
+.clist small{color:var(--muted)}
+.pgbar{display:flex;gap:8px;align-items:center;margin:6px 0;font-size:.88rem}
+.pgbar .grow{flex:1}
+.pagebox{position:relative;border:1.5px solid var(--ink);background:#fff;overflow:hidden;max-height:calc(100vh - 380px);min-height:260px;overflow-y:auto}
+.pageinner{position:relative}
+.pageinner canvas{display:block;width:100%;height:auto}
+.fr{position:absolute;border:2px dashed #7f9cc6;border-radius:2px;cursor:pointer;background:transparent;padding:0}
+.fr:hover{border-color:var(--blue)}
+.fr.on{border:3px solid var(--blue);background:rgba(30,79,143,.10)}
+.fr i{position:absolute;top:-1px;right:-1px;background:var(--blue);color:#fff;font-style:normal;font-size:.68rem;font-weight:700;padding:0 5px;border-radius:0 0 0 6px;line-height:1.5}
+.txt{border:1.5px solid var(--line);border-radius:6px;padding:8px 10px;margin-top:8px;font-size:.84rem;white-space:pre-wrap;max-height:150px;overflow:auto;overflow-wrap:anywhere;background:#fafbfc}
+@media (max-width:1000px){.grid{grid-template-columns:1fr}.viewer{position:static}.pagebox{max-height:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>切法驗證工具</h1>
+  <p class="lead">放入一份 PDF，用幾種不同的切法切成段落，再用同一批問題比較哪一種切法比較找得到對的地方。PDF 在你的瀏覽器裡拆解。</p>
+  <p class="warn"><b>注意：</b>只要用到「比對」或「回答」，切好的文字就會送到 OpenAI。未公開的文件請先取得同意再放。只用「關鍵字」找資料時，不會送出任何內容。金鑰只留在這個頁面的記憶裡，關掉就消失。</p>
+
+  <div class="grid">
+    <div>
+      <section class="card">
+        <h2><span class="n">1</span>連線 <small>只用關鍵字測試的話可以跳過</small></h2>
+        <div class="row">
+          <label class="f grow"><span>OpenAI 金鑰</span><input id="key" type="password" autocomplete="off" placeholder="sk-..."></label>
+          <label class="f grow"><span>接口位置</span><input id="base" value="https://api.openai.com/v1"></label>
+          <button class="btn primary" id="connect">連線並取得模型清單</button>
+        </div>
+        <div class="row">
+          <label class="f grow"><span>回答用的模型</span><input id="chatModel" list="chatList" placeholder="連線後可選，也可自行輸入"><datalist id="chatList"></datalist></label>
+          <label class="f grow"><span>比對用的模型</span><input id="embModel" list="embList" placeholder="連線後可選，也可自行輸入"><datalist id="embList"></datalist></label>
+          <label class="f"><span>回答走哪個接口</span><select id="apiKind"><option value="responses">Responses（較新）</option><option value="chat">Chat Completions</option></select></label>
+        </div>
+        <p class="status" id="connStatus"></p>
+        <p class="hint">累計用量：<b id="usage">0</b> token</p>
+      </section>
+
+      <section class="card">
+        <h2><span class="n">2</span>放入 PDF</h2>
+        <div class="row"><input type="file" id="file" accept="application/pdf,.pdf"></div>
+        <p class="status" id="pdfStatus"></p>
+        <label class="ck" style="margin-top:6px"><input type="checkbox" id="useLabel" disabled><span id="useLabelText">頁碼用紙上印的（這份 PDF 沒讀到印的頁碼）</span></label>
+        <div id="advice" hidden>
+          <h3 class="sub">分析結果</h3><div class="tw"><table id="anTable"></table></div>
+          <h3 class="sub">切法選擇 <small>已依分析結果預選，可以改</small></h3><div id="opts" role="radiogroup" aria-label="切法選擇"></div>
+        </div>
+        <details id="tocBox" hidden style="margin-top:8px"><summary id="tocSum" style="cursor:pointer;font-weight:600"></summary><div class="tw" id="tocTable" style="max-height:320px;overflow:auto;margin-top:6px"></div></details>
+      </section>
+
+      <section class="card">
+        <h2><span class="n">3</span>比較多種切法 <small>放入 PDF 後已自動切好；改了下面的數字再按「重新切段」</small></h2>
+        <div class="cks">
+          <label class="ck"><input type="checkbox" class="m" value="fixed" checked>固定長度</label>
+          <label class="ck"><input type="checkbox" class="m" value="page" checked>一頁一段</label>
+          <label class="ck"><input type="checkbox" class="m" value="heading" checked>照標題</label>
+          <label class="ck"><input type="checkbox" class="m" value="item" checked>照項目</label>
+          <label class="ck"><input type="checkbox" class="m" value="toc" id="mToc" disabled><span id="mTocText">照目錄（這份 PDF 沒找到目錄）</span></label>
+        </div>
+        <div class="row">
+          <label class="f num"><span>固定長度：每段字數</span><input id="fxSize" type="number" value="220" min="40" max="2000"></label>
+          <label class="f num"><span>前後重疊字數</span><input id="fxOver" type="number" value="40" min="0" max="500"></label>
+          <label class="f num"><span>其他切法：單段上限字數</span><input id="maxWords" type="number" value="600" min="100" max="5000"></label>
+          <button class="btn primary" id="chunk" disabled>重新切段</button>
+        </div>
+        <p class="hint">字數以英文單字計。照標題：從字體大小和粗體認出標題，少於 20 字的小節會併進下一節。照項目：一個項目或步驟連同底下的說明算一段。照目錄：用 PDF 的書籤或印出來的目錄，每一條算一段，太長的再照項目細分。超過上限的段落會再依固定長度細分。</p>
+        <div class="tw" id="stats"></div>
+      </section>
+
+      <section class="card">
+        <h2><span class="n">4</span>找資料的方式</h2>
+        <div class="cks">
+          <label class="ck"><input type="radio" name="mode" value="kw" checked>關鍵字</label>
+          <label class="ck"><input type="radio" name="mode" value="emb">比對（embedding）</label>
+          <label class="ck"><input type="radio" name="mode" value="both">兩種一起</label>
+          <label class="f num" style="flex-direction:row;align-items:center;gap:8px"><span>每次取前幾段</span><input id="topk" type="number" value="3" min="1" max="10" style="width:60px"></label>
+        </div>
+        <div class="row"><button class="btn" id="embed" disabled>建立比對資料</button><span class="hint" id="embHint">選「比對」或「兩種一起」時才需要。會把所有勾選切法的段落送去 OpenAI 轉成數字。</span></div>
+        <p class="status" id="embStatus"></p>
+      </section>
+
+      <section class="card">
+        <h2><span class="n">5</span>單題測試</h2>
+        <div class="row">
+          <label class="f grow"><span>問題</span><input id="q" autocomplete="off"></label>
+          <button class="btn primary" id="search" disabled>找資料</button>
+        </div>
+        <div class="cols" id="results"></div>
+        <div class="row" id="ansRow" hidden style="margin-top:10px">
+          <label class="f"><span>用哪種切法找到的段落來回答</span><select id="ansMethod"></select></label>
+          <button class="btn" id="answer">請模型回答</button>
+        </div>
+        <p class="status" id="ansStatus"></p>
+        <div class="answer" id="answerBox" hidden></div>
+      </section>
+
+      <section class="card">
+        <h2><span class="n">6</span>批次測試 <small>算出各切法的命中率</small></h2>
+        <p class="hint" style="margin:0 0 6px" id="batchHint"></p>
+        <textarea id="batch" placeholder="How do I align mixed-size originals? | 1&#10;What should I do if the ADF does not detect the originals? | 2&#10;How do I adjust the output tray angle? | 3"></textarea>
+        <div class="row" style="margin-top:8px"><button class="btn primary" id="runBatch" disabled>執行批次測試</button></div>
+        <p class="status" id="batchStatus"></p>
+        <div class="tw" id="batchOut"></div>
+      </section>
+    </div>
+
+    <aside class="card viewer">
+      <h2>檢視 <small>段落清單與它在頁面上的位置</small></h2>
+      <div class="seg" id="mtabs" role="group" aria-label="切法"></div>
+      <ul class="clist" id="clist"></ul>
+      <div class="pgbar"><button class="btn" id="prevPg" disabled>上一頁</button><span id="pgLabel">尚未放入 PDF</span><span class="grow"></span><button class="btn" id="nextPg" disabled>下一頁</button></div>
+      <div class="pagebox"><div class="pageinner" id="pageinner"><canvas id="cv"></canvas></div></div>
+      <div class="txt" id="ctext" hidden></div>
+    </aside>
+  </div>
+</div>
+
+<script>
+/* ============ 基本 ============ */
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const NAME={fixed:"固定長度",page:"一頁一段",heading:"照標題",item:"照項目",toc:"照目錄"};
+const PGRE=/^(?:[-–—]\s*)?(\d{1,4}|[ivxlcdm]{1,6}|\d{1,2}[-–.]\d{1,3})(?:\s*[-–—])?$/i;   /* 像頁碼的字：12、iv、2-15 */
+const useLabel=()=>$("useLabel").checked&&!$("useLabel").disabled;
+const pgName=p=>{ const pg=ST.pages[p-1]; return useLabel()&&pg&&pg.label!=null?pg.label:p; };
+const pgList=ps=>ps.map(pgName).join("、");
+const norm=s=>s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu,"");
+const ST={pdf:null,pages:[],lines:[],body:0,chunks:{},emb:{},usage:0,method:null,sel:null,pg:1,results:null,renderSeq:0};
+const setStatus=(id,msg,kind)=>{const e=$(id); e.textContent=msg||""; e.className="status"+(kind?" "+kind:"");};
+const wc=s=>(s.trim().match(/\S+/g)||[]).length;
+const addUsage=n=>{ST.usage+=n||0; $("usage").textContent=ST.usage.toLocaleString();};
+if(window.pdfjsLib) pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+
+/* ============ 連 OpenAI（所有對外連線都走這一個函式） ============ */
+async function api(path,body){
+  const base=$("base").value.trim().replace(/\/+$/,""); const key=$("key").value.trim();
+  if(!key) throw new Error("請先填入金鑰。");
+  let r;
+  try{ r=await fetch(base+path,{method:body?"POST":"GET",headers:{"Authorization":"Bearer "+key,...(body?{"Content-Type":"application/json"}:{})},body:body?JSON.stringify(body):undefined}); }
+  catch(e){ throw new Error("連不上 "+base+"。若是在預覽視窗裡開啟，請下載檔案後改用瀏覽器直接開。（"+e.message+"）"); }
+  const text=await r.text(); let data; try{ data=JSON.parse(text); }catch(e){ data=null; }
+  if(!r.ok) throw new Error("接口回報錯誤 "+r.status+"："+((data&&data.error&&data.error.message)||text.slice(0,300)));
+  if(data&&data.usage) addUsage(data.usage.total_tokens||0);
+  return data;
+}
+$("connect").onclick=async()=>{
+  setStatus("connStatus","連線中…");
+  try{
+    const d=await api("/models"); const all=(d.data||[]).slice().sort((a,b)=>(b.created||0)-(a.created||0)).map(m=>m.id);
+    const emb=all.filter(id=>/embed/i.test(id));
+    const chat=all.filter(id=>!/embed|image|audio|realtime|transcri|tts|whisper|moderation|dall|sora|video|speech|search|computer/i.test(id));
+    $("chatList").innerHTML=chat.map(id=>`<option value="${esc(id)}">`).join(""); $("embList").innerHTML=emb.map(id=>`<option value="${esc(id)}">`).join("");
+    if(!$("chatModel").value&&chat[0]) $("chatModel").value=chat[0]; if(!$("embModel").value&&emb[0]) $("embModel").value=emb[0];
+    setStatus("connStatus",`已連線。可用於回答的模型 ${chat.length} 個、比對模型 ${emb.length} 個，已依新舊排序並預選最新的，可自行更換。`,"ok"); refreshButtons();
+  }catch(e){ setStatus("connStatus",e.message,"err"); }
+};
+async function embedTexts(texts){
+  const model=$("embModel").value.trim(); if(!model) throw new Error("請先選比對用的模型。");
+  const out=[]; let i=0;
+  while(i<texts.length){ const batch=[]; let chars=0; while(i<texts.length&&batch.length<64&&chars<60000){ const s=texts[i].slice(0,24000); batch.push(s); chars+=s.length; i++; }
+    const d=await api("/embeddings",{model,input:batch});
+    d.data.slice().sort((a,b)=>a.index-b.index).forEach(x=>{ const v=x.embedding; const n=Math.hypot(...v)||1; out.push(v.map(a=>a/n)); });
+  }
+  return out;
+}
+async function askModel(instructions,user){
+  const model=$("chatModel").value.trim(); if(!model) throw new Error("請先選回答用的模型。");
+  if($("apiKind").value==="responses"){
+    const d=await api("/responses",{model,instructions,input:user});
+    if(typeof d.output_text==="string"&&d.output_text) return d.output_text;
+    const parts=(d.output||[]).flatMap(o=>o.content||[]).filter(c=>c.type==="output_text"||typeof c.text==="string").map(c=>c.text);
+    if(!parts.length) throw new Error("接口有回應，但找不到文字內容。可改用 Chat Completions 再試。");
+    return parts.join("\n");
+  }
+  const d=await api("/chat/completions",{model,messages:[{role:"system",content:instructions},{role:"user",content:user}]});
+  return d.choices[0].message.content;
+}
+
+/* ============ 拆 PDF：取出每一行文字、位置、字體大小、是否粗體 ============ */
+$("file").onchange=async e=>{
+  const f=e.target.files[0]; if(!f) return;
+  if(!window.pdfjsLib){ setStatus("pdfStatus","拆 PDF 的元件沒有載入。這個工具需要連得到網路才能用。","err"); return; }
+  setStatus("pdfStatus","讀取中…"); ST.an=null; ST.rec=null; ST.adopt=null; $("advice").hidden=true; ST.toc=null; ST.tocPages=[]; $("tocBox").hidden=true; $("mToc").disabled=true; $("mToc").checked=false; $("mTocText").textContent="照目錄（這份 PDF 沒找到目錄）"; ST.chunks={}; ST.emb={}; ST.results=null; $("stats").innerHTML=""; $("results").innerHTML=""; $("batchOut").innerHTML="";
+  try{
+    ST.pdf=await pdfjsLib.getDocument({data:await f.arrayBuffer()}).promise; ST.pages=[]; ST.lines=[];
+    /* 第一遍：把每頁的文字片段和「像頁碼的字」收起來 */
+    const raw=[];
+    for(let p=1;p<=ST.pdf.numPages;p++){
+      setStatus("pdfStatus",`拆解第 ${p} / ${ST.pdf.numPages} 頁…`);
+      const page=await ST.pdf.getPage(p); const vp=page.getViewport({scale:1}); const H=vp.height, W=vp.width;
+      try{ await page.getOperatorList(); }catch(_){}
+      const tc=await page.getTextContent(); const items=[];
+      for(const it of tc.items){ if(!it.str||!it.str.trim()) continue; const tr=it.transform; const size=Math.hypot(tr[2],tr[3])||it.height||10; let name="";
+        try{ if(page.commonObjs.has(it.fontName)) name=(page.commonObjs.get(it.fontName)||{}).name||""; }catch(_){}
+        items.push({str:it.str,x:tr[4],base:tr[5],w:it.width,size,bold:/bold|black|heavy|semibold|demi/i.test(name)}); }
+      /* 像頁碼的字：在頁首或頁尾、左右沒有緊鄰其他字 */
+      const zone=items.filter(i=>i.base>H*0.90||i.base<H*0.08);
+      const cands=zone.filter(i=>PGRE.test(i.str.trim())&&!zone.some(o=>o!==i&&Math.abs(o.base-i.base)<3&&((o.x>=i.x&&o.x-(i.x+i.w)<30)||(o.x<i.x&&i.x-(o.x+o.w)<30))))
+        .map(i=>{ const v=i.str.trim().match(PGRE)[1]; return {val:v,num:/^\d+$/.test(v)?+v:null,zone:i.base<H*0.08?"bot":"top"}; });
+      raw.push({H,W,items,cands});
+    }
+    /* 印的頁碼：先找出最多頁共同符合的「頁碼減頁次」差距，再逐頁挑符合的那一個；
+       這樣目錄頁最下面一行的數字不會被誤當成頁碼。 */
+    const votes={}; raw.forEach((r,i)=>r.cands.forEach(c=>{ if(c.num!=null){ const k=(c.num-(i+1))+"|"+c.zone; votes[k]=(votes[k]||0)+1; } }));
+    const best=Object.keys(votes).sort((a,b)=>votes[b]-votes[a])[0]; const strong=best&&votes[best]>=Math.max(2,raw.length*0.3);
+    const off=strong?+best.split("|")[0]:null, dz=best?best.split("|")[1]:"bot";
+    raw.forEach((r,i)=>{ let c=null;
+      if(strong) c=r.cands.find(x=>x.num!=null&&x.zone===dz&&x.num-(i+1)===off)||r.cands.find(x=>x.zone===dz&&x.num==null);
+      else c=r.cands.find(x=>x.zone===dz)||r.cands[0];
+      r.label=c?c.val:null; });
+    /* 正文欄位的左右邊界：用整份文件裡夠長的文字片段來定，頁邊的章節標籤落在邊界外 */
+    const longs=raw.flatMap(r=>r.items.filter(i=>i.str.trim().length>=30));
+    let colL=-Infinity,colR=Infinity; if(longs.length>=5){ const xs=longs.map(i=>i.x).sort((a,b)=>a-b), xe=longs.map(i=>i.x+i.w).sort((a,b)=>a-b); colL=xs[Math.floor(xs.length*0.02)]; colR=xe[Math.min(xe.length-1,Math.floor(xe.length*0.98))]; }
+    /* 第二遍：組成一行一行 */
+    raw.forEach((r,idx)=>{ const p=idx+1, H=r.H, W=r.W;
+      const items=r.items.filter(i=>!(i.str.trim().length<=4&&(i.x+i.w<colL-8||i.x>colR+8)));
+      items.sort((a,b)=>(b.base-a.base)||(a.x-b.x));
+      const lines=[]; let cur=null;
+      for(const it of items){
+        if(cur&&Math.abs(it.base-cur.base)<=Math.max(it.size,cur.size)*0.45){ cur.items.push(it); cur.size=Math.max(cur.size,it.size); } else { cur={base:it.base,size:it.size,items:[it]}; lines.push(cur); }
+      }
+      const pl=lines.map(l=>{ l.items.sort((a,b)=>a.x-b.x); let text="",prevEnd=null,chars=0,bchars=0,size=0;
+        for(const it of l.items){ if(prevEnd!==null&&it.x-prevEnd>it.size*0.15&&!text.endsWith(" ")) text+=" "; text+=it.str; prevEnd=it.x+it.w; const n=it.str.trim().length; chars+=n; if(it.bold) bchars+=n; size=Math.max(size,it.size); }
+        text=text.replace(/\s+/g," ").trim(); const x0=l.items[0].x, x1=Math.max(...l.items.map(i=>i.x+i.w));
+        const top=H-l.base-size*0.82, bottom=H-l.base+size*0.26;
+        const last=l.items[l.items.length-1], prev=l.items[l.items.length-2]; const lastNum=prev&&PGRE.test(last.str.trim())?{val:last.str.trim(),gap:last.x-(prev.x+prev.w)}:null;
+        return {p,text,x0,x1,top,bottom,size,lastNum,bold:chars>0&&bchars/chars>0.9,margin:(bottom<H*0.10)||(top>H*0.93)}; }).filter(l=>l.text);
+      ST.pages.push({w:W,h:H,lines:pl,label:r.label}); ST.lines.push(...pl);
+    });
+    const hist={}; for(const l of ST.lines){ if(l.margin) continue; const k=Math.round(l.size*2)/2; hist[k]=(hist[k]||0)+l.text.length; }
+    ST.body=+Object.keys(hist).sort((a,b)=>hist[b]-hist[a])[0]||10;
+    const body=ST.lines.filter(l=>!l.margin); const boldShare=body.filter(l=>l.bold).reduce((a,l)=>a+l.text.length,0)/Math.max(1,body.reduce((a,l)=>a+l.text.length,0));
+    ST.useBold=boldShare<0.35; markHeadings();
+    ST.labelToPage=new Map(); ST.pages.forEach((pg,i)=>{ if(pg.label!=null){ const k=String(pg.label).toLowerCase(); if(!ST.labelToPage.has(k)) ST.labelToPage.set(k,i+1); } });
+    const nLab=ST.pages.filter(pg=>pg.label!=null).length; const labOk=nLab>=Math.max(1,ST.pages.length*0.6);
+    $("useLabel").disabled=!labOk; $("useLabel").checked=labOk; $("useLabelText").textContent=labOk?`頁碼用紙上印的（${ST.pages.length} 頁中有 ${nLab} 頁讀到印的頁碼）`:"頁碼用紙上印的（這份 PDF 沒讀到足夠的印刷頁碼）";
+    setStatus("pdfStatus","整理目錄…"); await buildToc(); updateHints();
+    const nH=bodyLines().filter(l=>l.heading).length;
+    setStatus("pdfStatus",`完成：${ST.pdf.numPages} 頁，${body.length} 行內文，內文字體約 ${ST.body} 級，認出 ${nH} 個標題。${body.length<ST.pdf.numPages*3?"文字很少，這份 PDF 可能是掃描的圖片，取不出文字。":""}`,body.length?"ok":"err");
+    ST.pg=1; ST.sel=null; ST.method=null; analyse(); ST.rec=recommend(); ST.adopt=ST.rec.m;
+    if(ST.an.textOk){ const box=document.querySelector(`.m[value="${ST.adopt}"]`); if(box) box.checked=true; runChunk(); }
+    else { renderAdvice(); renderTabs(); renderPage(); refreshButtons(); }
+  }catch(err){ setStatus("pdfStatus","讀取失敗："+err.message,"err"); }
+};
+async function readOutline(){
+  let o=null; try{ o=await ST.pdf.getOutline(); }catch(_){ } if(!o||!o.length) return [];
+  const out=[];
+  async function walk(items,level){ for(const it of items){ let page=null,y=null;
+      try{ let d=it.dest; if(typeof d==="string") d=await ST.pdf.getDestination(d);
+        if(Array.isArray(d)&&d[0]!=null){ page=(typeof d[0]==="number"?d[0]:await ST.pdf.getPageIndex(d[0]))+1; const k=d[1]&&d[1].name;
+          if(k==="XYZ"&&typeof d[3]==="number") y=d[3]; else if((k==="FitH"||k==="FitBH")&&typeof d[2]==="number") y=d[2]; } }catch(_){ }
+      out.push({level:Math.min(level,6),title:(it.title||"").replace(/\s+/g," ").trim(),page,y});
+      if(it.items&&it.items.length) await walk(it.items,level+1); } }
+  await walk(o,1); return out;
+}
+function tocLine(l){   /* 判斷一行是不是「標題……頁碼」 */
+  const m=l.text.match(/^(.*?\S)\s*(?:[.·…]\s*){3,}(\d{1,4}|[ivxlc]{1,6}|\d{1,2}[-–]\d{1,3})$/i); if(m) return {title:m[1],label:m[2]};
+  if(l.lastNum&&l.lastNum.gap>=18){ const t=l.text.slice(0,l.text.lastIndexOf(l.lastNum.val)).replace(/[.·…\s]+$/,"").trim(); if(t.length>=2) return {title:t,label:l.lastNum.val.match(PGRE)[1]}; }
+  return null;
+}
+function readPrintedToc(){
+  const n=ST.pages.length, lim=Math.min(n,Math.max(12,Math.ceil(n*0.2))); const entries=[]; let started=false; ST.tocPages=[];
+  for(let p=1;p<=n;p++){ const ls=ST.pages[p-1].lines.filter(l=>!l.margin); const parsed=ls.map(tocLine); const cnt=parsed.filter(Boolean).length;
+    if(!(cnt>=4&&cnt/ls.length>=0.4)){ if(started||p>=lim) break; continue; }   /* 目錄只會從前段開始，但開始之後可以一直延續 */
+    started=true; ST.tocPages.push(p); let pend=null;
+    ls.forEach((l,i)=>{ const e=parsed[i];
+      if(e){ const join=pend&&Math.abs(pend.x0-l.x0)<40; entries.push({title:((join?pend.text+" ":"")+e.title).trim(),label:e.label,x0:join?Math.min(pend.x0,l.x0):l.x0,size:l.size}); pend=null; }
+      else pend=/^(table of )?contents$/i.test(l.text)?null:l; }); }
+  const nums=entries.map(e=>/^\d+$/.test(e.label)?+e.label:null).filter(v=>v!=null); let up=0; for(let i=1;i<nums.length;i++) if(nums[i]>=nums[i-1]) up++;
+  if(entries.length<5||nums.length<entries.length*0.6||up/Math.max(1,nums.length-1)<0.85){ ST.tocPages=[]; return []; }
+  const sizes=entries.map(e=>e.size).sort((a,b)=>a-b), med=sizes[Math.floor(sizes.length/2)]||10; const keyOf=e=>Math.round(e.x0/4)*4-(e.size>=med*1.12?1000:0);
+  const xs=[...new Set(entries.map(keyOf))].sort((a,b)=>a-b);
+  entries.forEach(e=>{ e.level=Math.min(6,xs.indexOf(keyOf(e))+1); e.page=ST.labelToPage.get(String(e.label).toLowerCase())||null; });
+  return entries;
+}
+function locate(e){   /* 把一條目錄對到某一頁的某一行 */
+  if(!e.page) return {status:"miss"};
+  const hit=(l,key)=>{ const t=norm(l.text); return t.startsWith(key)||(t.length>=6&&key.startsWith(t)); };
+  for(const pp of [e.page,e.page+1]){ const pg=ST.pages[pp-1]; if(!pg) continue; const ls=pg.lines;
+    if(e.y!=null&&pp===e.page){ const top=pg.h-e.y; const i=ls.findIndex(l=>!l.margin&&l.bottom>top-2); if(i>=0) return {page:pp,line:ls[i],status:"ok"}; }
+    const key=norm(e.title).slice(0,28); if(key.length>=4){ let i=ls.findIndex(l=>!l.margin&&l.heading&&hit(l,key)); if(i<0) i=ls.findIndex(l=>!l.margin&&hit(l,key)); if(i>=0) return {page:pp,line:ls[i],status:pp===e.page?"ok":"next"}; } }
+  const first=ST.pages[e.page-1].lines.find(l=>!l.margin); return first?{page:e.page,line:first,status:"top"}:{status:"miss"};
+}
+async function buildToc(){
+  const printed=readPrintedToc();   /* 即使有書籤也先跑一次，為了知道印刷目錄在哪幾頁，切段時要跳過 */
+  let entries=await readOutline(); let source="outline";
+  if(entries.filter(e=>e.page).length<3){ entries=printed; source="printed"; }
+  if(entries.length<3){ ST.toc=null; return; }
+  entries.forEach(e=>e.loc=locate(e)); ST.toc={source,entries};
+  const ok=entries.filter(e=>e.loc.status==="ok").length, next=entries.filter(e=>e.loc.status==="next").length, top=entries.filter(e=>e.loc.status==="top").length, miss=entries.filter(e=>e.loc.status==="miss").length;
+  $("mToc").disabled=false; $("mToc").checked=true; $("mTocText").textContent="照目錄";
+  $("tocSum").textContent=`目錄對照：來源是${source==="outline"?" PDF 書籤":"印出來的目錄（PDF 第 "+ST.tocPages[0]+" 至 "+ST.tocPages[ST.tocPages.length-1]+" 頁）"}，共 ${entries.length} 條。對上 ${ok+next} 條${next?`（其中 ${next} 條在下一頁才找到標題）`:""}，${top} 條只對到頁、位置用該頁開頭代替，${miss} 條對不上。`;
+  const word={ok:"對上",next:"標題在下一頁",top:"只對到頁",miss:"對不上"};
+  $("tocTable").innerHTML=`<table><thead><tr><th>層</th><th>目錄標題</th>${source==="printed"?"<th>目錄寫的頁碼</th>":""}<th>PDF 第幾頁</th><th>結果</th></tr></thead><tbody>${entries.map(e=>`<tr class="${e.loc.status==="miss"?"miss":e.loc.status==="ok"?"":"soft"}"><td>${e.level}</td><td style="padding-left:${8+(e.level-1)*14}px">${esc(e.title)}</td>${source==="printed"?`<td>${esc(e.label)}</td>`:""}<td>${e.loc.page||""}</td><td>${word[e.loc.status]}</td></tr>`).join("")}</tbody></table>`;
+  $("tocBox").hidden=false;
+}
+/* 分析：只整理拆解時已經得到的資訊，不另外讀檔 */
+function analyse(){
+  const all=ST.lines.filter(l=>!l.margin), n=ST.pages.length; const body=bodyLines(), cp=Math.max(1,n-(ST.tocPages||[]).length); const nLab=ST.pages.filter(pg=>pg.label!=null).length;
+  const toc=ST.toc?{source:ST.toc.source,n:ST.toc.entries.length,matched:ST.toc.entries.filter(e=>e.loc.status!=="miss").length}:null;
+  const heads=body.filter(l=>l.heading); const raw=sections().map(s=>s.lines.reduce((a,l)=>a+wc(l.text),0)); const merged=mergeShort(sections(),20,"count");
+  const dense={short:raw.length?raw.filter(w=>w<20).length/raw.length:0,rawN:raw.length,mergedN:merged.length,mergedAvg:merged.length?Math.round(merged.reduce((a,s)=>a+s.w,0)/merged.length):0,
+    boldShare:heads.length?heads.filter(l=>l.hBy==="bold").length/heads.length:0,linesPer:heads.length?body.length/heads.length:Infinity};
+  ST.an={textOk:all.length>=n*3,pages:n,cp,lines:all.length,nLab,labOk:nLab>=Math.max(1,n*0.6),toc,nH:heads.length,dense,wpp:Math.round(body.reduce((a,l)=>a+wc(l.text),0)/cp)};
+}
+/* 建議規則：有目錄且對得回頁面 → 照目錄；否則標題夠多 → 照標題（標題過多時先合併，疑似誤認則跳過）；否則每頁字數不多 → 一頁一段；其餘 → 固定長度 */
+function recommend(){
+  const a=ST.an, notes={}; if(!a.textOk) return {m:null,notes};
+  if(a.toc){ if(a.toc.matched/a.toc.n>=0.9) return {m:"toc",why:`目錄有 ${a.toc.n} 條，其中 ${a.toc.matched} 條對得回頁面。`,notes};
+    notes.toc=`目錄有 ${a.toc.n} 條，但只有 ${a.toc.matched} 條對得回頁面（不到九成），不建議使用。`; }
+  else notes.toc="這份文件沒有找到目錄。";
+  const per=a.cp/Math.max(1,a.nH), perTxt=per>=10?Math.round(per):Math.round(per*10)/10;
+  const pre=a.toc?"目錄對不太上；":"沒有目錄；"; let headWord="標題很少";
+  if(a.nH>=3&&per<=3){ const d=a.dense;
+    if(d.short<0.3) return {m:"heading",why:`${pre}認出 ${a.nH} 個標題，平均每 ${perTxt} 頁一個。`,notes};
+    /* 標題過多：三成以上的小節少於 20 字。先分辨標題是真的還是誤認的 */
+    const fake=d.boldShare>=0.5||d.linesPer<2||d.mergedAvg<25;
+    if(!fake) return {m:"heading",why:`${pre}認出 ${a.nH} 個標題。標題很密（${Math.round(d.short*100)}% 的小節少於 20 字），過短的小節已合併，${d.rawN} 節併成 ${d.mergedN} 段。`,notes};
+    notes.heading=`認出 ${a.nH} 個標題，但${d.boldShare>=0.5?"多半只是粗體字":d.linesPer<2?"幾乎每兩行就一個":"合併後每段仍然太短"}，很可能不是真的標題，不建議照標題。`; headWord="標題不可靠";
+  } else notes.heading=`只認出 ${a.nH} 個標題${a.nH?"，平均每 "+perTxt+" 頁一個":""}，照標題會切得太粗。`;
+  if(a.wpp<=500) return {m:"page",why:`沒有可用的目錄，${headWord}，每頁平均 ${a.wpp} 字，一頁當一段大小適中。`,notes};
+  notes.page=`每頁平均 ${a.wpp} 字，一頁當一段偏長。`;
+  return {m:"fixed",why:`沒有可用的目錄，${headWord}，每頁平均 ${a.wpp} 字偏多，用固定長度切比較平均。`,notes};
+}
+const OPTS=["toc","heading","item","page","fixed"]; const OPTNAME={toc:"以目錄切分",heading:"照標題",item:"照項目",page:"一頁一段",fixed:"定長度"};
+function renderAdvice(){
+  const a=ST.an; if(!a){ $("advice").hidden=true; return; } $("advice").hidden=false;
+  const yn=(ok,t)=>`<b class="${ok?"y":"n"}">${ok?"有":"沒有"}</b>${t?"　"+t:""}`;
+  $("anTable").innerHTML=`<tr><th>印的頁碼</th><td>${yn(a.labOk,a.nLab?`${a.pages} 頁中有 ${a.nLab} 頁讀到`:"")}</td></tr>
+    <tr><th>目錄</th><td>${a.toc?yn(true,`${a.toc.source==="outline"?"來源是 PDF 書籤":"來源是印出來的目錄"}，${a.toc.n} 條，${a.toc.matched} 條對得回頁面`):yn(false,"")}</td></tr>
+    <tr><th>可取出文字</th><td>${a.textOk?yn(true,`${a.lines} 行內文`):`<b class="n">取不出來</b>　這份 PDF 可能是掃描的圖片，目前無法處理。`}</td></tr>
+    <tr><th>標題</th><td>認出 ${a.nH} 個${a.nH?`，平均每 ${Math.round(a.cp/a.nH*10)/10} 頁一個`:""}${a.nH>=3&&a.dense.short>=0.3?`　<b class="n">很密</b>：${Math.round(a.dense.short*100)}% 的小節少於 20 字`:""}</td></tr>
+    <tr><th>每頁平均字數</th><td>${a.wpp}${a.cp<a.pages?`　<small style="color:var(--muted)">不計 ${a.pages-a.cp} 頁目錄</small>`:""}</td></tr>`;
+  const r=ST.rec||{notes:{}};
+  $("opts").innerHTML=a.textOk?OPTS.map(m=>{ const list=ST.chunks[m]; const dis=(m==="toc"&&!ST.toc)||!list; const w=list&&list.length?Math.round(list.reduce((s,c)=>s+c.words,0)/list.length):0;
+    const why=m===r.m?r.why:(r.notes[m]||(!list&&!(m==="toc"&&!ST.toc)?"第 3 步沒有勾選這種切法。":""));
+    return `<label class="opt ${ST.adopt===m?"on":""} ${dis?"dis":""}"><input type="radio" name="adopt" value="${m}" ${ST.adopt===m?"checked":""} ${dis?"disabled":""}><span><span class="nm">${OPTNAME[m]}</span>${m===r.m?'<span class="rec">建議</span>':""}${list?`<span class="est">切成 ${list.length} 段，平均 ${w} 字</span>`:""}</span>${why?`<span class="why">${esc(why)}</span>`:""}</label>`; }).join(""):"";
+}
+$("opts").onchange=e=>{ if(e.target.name!=="adopt") return; ST.adopt=e.target.value; ST.method=ST.adopt; ST.sel=null; renderAdvice(); renderTabs(); renderPage(); };
+function updateHints(){ $("batchHint").textContent=useLabel()?"一行一題，格式是「問題 | 正確頁碼」。頁碼請填紙上印的頁碼，可寫 12、12,13 或 12-14。":"一行一題，格式是「問題 | 正確頁碼」。頁碼用 PDF 的第幾頁（不是印在紙上的頁碼），可寫 12、12,13 或 12-14。"; }
+$("useLabel").onchange=()=>{ updateHints(); renderTabs(); renderPage(); $("results").innerHTML=""; $("batchOut").innerHTML=""; $("ansRow").hidden=true; };
+const isItemStart=t=>/^([•‣▪■◦●○▶►*]|[-–—])\s+\S/.test(t)||/^\(?\d{1,2}[.)]\s+\S/.test(t);
+function markHeadings(){
+  for(const pg of ST.pages){ const ls=pg.lines.filter(l=>!l.margin);
+    ls.forEach((l,i)=>{ const prev=ls[i-1], next=ls[i+1]; const words=wc(l.text); l.heading=false;
+      if(l.text.length>120||isItemStart(l.text)||words<1) return;
+      l.hBy=null; if(l.size>=ST.body*1.12){ l.heading=true; l.hBy="size"; return; }
+      if(ST.useBold&&l.bold&&l.size>=ST.body*0.98&&words<=16&&!/[.;,]$/.test(l.text)){
+        const prevBold=prev&&prev.bold&&(l.top-prev.bottom)<l.size*0.9; const nextBold=next&&next.bold&&(next.top-l.bottom)<l.size*0.9&&!/[.;,:]$/.test(l.text)&&next.size<ST.body*1.12&&wc(next.text)>16;
+        if(!prevBold&&!nextBold){ l.heading=true; l.hBy="bold"; } }
+    });
+  }
+}
+
+/* ============ 四種切法 ============ */
+function mk(method,title,lines){
+  const text=lines.map(l=>l.text).join("\n"); const rects={};
+  for(const l of lines){ const r=rects[l.p]||(rects[l.p]=[l.x0,l.top,l.x1,l.bottom]); r[0]=Math.min(r[0],l.x0); r[1]=Math.min(r[1],l.top); r[2]=Math.max(r[2],l.x1); r[3]=Math.max(r[3],l.bottom); }
+  return {method,title:title||"",text,words:wc(text),pages:Object.keys(rects).map(Number).sort((a,b)=>a-b),rects};
+}
+function splitFixed(method,title,lines,size,over){
+  const out=[]; let i=0;
+  while(i<lines.length){ let n=0,j=i; while(j<lines.length&&(n<size||j===i)){ n+=wc(lines[j].text); j++; }
+    out.push(mk(method,title,lines.slice(i,j))); if(j>=lines.length) break;
+    let back=0,k=j; while(k>i+1&&back<over){ k--; back+=wc(lines[k].text); } i=over>0?Math.max(k,i+1):j; }
+  return out;
+}
+const capped=(method,title,lines,max)=>{ const c=mk(method,title,lines); return c.words>max?splitFixed(method,title,lines,Math.round(max*0.6),Math.round(max*0.08)):[c]; };
+const bodyLines=()=>{ const skip=new Set(ST.tocPages||[]); return ST.lines.filter(l=>!l.margin&&!skip.has(l.p)); };   /* 內文：不含頁首頁尾，也不含印刷目錄頁 */
+function sections(){   /* 依標題把全文分成一節一節 */
+  const body=bodyLines(); const secs=[]; let cur={title:"",lines:[]};
+  for(const l of body){ if(l.heading){ if(cur.lines.length) secs.push(cur); cur={title:l.text,lines:[l]}; } else cur.lines.push(l); }
+  if(cur.lines.length) secs.push(cur); return secs;
+}
+/* 把太短的段併進下一段（最後一段太短則併回上一段）。keep="last" 用後者的標題；"count" 標出併了幾節 */
+function mergeShort(segs,min,keep){
+  const out=[]; let carry=null;
+  segs.forEach((s,k)=>{ const lines=carry?carry.lines.concat(s.lines):s.lines; const n=carry?carry.n+1:1; const first=carry?carry.first:s.title; const w=lines.reduce((a,l)=>a+wc(l.text),0);
+    if(w<min&&k<segs.length-1){ carry={lines,n,first}; return; } carry=null;
+    out.push({title:keep==="count"&&n>1?`${first}（等 ${n} 節）`:s.title,lines,w,n}); });
+  if(out.length>1&&out[out.length-1].w<min){ const t=out.pop(), p=out[out.length-1]; p.lines=p.lines.concat(t.lines); p.w+=t.w; p.n+=t.n; if(keep==="count") p.title=`${p.title.replace(/（等 \d+ 節）$/,"")}（等 ${p.n} 節）`; }
+  return out;
+}
+const CUT={
+  fixed(){ return splitFixed("fixed","",bodyLines(),+$("fxSize").value||220,+$("fxOver").value||0); },
+  page(){ const by={}; bodyLines().forEach(l=>(by[l.p]=by[l.p]||[]).push(l)); return Object.keys(by).map(Number).sort((a,b)=>a-b).map(p=>mk("page","",by[p])); },
+  heading(){ const max=+$("maxWords").value||600; return mergeShort(sections(),20,"count").flatMap(s=>capped("heading",s.title,s.lines,max)); },
+  item(){ const max=+$("maxWords").value||600; return mergeShort(sections(),20,"count").flatMap(s=>cutItems("item",s.title,s.lines,max)); },
+  toc(){ const max=+$("maxWords").value||600; if(!ST.toc) return [];
+    const body=bodyLines(); const at=new Map(body.map((l,i)=>[l,i]));
+    const stack=[]; const marks=[];
+    for(const e of ST.toc.entries){ stack[e.level-1]=e.title; stack.length=e.level; if(e.loc.status==="miss"||!at.has(e.loc.line)) continue; marks.push({i:at.get(e.loc.line),title:stack.filter(Boolean).join(" › ")}); }
+    marks.sort((a,b)=>a.i-b.i); const uniq=[]; for(const m of marks){ if(uniq.length&&uniq[uniq.length-1].i===m.i) uniq[uniq.length-1]=m; else uniq.push(m); }
+    const segs=[]; if(uniq.length&&uniq[0].i>0) segs.push({title:"（目錄之前）",lines:body.slice(0,uniq[0].i)});
+    uniq.forEach((m,k)=>segs.push({title:m.title,lines:body.slice(m.i,k+1<uniq.length?uniq[k+1].i:body.length)}));
+    /* 只有標題、幾乎沒內容的條目（例如章名）併到下一條 */
+    return mergeShort(segs,15,"last").flatMap(s=>s.w>max?cutItems("toc",s.title,s.lines,max):[mk("toc",s.title,s.lines)]); }
+};
+function cutItems(method,title,lines,max){   /* 一節之內：一個項目或步驟連同底下的說明算一段 */
+  const starts=lines.filter(l=>isItemStart(l.text)); if(!starts.length) return capped(method,title,lines,max);
+  const minX=Math.min(...starts.map(l=>l.x0)); const groups=[]; let g=[];
+  for(const l of lines){ if(isItemStart(l.text)&&l.x0<=minX+4&&g.length){ groups.push(g); g=[]; } g.push(l); }
+  if(g.length) groups.push(g);
+  return mergeShort(groups.map(g=>({title,lines:g})),15,"last").flatMap(m=>capped(method,title,m.lines,max));
+}
+function extendRects(list){   /* 把每段的框往下延伸到同頁下一段之前，夾在中間的圖會一起框進來 */
+  const by={}; list.forEach(c=>c.pages.forEach(p=>(by[p]=by[p]||[]).push(c)));
+  for(const p in by){ const pg=ST.pages[p-1]; const ls=pg.lines.filter(l=>!l.margin); if(!ls.length) continue; const x0=Math.min(...ls.map(l=>l.x0))-6, x1=Math.max(...ls.map(l=>l.x1))+6;
+    const arr=by[p].slice().sort((a,b)=>a.rects[p][1]-b.rects[p][1]);
+    arr.forEach((c,i)=>{ const r=c.rects[p]; r[0]=x0; r[2]=x1; const nxt=arr[i+1]; if(nxt&&nxt.rects[p][1]>r[3]) r[3]=nxt.rects[p][1]-3; else if(!nxt) r[3]=Math.max(r[3],pg.h*0.93); }); }
+}
+$("chunk").onclick=()=>runChunk();
+function runChunk(){
+  const ms=[...document.querySelectorAll(".m:checked")].map(e=>e.value); if(!ms.length){ $("stats").innerHTML='<p class="status err">至少勾一種切法。</p>'; return; }
+  ST.chunks={}; ST.emb={}; ST.results=null; $("results").innerHTML=""; $("batchOut").innerHTML=""; $("ansRow").hidden=true; $("answerBox").hidden=true;
+  for(const m of ms){ const list=CUT[m]().filter(c=>c.words>0); list.forEach((c,i)=>{c.idx=i; c.tokens=tokenize(c.title+" "+c.text);}); extendRects(list); ST.chunks[m]=list; }
+  $("stats").innerHTML=`<table><thead><tr><th>切法</th><th class="r">段數</th><th class="r">平均字數</th><th class="r">最短</th><th class="r">最長</th><th class="r">少於 20 字的段數</th></tr></thead><tbody>${ms.map(m=>{const w=ST.chunks[m].map(c=>c.words); return `<tr><td>${NAME[m]}</td><td class="r">${w.length}</td><td class="r">${w.length?Math.round(w.reduce((a,b)=>a+b,0)/w.length):0}</td><td class="r">${w.length?Math.min(...w):0}</td><td class="r">${w.length?Math.max(...w):0}</td><td class="r">${w.filter(x=>x<20).length}</td></tr>`;}).join("")}</tbody></table>`;
+  if(!ms.includes(ST.adopt)) ST.adopt=ms.includes(ST.rec&&ST.rec.m)?ST.rec.m:ms[0];
+  ST.method=ST.adopt; ST.sel=null; setStatus("embStatus",""); renderAdvice(); renderTabs(); renderPage(); refreshButtons();
+}
+
+/* ============ 找資料：關鍵字、比對、兩種一起 ============ */
+const tokenize=s=>(s.toLowerCase().match(/[\p{L}\p{N}]+/gu)||[]);
+function rankKw(list,q){
+  const qt=[...new Set(tokenize(q))]; const N=list.length; const avg=list.reduce((a,c)=>a+c.tokens.length,0)/Math.max(1,N); const df={};
+  for(const t of qt) df[t]=list.filter(c=>c.tokens.includes(t)).length;
+  return list.map(c=>{ let s=0; for(const t of qt){ const f=c.tokens.filter(x=>x===t).length; if(!f) continue; const idf=Math.log(1+(N-df[t]+0.5)/(df[t]+0.5)); s+=idf*f*2.5/(f+1.5*(0.25+0.75*c.tokens.length/avg)); } return {c,s}; }).filter(x=>x.s>0).sort((a,b)=>b.s-a.s);
+}
+const rankEmb=(list,vecs,qv)=>list.map((c,i)=>({c,s:vecs[i].reduce((a,v,k)=>a+v*qv[k],0)})).sort((a,b)=>b.s-a.s);
+function rank(m,q,qv){
+  const list=ST.chunks[m]; const mode=document.querySelector('input[name=mode]:checked').value;
+  if(mode==="kw") return rankKw(list,q);
+  const e=rankEmb(list,ST.emb[m].vecs,qv); if(mode==="emb") return e;
+  const k=rankKw(list,q); const sc=new Map(); const add=(arr)=>arr.forEach((x,i)=>sc.set(x.c,(sc.get(x.c)||0)+1/(60+i+1))); add(k); add(e);   /* 兩種排名合併 */
+  return [...sc.entries()].map(([c,s])=>({c,s})).sort((a,b)=>b.s-a.s);
+}
+const mode=()=>document.querySelector('input[name=mode]:checked').value;
+const methods=()=>Object.keys(ST.chunks);
+const embReady=()=>methods().length>0&&methods().every(m=>ST.emb[m]&&ST.emb[m].model===$("embModel").value.trim());
+$("embed").onclick=async()=>{
+  try{ for(const m of methods()){ if(ST.emb[m]&&ST.emb[m].model===$("embModel").value.trim()) continue; setStatus("embStatus",`正在處理「${NAME[m]}」的 ${ST.chunks[m].length} 段…`);
+      ST.emb[m]={model:$("embModel").value.trim(),vecs:await embedTexts(ST.chunks[m].map(c=>(c.title?c.title+"\n":"")+c.text))}; }
+    setStatus("embStatus","比對資料已建立。","ok"); }
+  catch(e){ setStatus("embStatus",e.message,"err"); }
+  refreshButtons();
+};
+function needEmb(){ if(mode()==="kw") return true; if(embReady()) return true; throw new Error("請先按第 4 步的「建立比對資料」。"); }
+
+/* ============ 單題 ============ */
+$("search").onclick=async()=>{
+  const q=$("q").value.trim(); if(!q) return; $("answerBox").hidden=true; setStatus("ansStatus","");
+  try{ needEmb(); const qv=mode()==="kw"?null:(await embedTexts([q]))[0]; const k=+$("topk").value||3;
+    ST.results={q,by:Object.fromEntries(methods().map(m=>[m,rank(m,q,qv).slice(0,k)]))};
+    $("results").innerHTML=methods().map(m=>`<div class="col"><h3>${NAME[m]}</h3>${ST.results.by[m].length?ST.results.by[m].map((x,i)=>`<button class="hit" data-m="${m}" data-i="${x.c.idx}"><b>第 ${i+1} 名　第 ${pgList(x.c.pages)} 頁</b><small>${esc(x.c.title||"（無標題）")}　${x.c.words} 字　分數 ${x.s.toFixed(3)}</small><span>${esc(x.c.text.slice(0,130))}…</span></button>`).join(""):'<p class="hint">沒有找到任何段落。</p>'}</div>`).join("");
+    $("ansMethod").innerHTML=methods().map(m=>`<option value="${m}" ${m===ST.adopt?"selected":""}>${NAME[m]}</option>`).join(""); $("ansRow").hidden=false;
+  }catch(e){ $("results").innerHTML=""; setStatus("ansStatus",e.message,"err"); }
+};
+$("q").addEventListener("keydown",e=>{ if(e.key==="Enter"&&!e.isComposing&&!$("search").disabled) $("search").click(); });
+$("results").onclick=e=>{ const b=e.target.closest(".hit"); if(b) pick(b.dataset.m,+b.dataset.i); };
+$("answer").onclick=async()=>{
+  const m=$("ansMethod").value; const hits=ST.results.by[m]; if(!hits.length){ setStatus("ansStatus","這種切法沒有找到段落，無法回答。","err"); return; }
+  setStatus("ansStatus","等待模型回答…"); $("answerBox").hidden=true;
+  try{ const ex=hits.map((x,i)=>`[${i+1}] (page ${x.c.pages.map(pgName).join(", ")})${x.c.title?" "+x.c.title:""}\n${x.c.text}`).join("\n\n");
+    const a=await askModel("You answer questions about a product manual. Use only the excerpts provided. If the excerpts do not contain the answer, say that it is not found in the manual. After each statement, cite the excerpt it came from as [1], [2]. Answer in the same language as the question.",`Excerpts:\n${ex}\n\nQuestion: ${ST.results.q}`);
+    $("answerBox").textContent=a; $("answerBox").hidden=false; setStatus("ansStatus",`以「${NAME[m]}」找到的 ${hits.length} 段回答。`,"ok");
+  }catch(e){ setStatus("ansStatus",e.message,"err"); }
+};
+
+/* ============ 批次 ============ */
+function parsePages(s){   /* 回傳 PDF 的頁次；使用紙上頁碼時先換算 */
+  const out=new Set(); const conv=v=>{ if(!useLabel()) return /^\d+$/.test(v)?+v:null; return ST.labelToPage.get(String(v).toLowerCase())||null; };
+  for(const part of s.split(/[,，、]/)){ const t=part.trim(); if(!t) continue; const m=t.match(/^(\d+)\s*[–~]\s*(\d+)$/)||t.match(/^(\d+)\s*-\s*(\d+)$/);
+    if(m&&+m[2]>=+m[1]&&!(useLabel()&&ST.labelToPage.has(t.toLowerCase()))){ for(let i=+m[1];i<=+m[2];i++){ const p=conv(String(i)); if(p) out.add(p); } }
+    else { const p=conv(t); if(p) out.add(p); } }
+  return out; }
+$("runBatch").onclick=async()=>{
+  const rows=$("batch").value.split("\n").map(l=>l.trim()).filter(Boolean).map(l=>{ const i=Math.max(l.lastIndexOf("|"),l.lastIndexOf("\t")); return i<0?{q:l,pages:new Set()}:{q:l.slice(0,i).trim(),pages:parsePages(l.slice(i+1))}; });
+  const bad=rows.filter(r=>!r.q||!r.pages.size); if(!rows.length||bad.length){ setStatus("batchStatus",rows.length?`有 ${bad.length} 行看不懂（缺問題或頁碼），例如：「${bad[0].q||"（空白）"}」。`:"請先貼上題目。","err"); return; }
+  setStatus("batchStatus","執行中…"); $("batchOut").innerHTML="";
+  try{ needEmb(); const qvs=mode()==="kw"?null:await embedTexts(rows.map(r=>r.q)); const k=+$("topk").value||3; const ms=methods(); const tot={}; ms.forEach(m=>tot[m]=[0,0]);
+    const body=rows.map((r,ri)=>{ const cells=ms.map(m=>{ const top=rank(m,r.q,qvs&&qvs[ri]).slice(0,k); const pos=top.findIndex(x=>x.c.pages.some(p=>r.pages.has(p)));
+        if(pos===0) tot[m][0]++; if(pos>=0) tot[m][1]++; return `<td class="${pos>=0?"yes":"no"}">${pos<0?"沒找到":"第 "+(pos+1)+" 名"}</td>`; }).join("");
+      return `<tr><td>${esc(r.q)}</td><td>${pgList([...r.pages])}</td>${cells}</tr>`; }).join("");
+    const pct=n=>Math.round(n/rows.length*100)+"%";
+    $("batchOut").innerHTML=`<table><thead><tr><th>問題</th><th>正確頁</th>${ms.map(m=>`<th>${NAME[m]}</th>`).join("")}</tr></thead><tbody>${body}
+      <tr class="sum"><td colspan="2">第 1 名就找對</td>${ms.map(m=>`<td>${tot[m][0]} / ${rows.length}（${pct(tot[m][0])}）</td>`).join("")}</tr>
+      <tr class="sum"><td colspan="2">前 ${k} 名內找對</td>${ms.map(m=>`<td>${tot[m][1]} / ${rows.length}（${pct(tot[m][1])}）</td>`).join("")}</tr></tbody></table>`;
+    setStatus("batchStatus",`完成，共 ${rows.length} 題。找資料的方式：${{kw:"關鍵字",emb:"比對",both:"兩種一起"}[mode()]}。`,"ok");
+  }catch(e){ setStatus("batchStatus",e.message,"err"); }
+};
+
+/* ============ 檢視：段落清單與頁面框線 ============ */
+function renderTabs(){
+  const ms=methods(); $("mtabs").innerHTML=ms.map(m=>`<button data-m="${m}" aria-pressed="${m===ST.method}">${NAME[m]}（${ST.chunks[m].length}）</button>`).join("");
+  const list=ST.chunks[ST.method]||[];
+  $("clist").innerHTML=list.map(c=>`<li><button data-i="${c.idx}" aria-current="${ST.sel===c.idx}"><b>${c.idx+1}</b>　<small>第 ${pgList(c.pages)} 頁　${c.words} 字</small>　${esc((c.title||c.text).slice(0,60))}</button></li>`).join("")||'<li style="padding:6px 8px;color:var(--muted);font-size:.86rem">切段後會列在這裡。</li>';
+  const c=list[ST.sel]; $("ctext").hidden=!c; if(c) $("ctext").textContent=(c.title?"【"+c.title+"】\n":"")+c.text;
+}
+$("mtabs").onclick=e=>{ const b=e.target.closest("button"); if(!b) return; ST.method=b.dataset.m; ST.sel=null; renderTabs(); renderPage(); };
+$("clist").onclick=e=>{ const b=e.target.closest("button"); if(b) pick(ST.method,+b.dataset.i); };
+function pick(m,i){ ST.method=m; ST.sel=i; const c=ST.chunks[m][i]; ST.pg=c.pages[0]; renderTabs(); renderPage(true); const cur=$("clist").querySelector('[aria-current="true"]'); if(cur) cur.scrollIntoView({block:"nearest"}); }
+async function renderPage(scrollToSel){
+  if(!ST.pdf) return; const seq=++ST.renderSeq; const n=ST.pdf.numPages; ST.pg=Math.min(n,Math.max(1,ST.pg));
+  $("pgLabel").textContent=`PDF 第 ${ST.pg} / ${n} 頁`+(ST.pages[ST.pg-1].label!=null?`（紙上第 ${ST.pages[ST.pg-1].label} 頁）`:""); $("prevPg").disabled=ST.pg<=1; $("nextPg").disabled=ST.pg>=n;
+  const page=await ST.pdf.getPage(ST.pg); const boxW=$("pageinner").clientWidth||440; const dpr=Math.min(2,window.devicePixelRatio||1);
+  const vp1=page.getViewport({scale:1}); const scale=boxW/vp1.width; const vp=page.getViewport({scale:scale*dpr});
+  const cv=document.createElement("canvas"); cv.width=vp.width; cv.height=vp.height; await page.render({canvasContext:cv.getContext("2d"),viewport:vp}).promise;
+  if(seq!==ST.renderSeq) return;
+  const inner=$("pageinner"); inner.innerHTML=""; cv.id="cv"; inner.appendChild(cv);
+  const list=(ST.chunks[ST.method]||[]).filter(c=>c.rects[ST.pg]);
+  for(const c of list){ const r=c.rects[ST.pg]; const b=document.createElement("button"); b.className="fr"+(c.idx===ST.sel?" on":""); b.title=`第 ${c.idx+1} 段`; b.dataset.i=c.idx;
+    b.style.cssText=`left:${r[0]*scale}px;top:${r[1]*scale}px;width:${(r[2]-r[0])*scale}px;height:${(r[3]-r[1])*scale}px`; b.innerHTML=`<i>${c.idx+1}</i>`; inner.appendChild(b); }
+  if(scrollToSel){ const on=inner.querySelector(".fr.on"); if(on){ const box=inner.parentElement; box.scrollTop=Math.max(0,on.offsetTop-20); } }
+}
+$("pageinner").onclick=e=>{ const b=e.target.closest(".fr"); if(b) pick(ST.method,+b.dataset.i); };
+$("prevPg").onclick=()=>{ ST.pg--; renderPage(); }; $("nextPg").onclick=()=>{ ST.pg++; renderPage(); };
+let rz; window.addEventListener("resize",()=>{ clearTimeout(rz); rz=setTimeout(()=>renderPage(),200); });
+
+function refreshButtons(){
+  const has=methods().length>0; $("chunk").disabled=!ST.pdf; $("search").disabled=!has; $("runBatch").disabled=!has;
+  $("embed").disabled=!has||mode()==="kw"||!$("key").value.trim()||!$("embModel").value.trim()||embReady();
+}
+document.querySelectorAll('input[name=mode]').forEach(r=>r.onchange=refreshButtons);
+["key","embModel"].forEach(id=>$(id).addEventListener("input",refreshButtons));
+updateHints();
+if(!window.pdfjsLib) setStatus("pdfStatus","拆 PDF 的元件沒有載入。請確認這台電腦連得到網路，並用瀏覽器直接開啟這個檔案。","err");
+</script>
+</body>
+</html>

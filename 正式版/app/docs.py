@@ -1,0 +1,321 @@
+"""文件：分析、切段、建立比對資料、版本切換，以及給找資料用的索引。"""
+import json
+import re
+import secrets
+import threading
+import traceback
+
+import pymupdf
+
+from . import access, db, ollama, search, word
+from .chunking import Doc
+
+PENDING = {}            # 已分析、等管理員選切法的文件：token → {doc, data, name}
+_index_lock = threading.RLock()
+INDEX = {"chunks": [], "by_id": {}, "docs": {}}   # 目前生效版本的所有段落
+
+
+def migrate_titles():
+    """舊版把「（等 3 節）」「（目錄之前）」寫進段落標題。啟動時換成英文，不必重新處理文件。"""
+    def fix(t):
+        t = re.sub(r"（等 (\d+) 節）", lambda m: f" (+{int(m.group(1)) - 1} more)", t or "")
+        return t.replace("（目錄之前）", "(Before the table of contents)")
+    for r in db.q("SELECT id, title FROM chunks WHERE title LIKE '%（%'"):
+        db.ex("UPDATE chunks SET title = ? WHERE id = ?", (fix(r["title"]), r["id"]))
+    for r in db.q("SELECT id, sources FROM messages WHERE sources LIKE '%（%' OR sources LIKE '%\\uff08%'"):
+        src = json.loads(r["sources"])
+        for x in src:
+            x["title"] = fix(x.get("title"))
+        db.ex("UPDATE messages SET sources = ? WHERE id = ?", (json.dumps(src), r["id"]))
+
+
+# ---------------------------------------------------------------- 索引（生效中的段落）
+def rebuild_index():
+    """從資料庫重建索引。處理完成、切換版本、改設定之後都要呼叫。"""
+    model = db.settings()["embModel"]
+    chunks, docs = [], {}
+    for d in db.q("SELECT d.id, d.name, d.kind, d.folder_id, v.id AS ver_id, v.labels, v.page_sizes, v.caption, v.path FROM docs d JOIN versions v ON v.id = d.active_ver WHERE v.status = 'ready'"):
+        labels, sizes = json.loads(d["labels"] or "[]"), json.loads(d["page_sizes"] or "[]")
+        docs[d["id"]] = {"id": d["id"], "name": d["name"], "kind": d["kind"], "folder_id": d["folder_id"], "ver_id": d["ver_id"], "labels": labels, "sizes": sizes, "path": d["path"], "caption": d["caption"]}
+        vecs = {r["chunk_id"]: db.unpack(r["vec"]) for r in db.q("SELECT e.chunk_id, e.vec FROM embeddings e JOIN chunks c ON c.id = e.chunk_id WHERE c.ver_id = ? AND e.model = ?", (d["ver_id"], model))} if model else {}
+        for c in db.q("SELECT * FROM chunks WHERE ver_id = ? AND enabled = 1 ORDER BY idx", (d["ver_id"],)):
+            pages = json.loads(c["pages"])
+            chunks.append({"cid": c["id"], "doc_id": d["id"], "doc": d["name"], "kind": d["kind"], "title": c["title"], "text": c["text"], "words": c["words"],
+                           "pages": pages, "rects": {int(k): v for k, v in json.loads(c["rects"]).items()},
+                           "labels": [labels[p - 1] if 0 < p <= len(labels) and labels[p - 1] is not None else str(p) for p in pages], "vec": vecs.get(c["id"])})
+    for i, c in enumerate(chunks):
+        c["idx"] = i
+    search.prepare(chunks)
+    with _index_lock:
+        INDEX.update(chunks=chunks, by_id={c["cid"]: c for c in chunks}, docs=docs)
+
+
+def index():
+    with _index_lock:
+        return INDEX
+
+
+# ---------------------------------------------------------------- 上傳：先分析
+def analyse(data, name):
+    s = db.settings()
+    doc = Doc(data, name, s["fxSize"], s["fxOver"], s["maxWords"])
+    tok = secrets.token_urlsafe(12)
+    PENDING.clear()                 # 一次只保留一份等待中的文件
+    PENDING[tok] = {"doc": doc, "data": data, "name": name}
+    out = doc.summary()
+    pref = s["cutDefault"]
+    out["token"] = tok
+    out["preselect"] = pref if (pref != "auto" and pref in doc.chunks) else doc.rec["m"]
+    return out
+
+
+# ---------------------------------------------------------------- 處理（背景執行）
+def _new_version(doc_id, name, kind, folder_id=None, **fields):
+    if not doc_id and access.name_taken(name, folder_id):
+        raise ValueError("Something with that name is already here. Rename it first, or use Replace on the existing file.")
+    if doc_id:
+        ver = (db.one("SELECT MAX(version) AS m FROM versions WHERE doc_id = ?", (doc_id,))["m"] or 0) + 1
+        db.ex("UPDATE docs SET kind = ?, updated = ? WHERE id = ?", (kind, db.now(), doc_id))
+    else:
+        doc_id, ver = db.ex("INSERT INTO docs(name, kind, updated, folder_id) VALUES(?, ?, ?, ?)", (name, kind, db.now(), folder_id)), 1
+    cols = {"doc_id": doc_id, "version": ver, "status": "processing", "progress": 0, "created": db.now(), **fields}
+    ver_id = db.ex(f"INSERT INTO versions({', '.join(cols)}) VALUES({', '.join('?' * len(cols))})", tuple(cols.values()))
+    return doc_id, ver_id, ver
+
+
+def _embed_version(ver_id, set_progress):
+    """替某個版本的所有段落建立比對資料。找資料的方式是「關鍵字」而且沒選比對模型時可以略過。"""
+    s = db.settings()
+    model = s["embModel"]
+    rows = db.q("SELECT id, title, text FROM chunks WHERE ver_id = ? ORDER BY idx", (ver_id,))
+    if not model:
+        if s["mode"] == "kw":
+            return
+        raise ollama.OllamaError("No matching model has been chosen. Choose one in Settings, or set the search method to Keywords.")
+    have = {r["chunk_id"] for r in db.q("SELECT e.chunk_id FROM embeddings e JOIN chunks c ON c.id = e.chunk_id WHERE c.ver_id = ? AND e.model = ?", (ver_id, model))}
+    todo = [r for r in rows if r["id"] not in have]
+    for i in range(0, len(todo), 16):
+        batch = todo[i:i + 16]
+        vecs, _ = ollama.embed(model, [((r["title"] + "\n") if r["title"] else "") + r["text"] for r in batch], "doc")
+        db.many("INSERT OR REPLACE INTO embeddings(chunk_id, model, vec) VALUES(?, ?, ?)", [(r["id"], model, db.pack(search.normalize(v))) for r, v in zip(batch, vecs)])
+        set_progress(20 + int(80 * min(len(todo), i + 16) / max(1, len(todo))))
+
+
+def _activate(doc_id, ver_id):
+    old = db.one("SELECT active_ver FROM docs WHERE id = ?", (doc_id,))["active_ver"]
+    db.ex("UPDATE versions SET status = 'ready', progress = 100, error = NULL WHERE id = ?", (ver_id,))
+    db.ex("UPDATE docs SET active_ver = ?, updated = ? WHERE id = ?", (ver_id, db.now(), doc_id))
+    if old and old != ver_id:      # 新版處理完才切換。舊版的段落和檔案留著，舊對話裡的引用才打得開；只清掉用不到的比對資料
+        db.ex("DELETE FROM embeddings WHERE chunk_id IN (SELECT id FROM chunks WHERE ver_id = ?)", (old,))
+        db.ex("UPDATE versions SET status = 'old' WHERE id = ?", (old,))
+    rebuild_index()
+
+
+def _run(ver_id, doc_id, work):
+    def prog(p):
+        db.ex("UPDATE versions SET progress = ? WHERE id = ?", (int(p), ver_id))
+    try:
+        work(prog)
+        _embed_version(ver_id, prog)
+        _activate(doc_id, ver_id)
+    except Exception as e:
+        traceback.print_exc()
+        msg = str(e) if isinstance(e, ollama.OllamaError) else f"{type(e).__name__}: {e}"
+        db.ex("UPDATE versions SET status = 'error', error = ? WHERE id = ?", (msg, ver_id))
+
+
+def _store_chunks(ver_id, doc_id, lst):
+    db.many("INSERT INTO chunks(ver_id, doc_id, idx, title, text, pages, rects, words) VALUES(?, ?, ?, ?, ?, ?, ?, ?)",
+            [(ver_id, doc_id, c["idx"], c["title"], c["text"], json.dumps(c["pages"]), json.dumps({str(p): r for p, r in c["rects"].items()}), c["words"]) for c in lst])
+
+
+def commit_pdf(token, cut, replace_id=None, background=True, folder_id=None):
+    """管理員選好切法之後，開始處理。回傳文件編號。"""
+    item = PENDING.get(token)
+    if not item:
+        raise ValueError("This upload has expired. Please add the file again.")
+    doc = item["doc"]
+    if cut not in doc.chunks:
+        raise ValueError("This cutting method is not available for this file.")
+    doc_id, ver_id, ver = _new_version(replace_id, item["name"], "pdf", folder_id, cut=cut, pages=doc.an["pages"],
+                                       labels=json.dumps([pg["label"] for pg in doc.pages]), page_sizes=json.dumps([[pg["w"], pg["h"]] for pg in doc.pages]), params=json.dumps(doc.params))
+    PENDING.pop(token, None)
+    path = db.DATA / "files" / f"doc{doc_id}_v{ver}.pdf"
+    path.write_bytes(item["data"])
+    db.ex("UPDATE versions SET path = ? WHERE id = ?", (str(path), ver_id))
+
+    def work(prog):
+        _store_chunks(ver_id, doc_id, doc.chunks[cut])
+        prog(20)
+    t = threading.Thread(target=_run, args=(ver_id, doc_id, work), daemon=True)
+    t.start()
+    if not background:
+        t.join()
+    return doc_id
+
+
+def commit_word(data, name, replace_id=None, background=True, folder_id=None):
+    """Word：直接讀文字、自動決定切法後開始處理。回傳文件編號。沒有讀到任何文字時不建立文件。"""
+    s = db.settings()
+    chunks, cut = word.cut(word.read(data), s["fxSize"], s["fxOver"], s["maxWords"])
+    if not chunks:
+        raise ValueError("No text could be read from this file.")
+    doc_id, ver_id, ver = _new_version(replace_id, name, "docx", folder_id, cut=cut, pages=None, labels="[]", page_sizes="[]",
+                                       params=json.dumps({"fx_size": s["fxSize"], "fx_over": s["fxOver"], "max_words": s["maxWords"]}))
+    path = db.DATA / "files" / f"doc{doc_id}_v{ver}.docx"
+    path.write_bytes(data)
+    db.ex("UPDATE versions SET path = ? WHERE id = ?", (str(path), ver_id))
+
+    def work(prog):
+        _store_chunks(ver_id, doc_id, chunks)
+        prog(20)
+    t = threading.Thread(target=_run, args=(ver_id, doc_id, work), daemon=True)
+    t.start()
+    if not background:
+        t.join()
+    return doc_id
+
+
+def commit_image(data, name, caption, ext, replace_id=None, background=True, folder_id=None):
+    doc_id, ver_id, ver = _new_version(replace_id, name, "img", folder_id, cut=None, pages=1, caption=caption, labels="[]", page_sizes="[]")
+    path = db.DATA / "files" / f"doc{doc_id}_v{ver}.{ext}"
+    path.write_bytes(data)
+    db.ex("UPDATE versions SET path = ? WHERE id = ?", (str(path), ver_id))
+
+    def work(prog):   # 單張圖片本身就是一段，靠說明文字被找到
+        db.ex("INSERT INTO chunks(ver_id, doc_id, idx, title, text, pages, rects, words) VALUES(?, ?, 0, ?, ?, '[1]', '{}', ?)", (ver_id, doc_id, name, caption, len(caption.split())))
+        prog(20)
+    t = threading.Thread(target=_run, args=(ver_id, doc_id, work), daemon=True)
+    t.start()
+    if not background:
+        t.join()
+    return doc_id
+
+
+def reprocess(recut):
+    """設定改了之後重新處理現有文件。recut 為真時重切再比對（PDF 和 Word）；否則只重做比對。"""
+    s = db.settings()
+    for d in db.q("SELECT d.id, d.name, d.kind, v.id AS ver_id, v.path, v.cut, v.caption FROM docs d JOIN versions v ON v.id = d.active_ver WHERE v.status = 'ready'"):
+        if recut and d["kind"] == "pdf":
+            data = open(d["path"], "rb").read()
+            doc = Doc(data, d["name"], s["fxSize"], s["fxOver"], s["maxWords"])
+            cut = d["cut"] if d["cut"] in doc.chunks else doc.rec["m"]
+            tok = secrets.token_urlsafe(12)
+            PENDING[tok] = {"doc": doc, "data": data, "name": d["name"]}
+            commit_pdf(tok, cut, d["id"])
+        elif recut and d["kind"] == "docx":
+            commit_word(open(d["path"], "rb").read(), d["name"], d["id"])
+        else:
+            db.ex("UPDATE versions SET status = 'processing', progress = 20 WHERE id = ?", (d["ver_id"],))
+            threading.Thread(target=_run, args=(d["ver_id"], d["id"], lambda prog: None), daemon=True).start()
+    rebuild_index()
+
+
+def list_docs():
+    out = []
+    for d in db.q("SELECT * FROM docs ORDER BY id"):
+        latest = db.one("SELECT * FROM versions WHERE doc_id = ? ORDER BY id DESC LIMIT 1", (d["id"],))
+        act = db.one("SELECT * FROM versions WHERE id = ?", (d["active_ver"],)) if d["active_ver"] else None
+        n = db.one("SELECT COUNT(*) AS n FROM chunks WHERE ver_id = ?", ((act or latest)["id"],))["n"]
+        out.append({"id": d["id"], "name": d["name"], "kind": d["kind"], "folder_id": d["folder_id"], "updated": d["updated"], "version": (act or latest)["version"], "pages": (act or latest)["pages"] if d["kind"] == "pdf" else None,
+                    "cut": (act or latest)["cut"], "caption": (act or latest)["caption"], "chunks": n, "usable": bool(act),
+                    "status": latest["status"] if latest["status"] in ("processing", "error") else "ready", "progress": latest["progress"], "error": latest["error"],
+                    "pending_version": latest["version"] if latest["status"] in ("processing", "error") and act and latest["id"] != act["id"] else None})
+    return out
+
+
+# ---------------------------------------------------------------- 預覽、停用、刪除（管理員）
+def preview(doc_id):
+    d = db.one("SELECT d.id, d.name, d.kind, v.id AS ver_id, v.pages, v.labels, v.page_sizes, v.caption, v.cut FROM docs d JOIN versions v ON v.id = d.active_ver WHERE d.id = ?", (doc_id,))
+    if not d:
+        return None
+    labels, sizes = json.loads(d["labels"] or "[]"), json.loads(d["page_sizes"] or "[]")
+    out = []
+    for c in db.q("SELECT * FROM chunks WHERE ver_id = ? ORDER BY idx", (d["ver_id"],)):
+        pages = json.loads(c["pages"])
+        rects = {}
+        for p, r in json.loads(c["rects"]).items():
+            w, h = sizes[int(p) - 1]
+            rects[p] = [r[0] / w, r[1] / h, (r[2] - r[0]) / w, (min(r[3], h) - r[1]) / h]
+        out.append({"cid": c["id"], "n": c["idx"] + 1, "title": c["title"], "words": c["words"], "pages": pages, "enabled": bool(c["enabled"]), "rects": rects, "preview": c["text"][:200], "text": c["text"] if d["kind"] == "docx" else None,
+                    "labels": [labels[p - 1] if 0 < p <= len(labels) and labels[p - 1] is not None else str(p) for p in pages]})
+    return {"doc": {"id": d["id"], "name": d["name"], "kind": d["kind"], "pages": d["pages"], "labels": labels, "caption": d["caption"], "cut": d["cut"]}, "chunks": out}
+
+
+def set_chunk_enabled(cid, enabled):
+    db.ex("UPDATE chunks SET enabled = ? WHERE id = ?", (1 if enabled else 0, cid))
+    rebuild_index()
+
+
+def active_file(doc_id):
+    return db.one("SELECT v.path, v.pages, d.kind FROM docs d JOIN versions v ON v.id = d.active_ver WHERE d.id = ?", (doc_id,))
+
+
+def delete_doc(doc_id):
+    """整份刪除：段落、比對資料、每個版本的檔案。舊對話裡的引用會顯示成「已移除」。"""
+    vers = db.q("SELECT id, path, status FROM versions WHERE doc_id = ?", (doc_id,))
+    if any(v["status"] == "processing" for v in vers):
+        raise ValueError("This file is still being processed. Try again when it has finished.")
+    for v in vers:
+        db.ex("DELETE FROM embeddings WHERE chunk_id IN (SELECT id FROM chunks WHERE ver_id = ?)", (v["id"],))
+        db.ex("DELETE FROM chunks WHERE ver_id = ?", (v["id"],))
+        try:
+            if v["path"]:
+                db.Path(v["path"]).unlink(missing_ok=True)
+        except OSError:
+            pass
+    db.ex("DELETE FROM versions WHERE doc_id = ?", (doc_id,))
+    db.ex("DELETE FROM docs WHERE id = ?", (doc_id,))
+    access.forget(f"d:{doc_id}")
+    THUMBS.pop(doc_id, None)
+    rebuild_index()
+
+
+def rename_doc(doc_id, name):
+    d = db.one("SELECT folder_id FROM docs WHERE id = ?", (doc_id,))
+    if access.name_taken(name, d["folder_id"], f"d:{doc_id}"):
+        raise ValueError("Something with that name is already here.")
+    db.ex("UPDATE docs SET name = ? WHERE id = ?", (name, doc_id))
+    rebuild_index()
+
+
+def move_doc(doc_id, folder_id):
+    d = db.one("SELECT name FROM docs WHERE id = ?", (doc_id,))
+    if access.name_taken(d["name"], folder_id, f"d:{doc_id}"):
+        raise ValueError("Something with that name is already there.")
+    db.ex("UPDATE docs SET folder_id = ? WHERE id = ?", (folder_id, doc_id))
+    rebuild_index()
+
+
+THUMBS = {}   # 縮圖：文件編號 → (版本, PNG)
+
+
+def thumb(doc_id):
+    f = db.one("SELECT v.id AS ver_id, v.path, d.kind FROM docs d JOIN versions v ON v.id = COALESCE(d.active_ver, (SELECT MAX(id) FROM versions WHERE doc_id = d.id)) WHERE d.id = ?", (doc_id,))
+    if not f or not f["path"] or f["kind"] == "docx":
+        return None
+    hit = THUMBS.get(doc_id)
+    if hit and hit[0] == f["ver_id"]:
+        return hit[1]
+    try:
+        if f["kind"] == "img":
+            pix = pymupdf.Pixmap(f["path"])
+            if pix.width > 360:
+                k = max(1, round(pix.width / 360))
+                pix.shrink(k.bit_length() - 1)
+            png = pix.tobytes("png")
+        else:
+            png = page_png(f, 1, dpi=36)
+    except Exception:
+        return None
+    THUMBS[doc_id] = (f["ver_id"], png)
+    return png
+
+
+# ---------------------------------------------------------------- 頁面圖片（引用用）
+def page_png(doc, p, clip=None, dpi=120):
+    pdf = pymupdf.open(doc["path"])
+    try:
+        return pdf[p - 1].get_pixmap(dpi=dpi, clip=pymupdf.Rect(*clip) if clip else None).tobytes("png")
+    finally:
+        pdf.close()

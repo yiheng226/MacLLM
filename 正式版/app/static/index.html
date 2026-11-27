@@ -1,0 +1,1476 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Manual Assistant</title>
+<style>
+:root{
+  --steel:#e9ecee; --panel:#ffffff; --paper:#fbfaf6; --ink:#17212b; --muted:#5a6672; --line:#cfd5da;
+  --blue:#1e4f8f; --blue-soft:#e4ecf6; --marker:#ffd84d; --red:#b3261e; --green:#2f7d57; --green-soft:#e3f1ea; --amber-soft:#fff3cf;
+  --ui:"Avenir Next","Segoe UI","Helvetica Neue",system-ui,sans-serif;
+  --doc:"Iowan Old Style","Palatino Linotype",Georgia,serif;
+  --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--steel);color:var(--ink);font-family:var(--ui);font-size:16px;line-height:1.55}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+[hidden]{display:none !important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+/* 共用元件 */
+.btn{border:1.5px solid var(--ink);background:var(--panel);border-radius:6px;padding:7px 14px;font-weight:600}
+.btn:hover{background:#f3f5f6}
+.btn.primary{background:var(--blue);border-color:var(--blue);color:#fff}
+.btn.primary:hover{background:#18427a}
+.btn.danger{border-color:var(--red);color:var(--red)}
+.btn.small{padding:3px 10px;font-size:.86rem}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.field{display:block;margin:0 0 14px}
+.field > span{display:block;font-size:.88rem;font-weight:600;margin-bottom:4px}
+.field input,.field select,.field textarea{width:100%;border:1.5px solid var(--ink);border-radius:6px;padding:8px 10px;background:#fff}
+.field textarea{min-height:84px;resize:vertical}
+.field small{color:var(--muted);display:block;margin-top:4px}
+.badge{display:inline-block;font-size:.76rem;font-weight:700;border-radius:4px;padding:1px 7px;border:1.5px solid currentColor;white-space:nowrap}
+.badge.pdf{color:#9b2c1f}.badge.docx{color:var(--blue)}.badge.img{color:#6a4a8c}
+.badge.ok{color:var(--green);background:var(--green-soft)}.badge.off{color:var(--muted)}.badge.busy{color:#8a5a00;background:var(--amber-soft)}
+.err{color:var(--red);font-weight:600;margin:0 0 12px}
+
+/* 頂列 */
+.top{display:flex;align-items:center;gap:18px;background:var(--ink);color:#fff;padding:0 18px;height:52px}
+.brand{font-weight:700;font-size:1.05rem;white-space:nowrap}
+.tabs{display:flex;gap:2px;flex:1;overflow-x:auto}
+.tabs button{background:none;border:none;color:#c9d2da;padding:15px 12px;border-bottom:3px solid transparent;white-space:nowrap}
+.tabs button[aria-current="page"]{color:#fff;border-bottom-color:var(--marker)}
+.tabs button:hover{color:#fff}
+.lang{display:flex;border:1.5px solid #6b7783;border-radius:6px;overflow:hidden}
+.lang button{background:none;border:none;color:#c9d2da;padding:3px 10px;font-weight:600}
+.lang button[aria-pressed="true"]{background:#fff;color:var(--ink)}
+.who{font-size:.9rem;color:#c9d2da;white-space:nowrap}
+.top .btn{background:none;color:#fff;border-color:#6b7783;white-space:nowrap}
+.proto{background:var(--amber-soft);border-bottom:1px solid #e6cf8a;font-size:.84rem;padding:4px 18px;color:#5c4300}
+
+/* 登入 */
+.login{min-height:100%;display:grid;place-items:center;padding:24px}
+.login .card{background:var(--panel);border:1.5px solid var(--ink);border-radius:8px;padding:28px;width:min(400px,100%)}
+.login h1{font-size:1.5rem;margin:0 0 4px}
+.login p.sub{margin:0 0 20px;color:var(--muted)}
+.login .langrow{display:flex;justify-content:flex-end;margin-bottom:12px}
+.login .lang{border-color:var(--ink)}
+.login .lang button{color:var(--muted)}
+.login .lang button[aria-pressed="true"]{background:var(--ink);color:#fff}
+.hint{margin-top:18px;border-top:1px dashed var(--line);padding-top:12px;font-size:.86rem;color:var(--muted)}
+.hint code{font-family:var(--mono);background:var(--steel);padding:1px 5px;border-radius:3px;color:var(--ink)}
+
+/* 問答 */
+.app{height:100%;display:flex;flex-direction:column}
+.ask{flex:1;min-height:0;display:flex}
+.side{flex:0 0 264px;background:#dde2e6;border-right:1.5px solid var(--line);display:flex;flex-direction:column;min-height:0}
+.side.closed{display:none}
+.side .sidehead{padding:12px 12px 8px;display:flex;gap:8px}
+.side .newbtn{flex:1}
+.side .closeside{display:none}
+.side h2{font-size:.84rem;color:var(--muted);margin:6px 14px;font-weight:600}
+.side ul{list-style:none;margin:0;padding:0 8px 12px;overflow-y:auto;flex:1}
+.side li button{width:100%;text-align:left;background:none;border:1.5px solid transparent;border-radius:6px;padding:7px 8px;display:block}
+.side li button:hover{background:#cfd6db}
+.side li button[aria-current="true"]{background:#fff;border-color:var(--ink)}
+.side .ti{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:.92rem}
+.side .dt{display:block;font-size:.76rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.side .none{color:var(--muted);font-size:.88rem;padding:4px 8px}
+.chat{flex:1 1 0;display:flex;flex-direction:column;min-height:0;min-width:0}
+.chathead{padding:10px 24px 0}
+.thread{flex:1;overflow-y:auto;padding:16px 24px 8px;display:flex;flex-direction:column}
+.thread-inner{flex:1 0 auto;width:100%;max-width:760px;margin:0 auto;display:flex;flex-direction:column}
+.hero{flex:1;display:flex;flex-direction:column;justify-content:center;padding:0 0 12vh}
+.hero h2{font-size:1.7rem;margin:0 0 20px;text-align:center}
+.sugg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:18px}
+.sugg button{text-align:left;background:var(--panel);border:1.5px solid var(--line);border-radius:8px;padding:9px 12px}
+.sugg button:hover{border-color:var(--blue)}
+.msg{margin:0 0 22px}
+.msg.user{display:flex;justify-content:flex-end}
+.msg.user .bubble{background:var(--ink);color:#fff;border-radius:10px 10px 2px 10px;padding:9px 14px;max-width:85%;white-space:pre-wrap;overflow-wrap:anywhere}
+.msg.bot .body{background:var(--panel);border:1.5px solid var(--line);border-radius:2px 10px 10px 10px;padding:14px 18px}
+.msg.bot p{margin:0 0 10px}
+.msg.bot p:last-child{margin-bottom:0}
+.state{color:var(--muted);display:flex;align-items:center;gap:8px}
+.dots{display:inline-flex;gap:3px}
+.dots i{width:6px;height:6px;border-radius:50%;background:var(--muted);animation:b 1s infinite}
+.dots i:nth-child(2){animation-delay:.15s}.dots i:nth-child(3){animation-delay:.3s}
+@keyframes b{0%,60%,100%{opacity:.25}30%{opacity:1}}
+.cite{display:inline-block;min-width:22px;height:22px;line-height:19px;text-align:center;margin-left:4px;border:1.5px solid var(--blue);color:var(--blue);background:#fff;border-radius:4px;font-size:.8rem;font-weight:700;padding:0 4px;vertical-align:1px;font-variant-numeric:tabular-nums}
+.cite:hover{background:var(--blue-soft)}
+.cite[aria-pressed="true"]{background:var(--blue);color:#fff}
+.figs{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.fig{width:168px;border:1.5px solid var(--line);border-radius:6px;background:#fff;padding:0;text-align:left;overflow:hidden}
+.fig:hover{border-color:var(--blue)}
+.fig svg{display:block;width:100%;height:112px;background:var(--paper)}
+.fig span{display:block;padding:6px 8px;font-size:.8rem;line-height:1.35}
+.fig b{color:var(--blue)}
+.srcs{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
+.srcs h3{font-size:.86rem;margin:0 0 6px;color:var(--muted);font-weight:600}
+.srcs ol{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.srcs li button{width:100%;display:grid;grid-template-columns:26px auto 1fr;gap:8px;align-items:center;text-align:left;background:none;border:1.5px solid transparent;border-radius:6px;padding:4px 6px;font-size:.9rem}
+.srcs li button:hover{border-color:var(--line);background:#f6f8f9}
+.srcs li button[aria-pressed="true"]{border-color:var(--blue);background:var(--blue-soft)}
+.srcs .n{font-weight:700;color:var(--blue);font-variant-numeric:tabular-nums}
+.srcs .where{color:var(--muted)}
+.notfound{border-left:4px solid var(--muted);padding-left:12px}
+.notfound b{display:block}
+.stoppednote{color:var(--muted);font-size:.88rem}
+.mact{display:flex;gap:2px;flex-wrap:wrap;margin:6px 0 0 4px}
+.mact button{background:none;border:1.5px solid transparent;border-radius:6px;padding:2px 9px;font-size:.84rem;color:var(--muted)}
+.mact button:hover{border-color:var(--line);color:var(--ink)}
+.mact button[aria-pressed="true"]{color:var(--blue);border-color:var(--blue);background:var(--blue-soft)}
+.mact .sep{width:1px;background:var(--line);margin:3px 6px}
+.composer{padding:6px 24px 12px}
+.hero .composer{padding:0}
+.cbox{max-width:760px;margin:0 auto;background:#fff;border:1.5px solid #8d98a3;border-radius:14px;padding:12px 10px 8px 16px;display:flex;flex-direction:column;gap:8px}
+.cbox:focus-within{border-color:var(--blue);box-shadow:0 0 0 1px var(--blue)}
+.cbox textarea{border:none;outline:none;resize:none;width:100%;height:27px;max-height:162px;line-height:27px;background:transparent;padding:0;display:block}
+.cbox textarea:focus-visible{outline:none}
+.crow{display:flex;align-items:center;gap:8px}
+.crow .scope{display:flex;align-items:center;gap:6px;font-size:.86rem;color:var(--muted);min-width:0}
+.crow .scope span{white-space:nowrap}
+.crow select{border:1.5px solid var(--line);border-radius:6px;padding:3px 6px;background:#fff;max-width:230px;min-width:0;font-size:.86rem}
+.crow .grow{flex:1}
+.sendbtn{flex:none;width:36px;height:36px;border-radius:10px;border:none;background:var(--blue);color:#fff;display:grid;place-items:center;padding:0}
+.sendbtn:hover{background:#18427a}
+.sendbtn:disabled{background:#b9c2cb;cursor:not-allowed}
+.stopbtn{flex:none;height:36px;border-radius:10px;border:1.5px solid var(--ink);background:#fff;padding:0 12px;font-weight:600;display:flex;gap:7px;align-items:center}
+.stopbtn i{width:10px;height:10px;background:var(--ink);display:block}
+.cnote{max-width:760px;margin:7px auto 0;font-size:.8rem;color:var(--muted);text-align:center}
+
+/* 來源面板 */
+.src{flex:0 0 44%;border-left:1.5px solid var(--ink);background:#dfe3e6;display:flex;flex-direction:column;min-height:0;min-width:0}
+.src header{background:var(--panel);border-bottom:1.5px solid var(--ink);padding:10px 14px;display:grid;grid-template-columns:1fr auto;gap:6px 12px;align-items:start}
+.src h2{font-size:1rem;margin:0;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.src .loc{grid-column:1/2;display:flex;gap:14px;flex-wrap:wrap;font-size:.88rem;color:var(--muted)}
+.src .loc b{color:var(--ink);font-weight:600}
+.src .nav{grid-column:1/3;display:flex;gap:8px;align-items:center;font-size:.86rem;color:var(--muted)}
+.src .scroll{flex:1;overflow:auto;padding:22px}
+.sheet{background:var(--paper);max-width:560px;margin:0 auto;padding:34px 38px 30px;box-shadow:0 1px 0 #b9c0c6,0 6px 0 -2px #cdd3d8,0 12px 18px -8px rgba(23,33,43,.35);font-family:var(--doc);font-size:.98rem;line-height:1.7;color:#23221f}
+.sheet .run{display:flex;justify-content:space-between;font-family:var(--ui);font-size:.74rem;color:#7a7568;border-bottom:1px solid #d8d3c4;padding-bottom:6px;margin-bottom:18px}
+.sheet h4{font-family:var(--ui);font-size:1.12rem;margin:0 0 10px;color:#23221f}
+.sheet p,.sheet ol{margin:0 0 12px}
+.sheet ol{padding-left:1.3em}
+.sheet mark{background:var(--marker);color:inherit;padding:2px 0;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.sheet .hlblock{background:var(--marker);margin:0 -8px 12px;padding:6px 8px}
+.sheet figure{margin:14px 0;text-align:center}
+.sheet figure svg{width:100%;max-width:340px;height:auto}
+.sheet figcaption{font-family:var(--ui);font-size:.82rem;color:#5d594d}
+.sheet figure.hl{outline:4px solid var(--marker);outline-offset:6px}
+.sheet .pageno{text-align:center;font-family:var(--ui);font-size:.78rem;color:#7a7568;margin-top:18px}
+.sheet table{border-collapse:collapse;width:100%;font-family:var(--ui);font-size:.88rem;margin-bottom:12px}
+.sheet td,.sheet th{border:1px solid #bdb7a6;padding:5px 8px;text-align:left}
+.sheet tr.hl td{background:var(--marker)}
+.photo{max-width:560px;margin:0 auto;background:#fff;border:1.5px solid var(--ink);padding:14px}
+.photo svg{display:block;width:100%;height:auto;background:var(--paper)}
+.photo p{margin:12px 0 0;font-size:.95rem}
+.only{max-width:560px;margin:14px auto 0;font-size:.82rem;color:var(--muted);text-align:center}
+
+/* 管理頁 */
+.adm{flex:1;overflow:auto;padding:24px}
+.adm-inner{max-width:1020px;margin:0 auto}
+.adm h1{font-size:1.4rem;margin:0 0 4px}
+.adm .lead{color:var(--muted);margin:0 0 16px;max-width:70ch}
+.bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.bar .grow{flex:1}
+.seg{display:flex;border:1.5px solid var(--ink);border-radius:6px;overflow:hidden}
+.seg button{background:#fff;border:none;border-right:1.5px solid var(--ink);padding:5px 12px;font-size:.9rem}
+.seg button:last-child{border-right:none}
+.seg button[aria-pressed="true"]{background:var(--ink);color:#fff}
+.tablewrap{position:relative;background:var(--panel);border:1.5px solid var(--ink);border-radius:8px;overflow-x:auto}
+table.grid{border-collapse:collapse;width:100%;font-size:.93rem}
+.grid th{font-size:.84rem;text-align:left;color:var(--muted);font-weight:600;padding:9px 12px;border-bottom:1.5px solid var(--ink);white-space:nowrap}
+.grid td{padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:middle}
+.grid tr:last-child td{border-bottom:none}
+.grid td.acts{white-space:nowrap;text-align:right}
+.grid td.acts .btn{margin-left:4px}
+.grid select{border:1.5px solid var(--line);border-radius:6px;padding:3px 6px;background:#fff}
+.grid tr.off td{color:var(--muted)}
+.grid .mono{font-family:var(--mono);font-size:.84rem}
+.prog{display:inline-block;width:90px;height:8px;border:1.5px solid #8a5a00;border-radius:4px;vertical-align:middle;margin-right:6px;overflow:hidden}
+.prog i{display:block;height:100%;background:#d99a1f}
+.emptyrow td{color:var(--muted);text-align:center;padding:22px}
+
+/* 預覽與切片 */
+.pvw{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:16px;align-items:start}
+.pvdoc{background:#dfe3e6;border:1.5px solid var(--ink);border-radius:8px;padding:18px;max-height:calc(100vh - 250px);min-height:320px;overflow:auto}
+.pvdoc .sheet{margin-bottom:18px}
+.pvdoc .sheet mark,.pvdoc .sheet .hlblock,.pvdoc .sheet tr.hl td{background:none}
+.pvdoc .sheet .hlblock{margin:0 0 12px;padding:0}
+.pvdoc .sheet figure.hl{outline:none}
+.chk{position:relative;outline:2px dashed #7f9cc6;outline-offset:6px;margin:0 0 22px;cursor:pointer;border-radius:2px}
+.chk:last-of-type{margin-bottom:6px}
+.chk:hover{outline-color:var(--blue)}
+.chk.on{outline:3px solid var(--blue);background:rgba(30,79,143,.07)}
+.chk.hit{outline-color:#c79a00;background:rgba(255,216,77,.28)}
+.chk.hit.on{outline:3px solid #c79a00}
+.chk.isoff{opacity:.45;outline-color:#8a949e}
+.chk > *:last-child{margin-bottom:0}
+.chktag{position:absolute;top:-15px;right:-8px;background:var(--blue);color:#fff;font-family:var(--ui);font-size:.72rem;font-weight:700;line-height:1.6;padding:0 7px;border-radius:9px}
+.chk.hit .chktag{background:#c79a00}.chk.isoff .chktag{background:#8a949e}
+.pvdoc > .chk{max-width:560px;margin:8px auto}
+.pvside{display:flex;flex-direction:column;gap:10px;max-height:calc(100vh - 250px);min-height:320px}
+.pvbox{background:var(--panel);border:1.5px solid var(--ink);border-radius:8px;padding:10px 12px}
+.pvbox small{display:block;color:var(--muted);margin-top:6px;line-height:1.4}
+.pvrow{display:flex;gap:6px;margin-top:4px}
+.pvrow input,.pvhead input{flex:1;min-width:0;border:1.5px solid var(--ink);border-radius:6px;padding:4px 8px;background:#fff}
+.pvhead{display:flex;gap:10px;align-items:center}
+.pvhead b{white-space:nowrap;font-size:.92rem}
+.pvlist{list-style:none;margin:0;padding:0;overflow:auto;flex:1;display:grid;gap:6px;align-content:start}
+.pvlist > li{background:var(--panel);border:1.5px solid var(--line);border-radius:8px}
+.pvlist > li.on{border-color:var(--blue);box-shadow:0 0 0 1px var(--blue)}
+.pvlist > li.isoff .pvitem{opacity:.5}
+.pvlist > li.none{border:none;background:none;color:var(--muted);padding:8px}
+.pvitem{width:100%;display:flex;gap:10px;text-align:left;background:none;border:none;padding:8px 10px 4px;align-items:flex-start}
+.pvn{flex:none;min-width:22px;height:22px;line-height:22px;text-align:center;background:var(--blue);color:#fff;border-radius:11px;font-size:.76rem;font-weight:700;padding:0 6px}
+.pvmain{flex:1;min-width:0;line-height:1.4}
+.pvmain small{display:block;color:var(--muted);font-size:.8rem}
+.pvtxt{display:block;font-size:.84rem;color:#3b4652;margin-top:2px}
+.pvthumb{flex:none;width:64px;border:1px solid var(--line);border-radius:4px;overflow:hidden;background:var(--paper)}
+.pvthumb svg{display:block;width:100%;height:auto}
+.pvmeta{display:flex;gap:6px;align-items:center;padding:2px 10px 8px 42px}
+.pvmeta .grow{flex:1}
+.badge.hit{color:#7a5a00;background:var(--marker);border-color:#c79a00}
+@media (max-width:980px){.pvw{grid-template-columns:1fr}.pvdoc,.pvside{max-height:none}.pvlist{overflow:visible}}
+
+/* 上傳後的分析 */
+.antable{margin-bottom:12px}
+.antable th{text-align:left;width:46%;color:var(--ink);font-size:.9rem;border-bottom:1px solid var(--line);padding:6px 8px;white-space:normal}
+.antable td{padding:6px 8px}
+.cutopts{display:grid;gap:6px;margin-bottom:8px}
+.cutopt{display:flex;gap:10px;align-items:flex-start;border:1.5px solid var(--line);border-radius:8px;padding:7px 10px;cursor:pointer;line-height:1.4}
+.cutopt:hover{border-color:var(--blue)}
+.cutopt.on{border-color:var(--blue);background:var(--blue-soft)}
+.cutopt.dis{cursor:not-allowed;background:#f4f5f6;color:var(--muted)}
+.cutopt input{margin-top:3px}
+.cutopt small{display:block;color:#3b4652;font-size:.84rem}
+.recbadge{display:inline-block;background:var(--green);color:#fff;border-radius:4px;font-size:.74rem;padding:0 7px;margin-left:8px;font-weight:700}
+.cutest{color:var(--muted);font-size:.84rem;margin-left:8px}
+.hint2{font-size:.82rem;color:var(--muted);margin:0 0 10px}
+.modal .box.wide{width:min(560px,100%)}
+
+/* 存取權限 */
+.accgrid{display:grid;grid-template-columns:250px minmax(0,1fr);gap:16px;align-items:start}
+.acclist{list-style:none;margin:0;padding:6px;background:var(--panel);border:1.5px solid var(--ink);border-radius:8px;display:grid;gap:2px}
+.acclist button{width:100%;text-align:left;background:none;border:1.5px solid transparent;border-radius:6px;padding:6px 8px;line-height:1.35}
+.acclist button:hover{background:#f3f5f6}
+.acclist button[aria-pressed="true"]{border-color:var(--blue);background:var(--blue-soft)}
+.acclist small{display:block;color:var(--muted);font-size:.8rem}
+.accsum{background:var(--panel);border:1.5px solid var(--ink);border-radius:8px;padding:10px 14px;margin-bottom:12px;display:flex;gap:6px 14px;flex-wrap:wrap;align-items:baseline}
+.accsum span{color:var(--muted)}
+.acccopy{display:flex;gap:8px;align-items:center;font-size:.9rem}
+.acccopy select{border:1.5px solid var(--ink);border-radius:6px;padding:3px 8px;background:#fff}
+.acctree{list-style:none;margin:0;padding:0}
+.acctree > li{background:var(--panel);border:1.5px solid var(--ink);border-radius:8px;margin-bottom:8px}
+.accdoc{display:flex;align-items:center;gap:8px;padding:8px 10px;flex-wrap:wrap}
+.accdoc .ck{flex:1;min-width:10em;font-weight:600}
+.acccount{font-size:.84rem;color:var(--muted);white-space:nowrap}
+.accch{list-style:none;margin:0;padding:2px 10px 10px 44px;display:grid;gap:4px;border-top:1px solid var(--line);padding-top:8px}
+.tw{background:none;border:none;width:24px;height:24px;padding:0;color:var(--muted);font-size:.8rem;flex:none;display:inline-block}
+label.ck{display:flex;align-items:center;gap:8px;cursor:pointer}
+input[type=checkbox]{width:17px;height:17px;accent-color:var(--blue);margin:0;flex:none}
+@media (max-width:760px){.accgrid{grid-template-columns:1fr}.accch{padding-left:20px}}
+
+/* 設定頁 */
+.setgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}
+.setcard{background:var(--panel);border:1.5px solid var(--ink);border-radius:8px;padding:14px 16px}
+.setcard h2{font-size:1.05rem;margin:0 0 10px}
+.setcard .field{margin-bottom:10px}
+.setcard .field input{max-width:340px}
+.setcard .field select{max-width:100%}
+.setcard input.bad{border-color:var(--red);background:#fbe6e3}
+.setcard input:disabled{background:#f1f3f4;color:var(--muted)}
+.sethelp{font-size:.84rem;color:var(--muted);margin:-4px 0 12px}
+.setck{margin:4px 0 10px;font-weight:600}
+.conn{margin:0 0 10px}
+.setwarn{background:var(--amber-soft);border:1.5px solid #d9b65a;border-radius:8px;padding:10px 14px;margin-top:14px}
+.setwarn ul{margin:4px 0;padding-left:1.2em}
+.setbar{position:sticky;bottom:0;display:flex;gap:10px;align-items:center;background:var(--steel);border-top:1.5px solid var(--ink);padding:10px 0;margin-top:14px}
+.setbar .grow{flex:1}
+.setbar .err{color:var(--red);font-weight:600}
+/* 直接放進對話的來源卡片 */
+.srccards{margin-top:12px;display:grid;gap:10px}
+.srccards h3{font-size:.86rem;margin:0;color:var(--muted);font-weight:600}
+.srccard{border:1.5px solid var(--line);border-radius:8px;overflow:hidden;background:#fff}
+.srccard .cap{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:5px 10px;background:#f1f3f4;border-bottom:1.5px solid var(--line);font-size:.88rem}
+.srccard .cap .grow{flex:1}
+.srccard .where{color:var(--muted)}
+.srccard .photo{border:none;max-width:none;padding:10px 14px}
+.srccard .photo svg{max-width:360px}
+.sheet.mini{max-width:none;margin:0;box-shadow:none;padding:12px 18px 6px;font-size:.92rem}
+.linkbtn{background:none;border:none;color:var(--blue);text-decoration:underline;padding:0;font-size:.86rem}
+@media (max-width:860px){.setgrid{grid-template-columns:1fr}}
+
+/* 對話框 */
+.modal{position:fixed;inset:0;background:rgba(23,33,43,.55);display:grid;place-items:center;padding:20px;z-index:20}
+.modal .box{background:var(--panel);border:1.5px solid var(--ink);border-radius:8px;padding:22px;width:min(460px,100%);max-height:90vh;overflow:auto}
+.modal h2{font-size:1.15rem;margin:0 0 14px}
+.modal .row{display:flex;gap:10px;justify-content:flex-end;margin-top:6px}
+.tokenbox{font-family:var(--mono);background:var(--steel);border:1.5px dashed var(--ink);border-radius:6px;padding:10px;word-break:break-all;margin:0 0 10px}
+
+@media (max-width:860px){
+  .top{gap:6px 10px;padding:8px 10px 0;height:auto;flex-wrap:wrap}
+  .brand{flex:1}
+  .who{display:none}
+  .tabs{order:5;flex:0 0 100%}
+  .tabs button{padding:8px 10px}
+  .ask.with-src .src{position:fixed;inset:0;z-index:10;border-left:none}
+  .side{position:fixed;inset:0 auto 0 0;z-index:12;width:min(300px,86vw);box-shadow:8px 0 24px rgba(23,33,43,.3)}
+  .side .closeside{display:block}
+  .chathead{padding:8px 14px 0}
+  .thread{padding:12px 14px 8px}
+  .composer{padding:6px 14px 10px}
+  .hero h2{font-size:1.35rem}
+  .sugg{grid-template-columns:1fr}
+  .crow .scope span{display:none}
+  .sheet{padding:24px 20px}
+  .adm{padding:16px 12px}
+}
+@media (min-width:861px) and (max-width:1120px){.ask.with-src .side{display:none}}
+@media (prefers-reduced-motion:reduce){.dots i{animation:none;opacity:.6}}
+
+/* 正式版補充 */
+.adm{--padb:24px}
+@media (max-width:860px){.adm{--padb:16px}}
+.setbar{bottom:calc(-1 * var(--padb));margin-bottom:calc(-1 * var(--padb));padding-bottom:calc(10px + var(--padb))}
+.adm-inner.wide{max-width:1320px}
+.adm.fxmode{overflow:hidden;display:flex;flex-direction:column}
+.adm.fxmode .adm-inner{flex:1;min-height:0;display:flex;flex-direction:column;width:100%}
+.adm.fxmode .adm-inner > h1,.adm.fxmode .adm-inner > .lead,.adm.fxmode .adm-inner > .bar,.adm.fxmode .adm-inner > .err{flex:none}
+.adm.fxmode .adm-inner > .lead{margin-bottom:10px}
+.fx-panes{display:grid;grid-template-columns:250px minmax(0,1fr);gap:12px;flex:1;min-height:260px}
+.fx-pane{background:var(--panel);border:1.5px solid var(--ink);border-radius:8px;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+.fx-ph{flex:none;padding:5px 8px 5px 10px;border-bottom:1.5px solid var(--line);font-size:.86rem;font-weight:700;color:var(--muted);display:flex;justify-content:space-between;gap:8px;align-items:center;min-height:36px}
+.fx-pb{flex:1;min-height:0;overflow:auto;padding:8px;position:relative}
+.fx-right .fx-pb{padding:12px}
+.fx-right .fx-ph{color:var(--ink)}
+.fx-phname{display:flex;gap:8px;align-items:center;min-width:0;font-size:.95rem}
+.fx-phname b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fx-phname small,.fx-phacts small{color:var(--muted);font-weight:400;white-space:nowrap;font-size:.82rem}
+.fx-phacts{display:flex;gap:6px;align-items:center;flex:none}
+.fx-pane .fx-tree{border:none;padding:0;background:none}
+.fx-right .tablewrap{border:none;border-radius:0;margin:-12px}
+.fx-right .grid th{position:sticky;top:0;background:var(--panel);z-index:1}
+.fx-empty b{display:block;color:var(--ink);margin-bottom:4px}
+.fx-tn .fx-tm{width:26px;height:22px;opacity:0;flex:none;margin-left:2px}
+.fx-tn:hover .fx-tm,.fx-tn:focus-within .fx-tm{opacity:1}
+.fx-droptarget{outline:3px solid var(--green) !important;outline-offset:1px;background:var(--green-soft) !important}
+.fx-dragging{opacity:.4}
+.fx-right.fx-dropfiles{outline:3px dashed var(--blue);outline-offset:-6px}
+.fx-dropnote{position:absolute;inset:0;background:rgba(228,236,246,.92);display:grid;place-items:center;font-weight:700;color:var(--blue);font-size:1.05rem;z-index:5;pointer-events:none;text-align:center;padding:20px}
+.fx-menu button{display:flex;justify-content:space-between;gap:14px}
+.fx-menu small{color:var(--muted)}
+.fx-toast{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:8px;padding:8px 16px;z-index:60;max-width:90%;font-size:.92rem;box-shadow:0 8px 20px -6px rgba(0,0,0,.5)}
+.fx-toast.err{background:var(--red)}
+.fx-qpos{margin:0 0 4px;font-size:.84rem;font-weight:700;color:var(--blue)}
+@media (max-width:860px){.fx-panes{grid-template-columns:1fr;grid-template-rows:170px minmax(0,1fr)}.fx-phacts small{display:none}}
+.fx-fi{width:18px;height:15px;flex:none}
+.fx-crumbs{display:flex;gap:4px;align-items:center;flex-wrap:wrap;font-size:.95rem}
+.fx-crumbs button{background:none;border:none;padding:2px 6px;border-radius:4px;color:var(--blue);font-weight:600}
+.fx-crumbs button:hover{background:var(--blue-soft)}
+.fx-crumbs button[aria-current="page"]{color:var(--ink);cursor:default}
+.fx-crumbs i{color:var(--muted);font-style:normal}
+.fx-two{display:grid;grid-template-columns:240px minmax(0,1fr);gap:14px;align-items:start}
+.fx-tree{background:var(--panel);border:1.5px solid var(--ink);border-radius:8px;padding:8px;font-size:.93rem}
+.fx-tree ul{list-style:none;margin:0;padding:0 0 0 16px}
+.fx-tn{display:flex;align-items:center;gap:2px}
+.fx-tw{background:none;border:none;width:20px;height:24px;padding:0;color:var(--muted);font-size:.7rem;flex:none;display:inline-block}
+.fx-go{flex:1;min-width:0;background:none;border:1.5px solid transparent;border-radius:5px;padding:2px 6px;text-align:left;display:flex;gap:6px;align-items:center}
+.fx-go span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fx-go:hover{background:#f3f5f6}
+.fx-go[aria-current="true"]{background:var(--blue-soft);border-color:var(--blue);font-weight:700}
+.fx-go small{color:var(--muted);margin-left:auto;font-weight:400}
+.fx-empty{color:var(--muted);padding:26px;text-align:center;border:1.5px dashed var(--line);border-radius:8px;background:var(--panel)}
+.fx-icons{display:grid;grid-template-columns:repeat(auto-fill,minmax(156px,1fr));gap:12px}
+.fx-card{background:var(--panel);border:1.5px solid var(--line);border-radius:8px;position:relative;display:flex;flex-direction:column;min-width:0}
+.fx-card:hover{border-color:var(--blue)}
+.fx-open{background:none;border:none;padding:10px 10px 8px;text-align:left;display:flex;flex-direction:column;gap:6px;min-width:0;flex:1}
+.fx-open:disabled{cursor:default}
+.fx-thumb{height:120px;border:1px solid var(--line);border-radius:4px;background:#f6f7f8;display:grid;place-items:center;overflow:hidden}
+.fx-thumb img{max-width:100%;max-height:100%;display:block}
+.fx-thumb .fx-fi{width:70px;height:58px}
+.fx-nm{font-weight:600;font-size:.9rem;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.fx-meta{font-size:.78rem;color:var(--muted)}
+.fx-st{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.fx-st .prog{width:60px}
+.fx-card .fx-more{position:absolute;top:6px;right:6px}
+.fx-more{background:var(--panel);border:1.5px solid var(--line);border-radius:6px;width:30px;height:26px;padding:0;font-weight:700;line-height:1}
+.fx-more:hover{border-color:var(--ink)}
+.fx-row{background:none;border:none;padding:0;display:flex;gap:8px;align-items:center;font-weight:600;text-align:left}
+.fx-row:not(:disabled):hover span{text-decoration:underline}
+.fx-row:disabled{cursor:default;color:inherit}
+.fx-sub{display:block;color:var(--muted);font-size:.84rem;font-weight:400}
+.fx-menu{position:absolute;z-index:40;background:var(--panel);border:1.5px solid var(--ink);border-radius:8px;box-shadow:0 10px 24px -6px rgba(23,33,43,.45);padding:4px;min-width:160px}
+.fx-menu button{display:block;width:100%;text-align:left;background:none;border:none;border-radius:5px;padding:6px 10px}
+.fx-menu button:hover:not(:disabled){background:var(--blue-soft)}
+.fx-menu button.danger{color:var(--red)}
+.fx-menu button:disabled{opacity:.4;cursor:not-allowed}
+.fx-dest{list-style:none;margin:0 0 12px;padding:0;border:1.5px solid var(--line);border-radius:6px;max-height:240px;overflow:auto}
+.fx-dest label{display:flex;gap:8px;align-items:center;padding:6px 10px;border-bottom:1px solid var(--line);cursor:pointer}
+.fx-dest li:last-child label{border-bottom:none}
+.fx-dest label.dis{color:var(--muted);cursor:not-allowed}
+.fx-dest input{accent-color:var(--blue)}
+#root{position:relative}
+/* 提問時勾選範圍 */
+.scopetag{font-size:.78rem;color:var(--muted);margin-top:3px;max-width:85%;text-align:right}
+.msg.user{flex-direction:column;align-items:flex-end}
+.cbox{position:relative}
+.sp-btn{border:1.5px solid var(--line);background:var(--panel);border-radius:6px;padding:3px 10px;font-size:.88rem;display:flex;gap:6px;align-items:center;max-width:100%;min-width:0}
+.sp-btn:hover,.sp-btn[aria-expanded="true"]{border-color:var(--blue)}
+.sp-btn .lab{color:var(--muted);white-space:nowrap}
+.sp-btn .val{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sp-pop{position:absolute;left:0;bottom:calc(100% + 8px);width:min(420px,100%);background:var(--panel);border:1.5px solid var(--ink);border-radius:10px;box-shadow:0 12px 28px -8px rgba(23,33,43,.5);z-index:15;display:flex;flex-direction:column;max-height:min(380px,60vh)}
+.sp-head{padding:8px 10px;border-bottom:1.5px solid var(--line);display:flex;gap:8px;align-items:center}
+.sp-head input{flex:1;min-width:0;border:1.5px solid var(--ink);border-radius:6px;padding:4px 8px}
+.sp-list{overflow:auto;padding:4px;list-style:none;margin:0}
+.sp-foot{padding:8px 10px;border-top:1.5px solid var(--line);display:flex;gap:8px;align-items:center}
+.sp-foot .grow{flex:1;font-size:.86rem;color:var(--muted)}
+.sp-opt{display:flex;gap:8px;align-items:center;border-radius:6px;padding:5px 8px;min-width:0;cursor:pointer}
+.sp-opt:hover{background:var(--blue-soft)}
+.sp-opt .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.sp-opt.folder .nm{font-weight:600}
+.sp-opt small{margin-left:auto;color:var(--muted);flex:none;font-size:.8rem}
+.sp-opt input{width:16px;height:16px;accent-color:var(--blue);margin:0;flex:none}
+.sp-none{color:var(--muted);padding:8px 10px;font-size:.9rem}
+/* 權限 */
+.ac-two{display:grid;grid-template-columns:250px minmax(0,1fr);gap:16px;align-items:start}
+.ac-people{list-style:none;margin:0;padding:6px;background:var(--panel);border:1.5px solid var(--ink);border-radius:8px;display:grid;gap:2px}
+.ac-people button{width:100%;text-align:left;background:none;border:1.5px solid transparent;border-radius:6px;padding:6px 8px;line-height:1.35}
+.ac-people button:hover{background:#f3f5f6}
+.ac-people button[aria-pressed="true"]{border-color:var(--blue);background:var(--blue-soft)}
+.ac-people small{display:block;color:var(--muted);font-size:.8rem}
+.ac-sum{background:var(--panel);border:1.5px solid var(--ink);border-radius:8px;padding:10px 14px;margin-bottom:12px;display:flex;gap:6px 14px;flex-wrap:wrap;align-items:baseline}
+.ac-sum span{color:var(--muted)}
+.ac-copy{display:flex;gap:8px;align-items:center;font-size:.9rem;margin-bottom:12px;flex-wrap:wrap}
+.ac-copy select{border:1.5px solid var(--ink);border-radius:6px;padding:3px 8px;background:#fff}
+.ac-tree{list-style:none;margin:0;padding:4px 0;background:var(--panel);border:1.5px solid var(--ink);border-radius:8px}
+.ac-tree li{display:flex;gap:8px;align-items:center;padding:5px 12px 5px 10px;border-bottom:1px solid #eef0f2;min-width:0}
+.ac-tree li:last-child{border-bottom:none}
+.ac-tree li.folder .nm{font-weight:700}
+.ac-ck{display:flex;gap:8px;align-items:center;cursor:pointer;min-width:0}
+.ac-ck .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.ac-ck input{width:17px;height:17px;accent-color:var(--blue);margin:0;flex:none}
+.ac-whole{font-size:.74rem;font-weight:700;border-radius:4px;padding:0 6px;line-height:1.6;white-space:nowrap;flex:none;background:var(--green-soft);color:var(--green);border:1.5px solid var(--green)}
+@media (max-width:860px){.fx-two,.ac-two{grid-template-columns:1fr}.fx-icons{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}}
+@keyframes spin{to{transform:rotate(360deg)}}
+.spin{display:inline-block;width:14px;height:14px;border:2.5px solid var(--blue-soft);border-top-color:var(--blue);border-radius:50%;animation:spin .8s linear infinite;flex:none}
+.pg{display:grid;gap:6px}
+.pg .row{display:flex;gap:10px;align-items:flex-start;color:var(--muted)}
+.pg .row.done,.pg .row.active{color:var(--ink)}
+.pg .row.active{font-weight:700}
+.pg .ic{width:18px;height:18px;flex:none;display:grid;place-items:center;margin-top:4px}
+.pg .row.done .ic{color:var(--green);font-weight:700}
+.pg .row.todo .ic::before{content:"";width:8px;height:8px;border-radius:50%;border:2px solid var(--line)}
+.pg small{display:block;font-weight:400;color:var(--muted)}
+@media (prefers-reduced-motion:reduce){.spin{animation:none}}
+.field input#fileIn{position:absolute;width:1px;height:1px;padding:0;border:0;opacity:0;overflow:hidden;clip:rect(0 0 0 0)}
+.filepick{display:flex;gap:10px;align-items:center;min-width:0}
+.filepick span{color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.cite:disabled,.srcs li button:disabled{opacity:.5;cursor:not-allowed}
+.pvnav{display:flex;gap:10px;align-items:center;justify-content:center;margin:0 0 12px;font-size:.9rem}
+.pvdoc .pagesheet{max-width:none}
+.pf{position:absolute;border:2px dashed #7f9cc6;border-radius:2px;background:transparent;padding:0;cursor:pointer}
+.pf:hover{border-color:var(--blue)}
+.pf.on{border:3px solid var(--blue);background:rgba(30,79,143,.10)}
+.pf.hit{border-color:#c79a00;background:rgba(255,216,77,.25)}
+.pf.hit.on{border:3px solid #c79a00}
+.pf.isoff{opacity:.45;border-color:#8a949e}
+.pf i{position:absolute;top:-1px;right:-1px;background:var(--blue);color:#fff;font-style:normal;font-size:.7rem;font-weight:700;padding:0 6px;border-radius:0 0 0 6px;line-height:1.5}
+.pf.hit i{background:#c79a00}.pf.isoff i{background:#8a949e}
+.pagesheet{position:relative;background:#fff;max-width:640px;margin:0 auto;box-shadow:0 1px 0 #b9c0c6,0 12px 18px -8px rgba(23,33,43,.35)}
+.pagesheet img{display:block;width:100%;height:auto}
+.pagesheet .hl{position:absolute;background:none;outline:2.5px solid #e0a800;outline-offset:3px;border-radius:2px;pointer-events:none}
+.pagesheet .hl.near{outline:2px dashed #e0a800;outline-offset:1px}
+.srccard img.crop{display:block;width:100%;height:auto;background:#fff}
+.srccard .capt{margin:0;padding:8px 12px;font-size:.92rem;border-top:1px solid var(--line)}
+.src .loc span{display:inline-flex;gap:6px;align-items:center}
+.err{overflow-wrap:anywhere}
+
+/* 測試頁 */
+.tq-card{background:var(--panel);border:1.5px solid var(--ink);border-radius:8px;padding:14px 16px;margin-bottom:14px}
+.tq-card h2{font-size:1.05rem;margin:0 0 10px}
+.tq-card h2 small{font-weight:400;color:var(--muted);font-size:.86rem;margin-left:6px}
+.tq-form{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1.3fr) minmax(0,.8fr) minmax(0,.9fr);gap:12px;align-items:start}
+.tq-form .field{margin:0}
+.tq-act{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:12px}
+.tq-status{color:var(--muted);font-size:.92rem}
+.tq-status b{color:var(--ink)}
+.tq-meter{flex:1;min-width:120px;max-width:260px;height:8px;border-radius:4px;background:var(--line);overflow:hidden}
+.tq-meter i{display:block;height:100%;background:var(--blue);transition:width .2s}
+.tq-help{font-size:.84rem;color:var(--muted);margin:10px 0 0}
+.tq-wrap{overflow-x:auto}
+.tq-wrap table.grid{min-width:760px}
+.tq-wrap .grid td{vertical-align:top}
+.tq-wrap .grid td.n{white-space:nowrap;color:var(--muted);font-variant-numeric:tabular-nums}
+.tq-wrap .grid td.nw{white-space:nowrap}
+.tq-wrap .grid tr.now td{background:var(--blue-soft)}
+.tq-yes{color:var(--green);font-weight:600}
+.tq-no{color:var(--red);font-weight:600}
+.tq-dim{color:var(--muted)}
+.tq-sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.tq-stat{border:1.5px solid var(--line);border-radius:8px;padding:10px 12px;background:#fff}
+.tq-stat b{display:block;font-size:1.5rem;line-height:1.2;font-variant-numeric:tabular-nums}
+.tq-stat b small{font-size:.9rem;font-weight:600;color:var(--muted)}
+.tq-stat span{display:block;font-size:.86rem;color:var(--muted)}
+.tq-stat.good{border-color:var(--green);background:var(--green-soft)}
+.tq-stat.bad{border-color:var(--red);background:#fbe6e3}
+@media (max-width:820px){ .tq-form{grid-template-columns:minmax(0,1fr) minmax(0,1fr)} }
+@media (max-width:480px){ .tq-form{grid-template-columns:minmax(0,1fr)} }
+
+/* 沒有頁面圖的出處（Word）：段落文字，找到的那段實線框、帶進來的虛線框 */
+.dxsheet{background:#fff;max-width:640px;margin:0 auto;padding:18px 22px;box-shadow:0 1px 0 #b9c0c6,0 12px 18px -8px rgba(23,33,43,.35);font-family:var(--doc);font-size:.95rem;line-height:1.6}
+.dxsheet .dxp{display:block;width:100%;text-align:left;background:none;border:none;font:inherit;color:inherit;white-space:pre-wrap;margin:0 0 12px;padding:6px 8px;border-radius:3px;outline:2.5px solid #e0a800;outline-offset:2px}
+.dxsheet .dxp.near{outline:2px dashed #e0a800}
+.dxsheet .dxp:last-child{margin-bottom:0}
+.dxsheet.pv .dxp{outline:1.5px solid var(--line);cursor:pointer}
+.dxsheet.pv .dxp.on{outline:2.5px solid #e0a800}
+.dxsheet.pv .dxp.isoff{opacity:.5}
+.dxsheet.pv .dxp i{font-style:normal;font-family:var(--ui);font-size:.74rem;font-weight:700;background:var(--blue);color:#fff;border-radius:9px;padding:0 6px;margin-right:6px}
+.srccard .dxtext{margin:0;padding:10px 14px;font-family:var(--doc);font-size:.92rem;white-space:pre-wrap;max-height:220px;overflow:auto}
+.dxwait{color:var(--muted);font-size:.9rem;padding:10px 14px}
+/* 對話紀錄的刪除鈕 */
+.side li{position:relative}
+.side li button.cvopen{padding-right:34px}
+.side li button.cvdel{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:26px;height:26px;padding:0;display:grid;place-items:center;border:1.5px solid transparent;border-radius:5px;background:none;color:var(--muted);opacity:.55}
+.side li:hover button.cvdel,.side li button.cvdel:focus-visible,.side li button[aria-current="true"]+button.cvdel{opacity:1}
+.side li button.cvdel:hover{background:#fbe6e3;border-color:var(--red);color:var(--red)}
+.side li button.cvdel:disabled{opacity:.25;cursor:not-allowed;background:none;border-color:transparent;color:var(--muted)}
+.side li button.cvdel svg{width:14px;height:14px}
+</style>
+</head>
+<body>
+<div id="root" class="app"></div>
+<script>
+const T = {
+  en:{
+    app:"Manual Assistant", proto:"Prototype with sample data. Nothing here is connected to a real system yet.",
+    signIn:"Sign in", signOut:"Sign out", username:"Username", password:"Password",
+    loginSub:"Ask questions about the product manuals.",
+    badLogin:"Username or password is not correct.", disabledLogin:"This account has been disabled. Ask an administrator.",
+    hint:"Prototype accounts", asAdmin:"administrator", asUser:"user",
+    tabAsk:"Ask", tabUsers:"Users", tabManuals:"Documents", tabLogs:"Records", tabTokens:"API tokens",
+    emptyTitle:"What do you need to look up?", emptySub:"Answers come only from the manuals on this machine, with the page they were taken from.",
+    tabAccess:"Access", accessLead:"Choose a person, then tick the files and chapters they may use. A new user and a new file both start with no access.",
+    canSee:(f,F,s,T)=>`Can see ${f} of ${F} files and ${s} of ${T} sections.`, seesAll:"Administrators can see every file. This cannot be changed here.",
+    copyFrom:"Use the same access as", apply:"Apply", chCount:(n,N)=>`${n} of ${N} chapters`, wholeFile:"Whole file",
+    newUserHint:"A new user cannot see any file until you give access on the Access page.",
+    newFileHint:"No one except administrators can see a new file until you give access on the Access page.",
+    tokenSees:"Can see", filesSections:(f,s)=>`${f} ${f===1?"file":"files"}, ${s} ${s===1?"section":"sections"}`,
+    preview:"Preview", backManuals:"Back to manuals", pvLead:"The assistant searches these chunks. Check that steps and tables are not cut in the wrong place.",
+    pvCount:(n,o)=>`${n} ${n===1?"chunk":"chunks"}${o?`, ${o} turned off`:""}`, findChunk:"Find in chunks", noMatch:"No chunk matches.",
+    testQ:"Try a question", test:"Test", clear:"Clear", testHelp:"Shows which chunks of this file the assistant would use for a question.",
+    wouldFind:"Would be used", testNone:"No chunk of this file would be used for that question.", testHits:n=>`${n} ${n===1?"chunk":"chunks"} of this file would be used.`,
+    turnOff:"Turn off", turnOn:"Turn on", off:"Off", offHelp:"A chunk that is turned off is never used in answers.", words:n=>`${n} words`,
+    noSample:"This prototype has no sample content for files added here.", sampleOnly:"Sample data: only the pages that have content in this prototype are shown.",
+    anTitle:n=>`Check ${n}`, anIntro:"The file was checked before processing. A way of cutting it into chunks is suggested below; you can choose another.",
+    anSample:"Sample analysis. This prototype does not read the file.",
+    anPages:"Printed page numbers", anToc:"Table of contents", anText:"Text can be read", anHeads:"Headings found", anWpp:"Average words per page",
+    anYes:"Yes", anNo:"Not found", anOn:(n,m)=>`on ${n} of ${m} pages`, anTocInfo:(n,k)=>`${n} entries, ${k} matched to a page`, anHeadInfo:(n,p)=>`${n}, about one every ${p} pages`,
+    cutToc:"By table of contents", cutHeading:"By headings", cutItem:"By list item", cutPage:"One chunk per page", cutFixed:"Fixed length",
+    recommended:"Recommended", est:(n,w)=>`about ${n} chunks of ${w} words`, noToc:"This file has no table of contents.",
+    whyToc:(n,k)=>`The table of contents has ${n} entries and ${k} of them match a page.`, whyHeading:(n,p)=>`No table of contents. ${n} headings were found, about one every ${p} pages.`,
+    whyPage:w=>`No table of contents and few headings. Pages average ${w} words, a good size for one chunk each.`, whyFixed:w=>`No table of contents and few headings. Pages average ${w} words, too long for one chunk each.`,
+    startProc:"Start processing", back:"Back", cutBy:"Cut",
+    tabTest:"Test", tqLead:"Check how well a document is answered before people rely on it. Only administrators see this page.",
+    tqS1:"1. Write questions", tqS1Sub:"A larger model on this machine reads random pages and writes one question per page.",
+    tqDoc:"Document", tqModel:"Model for writing questions", tqModelHelp:"Largest first. The largest is chosen for you.", tqN:"Questions to write", tqNone:"Extra questions the document cannot answer",
+    tqWrite:"Write questions", tqWriteAgain:"Write again", tqWriting:(a,b)=>`Writing question <b>${a} / ${b}</b>`,
+    tqWritten:(a,b)=>`<b>${a}</b> ${a===1?"question":"questions"} written`+(b?`, ${b} of them not in the document.`:"."),
+    tqShort:(n)=>`Only ${n} ${n===1?"page has":"pages have"} enough text to write a question from.`, tqFewer:"The model wrote fewer usable questions than asked.",
+    tqHelp:"The expected page is the page the question was written from. Questions the document cannot answer are written from the section headings only, so read them once before asking: one of them may happen to be covered somewhere.",
+    tqS2:"2. Ask them all", tqS2Sub:"Each question goes through the same steps as a question on the Ask page with only this document selected. Nothing is saved to conversations.",
+    tqEmpty:"Questions appear here after step 1.", tqAsk:"Ask all", tqAskAgain:"Ask all again", tqAsking:(a,b)=>`Asking question <b>${a} / ${b}</b>`,
+    tqColQ:"Question", tqColPage:"Expected page", tqColRank:"Right passage ranked", tqColAns:"Answer", tqColFb:"Looked further", tqColFirst:"First word", tqColTotal:"Whole answer",
+    tqPage:l=>`Page ${l}`, tqNotIn:"Not in the document", tqNa:"n/a", tqRank:k=>`No. ${k}`, tqNoRank:d=>`Not in the first ${d}`, tqWait:"Waiting", tqNow:"Asking…",
+    tqAnswered:"Answered", tqSaidNf:"Said not found", tqOkNf:"Correctly said not found", tqMadeUp:"Made up an answer",
+    tqFbNo:"Not needed", tqFbOff:"Turned off", tqFbNone:"Nothing further to look at", tqFbRescued:r=>`${r} ${r===1?"round":"rounds"}: rescued`, tqFbMade:r=>`${r} ${r===1?"round":"rounds"}: made up after looking further`, tqFbStill:r=>`${r} ${r===1?"round":"rounds"}: still not found`,
+    tqS3:"3. Results", tqS3Sub:(a,b,k,r)=>`${a} answerable, ${b} not in the document. Passages given to the model per question: ${k}. `+(r?`Looks further up to ${r} ${r===1?"round":"rounds"}.`:"Looking further is turned off."),
+    tqOf:n=>`of ${n}`, tqTop1:"Right passage ranked first", tqTopk:k=>`Right passage within the first ${k}`, tqAnsOk:"Answerable questions answered", tqRefOk:"Questions not in the document correctly refused",
+    tqUsed:"Questions that looked further", tqRescued:"Rescued by looking further", tqMade:"Made up an answer after looking further", tqFirstMid:"First word, middle value", tqTotalMid:"Whole answer, middle value",
+    tqNoDocs:"No PDF is ready to test. Add one in Documents and wait for processing to finish.", tqNoModel:"No model is installed for writing questions.", tqNoChat:"No answer model has been chosen. Choose one in Settings before asking.",
+    tabSettings:"Settings", setLead:"These settings apply to everyone. Only administrators can see this page.",
+    setModels:"Models", setChat:"Answer model", setEmb:"Matching model", setCtx:"Reading length (tokens)", setCtxHelp:"How much the answer model can read at once. Too small and passages get cut off; larger uses more memory.", setConn:"Model service connected",
+    setFind:"Finding passages", setMode:"How to search", modeKw:"Keywords", modeEmb:"Matching", modeBoth:"Both together", setTopk:"Passages per question",
+    setFb:"When the answer is “not found”, look further down the list", setFbShort:"Look further when not found", setFbRounds:"How many more rounds",
+    setFbHelp:(k,r)=>`With ${k} passages per question and ${r} more ${r===1?"round":"rounds"}, the assistant also tries ranks ${k+1} to ${k*(1+r)} before saying “not found”.`,
+    setCut:"Cutting documents", setCutDefault:"Method preselected when a file is added", cutAuto:"Follow the suggestion from the file check", setFx:"Fixed length: words per chunk", setOver:"Overlap in words", setMax:"Longest chunk in words",
+    setCutHelp:"The method is chosen for each file when it is added. Changing the preselected method does not change files already added.",
+    setCite:"Showing sources", citeSide:"Open beside the answer", citeSideHelp:"Numbers in the answer open the page in a panel on the right. Keeps the conversation short.",
+    citeAlways:"Show under the answer", citeAlwaysHelp:"The cited passages and their pictures appear under every answer without clicking. Conversations get longer.",
+    setReset:"Reset to defaults", setDirty:"You have unsaved changes.", setSaved:"Saved.", setClean:"No changes.", setErr:"Check the numbers marked in red.",
+    setWarn:"Saving these changes will process files again.", warnEmb:n=>`The matching model changed, so all ${n} files must be matched again.`, warnCut:n=>`The cutting numbers changed, so ${n} documents must be cut and matched again.`, warnKeep:"People keep using the current version until processing finishes.",
+    setConfirmTitle:"Save and process files again?", setConfirmBtn:"Save and process",
+    unsavedTitle:"Leave without saving?", unsavedBody:"Your changes on the Settings page have not been saved.", stay:"Stay", discard:"Discard changes",
+    logSet:"Settings", dSettings:x=>`Changed: ${x}`, viewFull:"View full page", fromManual:"From the manuals", range:(a,b)=>`${a} to ${b}`,
+    cvDel:"Delete conversation", cvDelTitle:x=>`Delete “${x}”?`, cvDelBody:"The questions and answers in this conversation will be removed. This cannot be undone.", dxWait:"Loading the passage…", dxNone:"The passage could not be loaded.", fxMetaDoc:(n,v)=>`${n} ${n===1?"chunk":"chunks"}, v${v}`,
+    newChat:"New conversation", history:"Conversations", hideSide:"Hide conversations", showSide:"Show conversations", noHistory:"No earlier conversations.",
+    stop:"Stop", stopped:"Stopped.", copy:"Copy", copied:"Copied", copyFail:"Could not copy", regen:"Answer again",
+    helpful:"Helpful", notHelpful:"Not helpful", scopeLabel:"Look in", scopeAll:"All manuals",
+    cnote:"Answers come only from the manuals on this machine.",
+    logFb:"Feedback", dHelpful:q=>`Helpful: ${q}`, dNotHelpful:q=>`Not helpful: ${q}`,
+    placeholder:"Type your question", send:"Send",
+    searching:"Looking through the manuals", waiting:"Waiting. Another question is being answered first.",
+    nfTitle:"Not found in the manuals.", nfBody:"The manuals on this machine do not cover this. Try other words, or ask your administrator whether the right manual has been added.",
+    sources:"Sources", section:"Section", page:"Page", figure:"Figure", image:"Image", caption:"Caption",
+    openSrc:"Open source", close:"Close", prev:"Previous", next:"Next", srcOf:(a,b)=>`Source ${a} of ${b}`,
+    onlyCited:"Only the cited page is shown here. The full file is not available.",
+    onlyImg:"This image was added by an administrator with the caption above.",
+    usersLead:"Each person has their own account. Administrators can ask questions and manage users, manuals, records and API tokens. Users can only ask questions.",
+    addUser:"Add user", name:"Name", role:"Role", status:"Status", lastIn:"Last sign-in", actions:"Actions",
+    roleAdmin:"Administrator", roleUser:"User", active:"Active", disabled:"Disabled",
+    disable:"Disable", enable:"Enable", resetPw:"Reset password", newPw:"New password", save:"Save", cancel:"Cancel", create:"Create",
+    you:"you", never:"Never", needAll:"Fill in every field.", userExists:"That username is already taken.",
+    pwFor:u=>`Reset password for ${u}`,
+    manualsLead:"Add or replace the files the assistant answers from. People keep using the current version until the new one has finished processing.",
+    upload:"Add file", replace:"Replace", file:"File", type:"Type", version:"Version", pages:"Pages", updated:"Updated",
+    ready:"Ready", processing:"Processing", chooseFile:"Choose a PDF or image file",
+    fileHelp:"Accepted: PDF, PNG, JPG.", captionLabel:"Caption for this image",
+    captionHelp:"The assistant finds images by their caption, not by looking at them. Describe what the image shows and when it is needed.",
+    needFile:"Choose a file first.", badType:"This file type is not accepted. Use PDF, PNG or JPG.", needCaption:"Images need a caption.",
+    replaceOf:n=>`Replace ${n}`, startUpload:"Add file", startReplace:"Replace file", sampleNote:"In this prototype no file is actually uploaded.",
+    logsLead:"Sign-ins, manual changes and questions are recorded. Records are kept for 3 months and then deleted.",
+    all:"All", logIn:"Sign-ins", logManual:"Manual changes", logQ:"Questions", time:"Time", user:"User", kind:"Kind", detail:"Detail",
+    dSignIn:"Signed in", dAdded:n=>`Added ${n}`, dReplaced:n=>`Replaced ${n}`, noLogs:"No records of this kind yet.",
+    tokensLead:"Other programs use a token to ask questions through the API. Each token acts as one user and has that user's permissions.",
+    newToken:"Create token", label:"Label", actsAs:"Acts as", created:"Created", revoke:"Revoke", revoked:"Revoked",
+    tokenOnce:"Copy this token now. It will not be shown again.", done:"Done", noTokens:"No tokens yet."
+  },
+  ms:{
+    app:"Pembantu Manual", proto:"Prototaip dengan data contoh. Belum disambungkan kepada sistem sebenar.",
+    signIn:"Log masuk", signOut:"Log keluar", username:"Nama pengguna", password:"Kata laluan",
+    loginSub:"Tanya soalan tentang manual produk.",
+    badLogin:"Nama pengguna atau kata laluan tidak betul.", disabledLogin:"Akaun ini telah dinyahaktifkan. Hubungi pentadbir.",
+    hint:"Akaun prototaip", asAdmin:"pentadbir", asUser:"pengguna",
+    tabAsk:"Tanya", tabUsers:"Pengguna", tabManuals:"Manual", tabLogs:"Rekod", tabTokens:"Token API",
+    emptyTitle:"Apa yang anda ingin cari?", emptySub:"Jawapan hanya diambil daripada manual dalam mesin ini, bersama halaman asalnya.",
+    tabAccess:"Akses", accessLead:"Pilih seorang pengguna, kemudian tandakan fail dan bab yang boleh digunakannya. Pengguna baharu dan fail baharu bermula tanpa akses.",
+    canSee:(f,F,s,T)=>`Boleh melihat ${f} daripada ${F} fail dan ${s} daripada ${T} bahagian.`, seesAll:"Pentadbir boleh melihat semua fail. Ini tidak boleh diubah di sini.",
+    copyFrom:"Guna akses yang sama seperti", apply:"Guna", chCount:(n,N)=>`${n} daripada ${N} bab`, wholeFile:"Seluruh fail",
+    newUserHint:"Pengguna baharu tidak dapat melihat sebarang fail sehingga anda memberi akses di halaman Akses.",
+    newFileHint:"Tiada sesiapa kecuali pentadbir dapat melihat fail baharu sehingga anda memberi akses di halaman Akses.",
+    tokenSees:"Boleh melihat", filesSections:(f,s)=>`${f} fail, ${s} bahagian`,
+    preview:"Pratonton", backManuals:"Kembali ke manual", pvLead:"Pembantu mencari dalam keratan ini. Semak bahawa langkah dan jadual tidak dipotong di tempat yang salah.",
+    pvCount:(n,o)=>`${n} keratan${o?`, ${o} dimatikan`:""}`, findChunk:"Cari dalam keratan", noMatch:"Tiada keratan yang sepadan.",
+    testQ:"Cuba satu soalan", test:"Uji", clear:"Kosongkan", testHelp:"Menunjukkan keratan fail ini yang akan digunakan oleh pembantu untuk sesuatu soalan.",
+    wouldFind:"Akan digunakan", testNone:"Tiada keratan fail ini akan digunakan untuk soalan itu.", testHits:n=>`${n} keratan fail ini akan digunakan.`,
+    turnOff:"Matikan", turnOn:"Hidupkan", off:"Mati", offHelp:"Keratan yang dimatikan tidak akan digunakan dalam jawapan.", words:n=>`${n} perkataan`,
+    noSample:"Prototaip ini tiada kandungan contoh untuk fail yang ditambah di sini.", sampleOnly:"Data contoh: hanya halaman yang mempunyai kandungan dalam prototaip ini dipaparkan.",
+    anTitle:n=>`Semak ${n}`, anIntro:"Fail ini telah disemak sebelum diproses. Cara memotongnya kepada keratan dicadangkan di bawah; anda boleh memilih cara lain.",
+    anSample:"Analisis contoh. Prototaip ini tidak membaca fail.",
+    anPages:"Nombor halaman bercetak", anToc:"Senarai kandungan", anText:"Teks boleh dibaca", anHeads:"Tajuk dijumpai", anWpp:"Purata perkataan setiap halaman",
+    anYes:"Ya", anNo:"Tidak dijumpai", anOn:(n,m)=>`pada ${n} daripada ${m} halaman`, anTocInfo:(n,k)=>`${n} entri, ${k} dipadankan dengan halaman`, anHeadInfo:(n,p)=>`${n}, kira-kira satu setiap ${p} halaman`,
+    cutToc:"Mengikut senarai kandungan", cutHeading:"Mengikut tajuk", cutItem:"Mengikut butiran senarai", cutPage:"Satu keratan setiap halaman", cutFixed:"Panjang tetap",
+    recommended:"Disyorkan", est:(n,w)=>`kira-kira ${n} keratan, ${w} perkataan setiap satu`, noToc:"Fail ini tiada senarai kandungan.",
+    whyToc:(n,k)=>`Senarai kandungan mempunyai ${n} entri dan ${k} daripadanya sepadan dengan halaman.`, whyHeading:(n,p)=>`Tiada senarai kandungan. ${n} tajuk dijumpai, kira-kira satu setiap ${p} halaman.`,
+    whyPage:w=>`Tiada senarai kandungan dan tajuk sedikit. Purata ${w} perkataan setiap halaman, saiz yang sesuai untuk satu keratan.`, whyFixed:w=>`Tiada senarai kandungan dan tajuk sedikit. Purata ${w} perkataan setiap halaman, terlalu panjang untuk satu keratan.`,
+    startProc:"Mula proses", back:"Kembali", cutBy:"Potongan",
+    tabTest:"Ujian",
+    tabSettings:"Tetapan", setLead:"Tetapan ini digunakan untuk semua orang. Hanya pentadbir boleh melihat halaman ini.",
+    setModels:"Model", setChat:"Model jawapan", setEmb:"Model padanan", setCtx:"Panjang bacaan (token)", setCtxHelp:"Jumlah yang boleh dibaca oleh model jawapan sekali gus. Terlalu kecil, petikan akan terpotong; lebih besar menggunakan lebih banyak memori.", setConn:"Perkhidmatan model disambungkan",
+    setFind:"Mencari petikan", setMode:"Cara mencari", modeKw:"Kata kunci", modeEmb:"Padanan", modeBoth:"Kedua-duanya", setTopk:"Petikan bagi setiap soalan",
+    setFb:"Apabila jawapan ialah “tidak dijumpai”, cari lebih jauh dalam senarai", setFbShort:"Cari lebih jauh apabila tidak dijumpai", setFbRounds:"Berapa pusingan lagi",
+    setFbHelp:(k,r)=>`Dengan ${k} petikan bagi setiap soalan dan ${r} pusingan lagi, pembantu turut mencuba kedudukan ${k+1} hingga ${k*(1+r)} sebelum menjawab “tidak dijumpai”.`,
+    setCut:"Memotong dokumen", setCutDefault:"Kaedah yang dipilih awal apabila fail ditambah", cutAuto:"Ikut cadangan daripada semakan fail", setFx:"Panjang tetap: perkataan setiap keratan", setOver:"Pertindihan dalam perkataan", setMax:"Keratan terpanjang dalam perkataan",
+    setCutHelp:"Kaedah dipilih bagi setiap fail semasa ia ditambah. Menukar kaedah pilihan awal tidak mengubah fail yang sudah ditambah.",
+    setCite:"Memaparkan sumber", citeSide:"Buka di sebelah jawapan", citeSideHelp:"Nombor dalam jawapan membuka halaman dalam panel di sebelah kanan. Perbualan kekal pendek.",
+    citeAlways:"Papar di bawah jawapan", citeAlwaysHelp:"Petikan yang dipetik dan gambarnya dipaparkan di bawah setiap jawapan tanpa perlu klik. Perbualan menjadi lebih panjang.",
+    setReset:"Kembali kepada lalai", setDirty:"Anda mempunyai perubahan yang belum disimpan.", setSaved:"Disimpan.", setClean:"Tiada perubahan.", setErr:"Semak nombor yang ditanda merah.",
+    setWarn:"Menyimpan perubahan ini akan memproses semula fail.", warnEmb:n=>`Model padanan telah ditukar, jadi kesemua ${n} fail mesti dipadankan semula.`, warnCut:n=>`Nombor pemotongan telah ditukar, jadi ${n} dokumen mesti dipotong dan dipadankan semula.`, warnKeep:"Pengguna terus menggunakan versi semasa sehingga pemprosesan selesai.",
+    setConfirmTitle:"Simpan dan proses semula fail?", setConfirmBtn:"Simpan dan proses",
+    unsavedTitle:"Keluar tanpa menyimpan?", unsavedBody:"Perubahan anda di halaman Tetapan belum disimpan.", stay:"Kekal", discard:"Buang perubahan",
+    logSet:"Tetapan", dSettings:x=>`Diubah: ${x}`, viewFull:"Lihat halaman penuh", fromManual:"Daripada manual", range:(a,b)=>`${a} hingga ${b}`,
+    cvDel:"Padam perbualan", cvDelTitle:x=>`Padam “${x}”?`, cvDelBody:"Soalan dan jawapan dalam perbualan ini akan dibuang. Tindakan ini tidak boleh dibatalkan.", dxWait:"Memuatkan petikan…", dxNone:"Petikan tidak dapat dimuatkan.", fxMetaDoc:(n,v)=>`${n} keratan, v${v}`,
+    newChat:"Perbualan baharu", history:"Perbualan", hideSide:"Sembunyikan perbualan", showSide:"Tunjukkan perbualan", noHistory:"Tiada perbualan terdahulu.",
+    stop:"Henti", stopped:"Dihentikan.", copy:"Salin", copied:"Disalin", copyFail:"Tidak dapat menyalin", regen:"Jawab semula",
+    helpful:"Membantu", notHelpful:"Tidak membantu", scopeLabel:"Cari dalam", scopeAll:"Semua manual",
+    cnote:"Jawapan hanya diambil daripada manual dalam mesin ini.",
+    logFb:"Maklum balas", dHelpful:q=>`Membantu: ${q}`, dNotHelpful:q=>`Tidak membantu: ${q}`,
+    placeholder:"Taip soalan anda", send:"Hantar",
+    searching:"Sedang mencari dalam manual", waiting:"Menunggu. Soalan lain sedang dijawab dahulu.",
+    nfTitle:"Tidak dijumpai dalam manual.", nfBody:"Manual dalam mesin ini tidak merangkumi perkara ini. Cuba perkataan lain, atau tanya pentadbir sama ada manual yang betul telah ditambah.",
+    sources:"Sumber", section:"Bahagian", page:"Halaman", figure:"Rajah", image:"Imej", caption:"Kapsyen",
+    openSrc:"Buka sumber", close:"Tutup", prev:"Sebelumnya", next:"Seterusnya", srcOf:(a,b)=>`Sumber ${a} daripada ${b}`,
+    onlyCited:"Hanya halaman yang dipetik dipaparkan di sini. Fail penuh tidak disediakan.",
+    onlyImg:"Imej ini ditambah oleh pentadbir dengan kapsyen di atas.",
+    usersLead:"Setiap orang mempunyai akaun sendiri. Pentadbir boleh bertanya soalan dan mengurus pengguna, manual, rekod dan token API. Pengguna hanya boleh bertanya soalan.",
+    addUser:"Tambah pengguna", name:"Nama", role:"Peranan", status:"Status", lastIn:"Log masuk terakhir", actions:"Tindakan",
+    roleAdmin:"Pentadbir", roleUser:"Pengguna", active:"Aktif", disabled:"Dinyahaktifkan",
+    disable:"Nyahaktifkan", enable:"Aktifkan", resetPw:"Tetapkan semula kata laluan", newPw:"Kata laluan baharu", save:"Simpan", cancel:"Batal", create:"Cipta",
+    you:"anda", never:"Belum pernah", needAll:"Isi semua ruangan.", userExists:"Nama pengguna itu sudah digunakan.",
+    pwFor:u=>`Tetapkan semula kata laluan untuk ${u}`,
+    manualsLead:"Tambah atau ganti fail yang menjadi sumber jawapan. Pengguna terus menggunakan versi semasa sehingga versi baharu selesai diproses.",
+    upload:"Tambah fail", replace:"Ganti", file:"Fail", type:"Jenis", version:"Versi", pages:"Halaman", updated:"Dikemas kini",
+    ready:"Sedia", processing:"Sedang diproses", chooseFile:"Pilih fail PDF atau imej",
+    fileHelp:"Diterima: PDF, PNG, JPG.", captionLabel:"Kapsyen untuk imej ini",
+    captionHelp:"Pembantu mencari imej melalui kapsyennya, bukan dengan melihat imej. Terangkan apa yang ditunjukkan dan bila ia diperlukan.",
+    needFile:"Pilih fail dahulu.", badType:"Jenis fail ini tidak diterima. Gunakan PDF, PNG atau JPG.", needCaption:"Imej memerlukan kapsyen.",
+    replaceOf:n=>`Ganti ${n}`, startUpload:"Tambah fail", startReplace:"Ganti fail", sampleNote:"Dalam prototaip ini tiada fail yang benar-benar dimuat naik.",
+    logsLead:"Log masuk, perubahan manual dan soalan direkodkan. Rekod disimpan selama 3 bulan dan kemudian dipadam.",
+    all:"Semua", logIn:"Log masuk", logManual:"Perubahan manual", logQ:"Soalan", time:"Masa", user:"Pengguna", kind:"Jenis", detail:"Butiran",
+    dSignIn:"Telah log masuk", dAdded:n=>`Menambah ${n}`, dReplaced:n=>`Mengganti ${n}`, noLogs:"Belum ada rekod jenis ini.",
+    tokensLead:"Program lain menggunakan token untuk bertanya soalan melalui API. Setiap token bertindak sebagai seorang pengguna dan mempunyai kebenaran pengguna itu.",
+    newToken:"Cipta token", label:"Label", actsAs:"Bertindak sebagai", created:"Dicipta", revoke:"Batalkan", revoked:"Dibatalkan",
+    tokenOnce:"Salin token ini sekarang. Ia tidak akan dipaparkan lagi.", done:"Selesai", noTokens:"Belum ada token."
+  }
+};
+/* =========================================================
+   正式版的畫面（第一批）。資料都來自後端，這裡不存任何假資料。
+   ========================================================= */
+Object.assign(T.en,{
+  setupTitle:"Set up the first administrator", setupSub:"This screen appears only once. There is no default password.", pwHint:"At least 8 characters.", createAdmin:"Create administrator",
+  loading:"Loading", noModel:"No answer model has been chosen yet. An administrator needs to choose one in Settings.", looking:(a,b)=>`Nothing in the first passages. Looking at ranks ${a} to ${b}`,
+  chunksCol:"Chunks", failed:"Failed", noDocs:"No files yet. Add a PDF or an image.", pendingVer:n=>`Version ${n} is being processed. People keep using the current version.`, failedVer:"The last upload failed. The earlier version is still in use.",
+  anTocLow:(n,k)=>`The table of contents has ${n} entries but only ${k} match a page, so it is not suggested.`, fewHeads:(n,p)=>`Only ${n} ${n===1?"heading was":"headings were"} found${n?`, about one every ${p} pages`:""}. Chunks would be too coarse.`,
+  fakeHeads:n=>`${n} headings were found, but they do not look like real headings.`, longPages:w=>`Pages average ${w} words, too long for one chunk each.`,
+  whyHeadingDense:(n,r,m)=>`No table of contents. ${n} headings were found. They are very dense, so short sections were merged: ${r} sections became ${m} chunks.`,
+  estReal:(n,w)=>`${n} ${n===1?"chunk":"chunks"}, ${w} words on average`, noText:"No text can be read from this PDF. It may be a scan. It cannot be processed.", tocFrom:{outline:"from PDF bookmarks",printed:"from the printed contents"},
+  setNb:"Neighbouring chunks to include", setNbHelp:"For each passage found, also give the assistant this many chunks before and after it from the same file, so that steps or tables cut in two arrive whole. 0 turns this off. Each step makes answers slower to start.",
+  setMem:"Memory", setMemN:"Earlier messages to include", setMemHelp:"How many earlier messages of the same conversation the assistant reads with each question. 0 turns memory off. More messages make the first word slower.",
+  setMemRewrite:"Rewrite follow-up questions before searching", setMemRewriteHelp:"Asks the model to turn a follow-up such as “and for thin paper?” into a full question first. Finds more, but every question needs one more model call.",
+  ollamaDown:"Model service not reachable", noModels:"(none found)", warnEmbReal:n=>`The matching model or search method changed, so ${n} ${n===1?"file":"files"} must be matched again.`, warnCutReal:n=>`The cutting numbers changed, so ${n} ${n===1?"document":"documents"} must be cut and matched again.`,
+  pageOf:(a,b)=>`Cited page ${a} of ${b}`, related:"Passages given to the assistant", errLabel:"Could not answer",
+  chooseBtn:"Choose file", noFile:"No file chosen", fileTypes:"PDF, PNG or JPG.",
+  fxIcons:"Icons", fxList:"List", fxNewFolder:"New folder", fxRoot:"Manuals", fxFolder:"Folder", fxItems:n=>`${n} ${n===1?"item":"items"}`, fxEmpty:"This folder is empty. Add a file or create a folder.",
+  fxOpen:"Open", fxRename:"Rename", fxMove:"Move", fxRenameOf:n=>`Rename ${n}`, fxMoveOf:n=>`Move ${n}`, fxNewName:"New name", fxFolderName:"Name", fxMoveLead:"Choose where it should go.", fxTop:"Manuals (top level)", fxCurrent:"current",
+  fxChoose:"Choose a destination.", fxDelFolder:n=>`Delete ${n}?`, fxDelFolderBody:"The folder will be removed.", fxActions:n=>`Actions for ${n}`, fxMeta:(p,v)=>`${p} ${p===1?"page":"pages"}, v${v}`, fxMetaImg:v=>`Image, v${v}`, fxExpand:"Expand", fxCollapse:"Collapse", fxLocation:"Location",
+  fxMoved:(n,d)=>`Moved “${n}” to ${d}.`, fxDropHere:d=>`Drop files to add them to ${d}`, fxSkipped:n=>`${n} ${n===1?"file was":"files were"} skipped. Only PDF, PNG and JPG files are accepted.`, fxQueue:(i,n)=>`File ${i} of ${n}`,
+  fxUseAll:"Use the suggestion for the rest", fxSkip:"Skip this file", fxOpenFirst:"Open a folder to rename, move or delete it", fxFolders:"Folders", fxEmptyDrop:"Drop files here, or use Add file. You can also create a folder.",
+  fxCur:(a,n)=>`${a} “${n}”`, fxStopped:n=>`Stopped. ${n} ${n===1?"file was":"files were"} not added.`, fxCaptionFor:n=>`Caption for ${n}`, fxAddedMsg:(n,d)=>`“${n}” was added to ${d}.`,
+  scLook:"Look in", scAll:"All manuals", scNone:"Nothing selected", scFiles:n=>`${n} ${n===1?"file":"files"}`, scOf:(a,b)=>`${a} of ${b}`, scFind:"Find a file", scSelAll:"Select all", scClear:"Clear", scSelected:(a,b)=>`${a} of ${b} files selected`, scDone:"Done", scNoMatch:"No file matches.",
+  scNeed:"Choose at least one file to ask a question.", scLooked:"Looked in", scNoFiles:"There are no files you can search yet.",
+  accLead:"Choose a person, then tick the folders and files they may use. Ticking a folder includes files added to it later. A new user starts with no access.", accCan:(n,t)=>`Can see ${n} of ${t} ${t===1?"file":"files"}.`, accWhole:"Whole folder", accWholeTip:"Files added to this folder later are included", accAll:"All manuals", accCount:(n,t)=>`${n} of ${t} files`,
+  noAccess:"You no longer have access to this file.", cantShow:"This source can no longer be shown.",
+  pgSent:"Sent", pgRewrite:"Understanding the question", pgSearch:"Searching the manuals", pgFound:n=>`Found ${n} ${n===1?"passage":"passages"}`, pgNone:"Found no passages", pgRead:"Reading the passages", pgWrite:"Writing",
+  pgMore:(a,b)=>a===b?`Not there. Looking at rank ${a}`:`Not there. Looking at ranks ${a} to ${b}`, pgPages:(p,i)=>[p.length?`${p.length===1?"page":"pages"} ${p.join(", ")}`:"",i?`${i} ${i===1?"image":"images"}`:""].filter(Boolean).join(", "),
+  del:"Delete", delTitle:n=>`Delete ${n}?`, delBody:"The file and everything prepared from it will be removed. This cannot be undone. Earlier conversations that cited it will show that the file was removed.", removed:"This file has been removed.",
+  pvPage:(a,b)=>`Page ${a} of ${b}`, pvPrinted:l=>`printed page ${l}`, pvPrev:"Previous page", pvNext:"Next page", pvRank:n=>`Rank ${n}`, pvLater:"Used only when looking further"
+});
+Object.assign(T.ms,{
+  setupTitle:"Sediakan pentadbir pertama", setupSub:"Skrin ini dipaparkan sekali sahaja. Tiada kata laluan lalai.", pwHint:"Sekurang-kurangnya 8 aksara.", createAdmin:"Cipta pentadbir",
+  loading:"Memuatkan", noModel:"Model jawapan belum dipilih. Pentadbir perlu memilihnya dalam Tetapan.", looking:(a,b)=>`Tiada dalam petikan pertama. Melihat kedudukan ${a} hingga ${b}`,
+  chunksCol:"Keratan", failed:"Gagal", noDocs:"Belum ada fail. Tambah PDF atau imej.", pendingVer:n=>`Versi ${n} sedang diproses. Pengguna terus menggunakan versi semasa.`, failedVer:"Muat naik terakhir gagal. Versi terdahulu masih digunakan.",
+  anTocLow:(n,k)=>`Senarai kandungan mempunyai ${n} entri tetapi hanya ${k} sepadan dengan halaman, jadi ia tidak dicadangkan.`, fewHeads:(n,p)=>`Hanya ${n} tajuk dijumpai${n?`, kira-kira satu setiap ${p} halaman`:""}. Keratan akan terlalu kasar.`,
+  fakeHeads:n=>`${n} tajuk dijumpai, tetapi tidak kelihatan seperti tajuk sebenar.`, longPages:w=>`Purata ${w} perkataan setiap halaman, terlalu panjang untuk satu keratan.`,
+  whyHeadingDense:(n,r,m)=>`Tiada senarai kandungan. ${n} tajuk dijumpai. Tajuk sangat padat, jadi bahagian pendek digabungkan: ${r} bahagian menjadi ${m} keratan.`,
+  estReal:(n,w)=>`${n} keratan, purata ${w} perkataan`, noText:"Tiada teks boleh dibaca daripada PDF ini. Mungkin ia imbasan. Ia tidak dapat diproses.", tocFrom:{outline:"daripada penanda buku PDF",printed:"daripada kandungan bercetak"},
+  setNb:"Keratan bersebelahan untuk disertakan", setNbHelp:"Bagi setiap petikan yang dijumpai, berikan juga kepada pembantu sebanyak ini keratan sebelum dan selepasnya daripada fail yang sama, supaya langkah atau jadual yang terpotong tiba dengan lengkap. 0 mematikannya. Setiap peningkatan melambatkan permulaan jawapan.",
+  setMem:"Memori", setMemN:"Mesej terdahulu untuk disertakan", setMemHelp:"Bilangan mesej terdahulu dalam perbualan yang sama yang dibaca oleh pembantu bagi setiap soalan. 0 mematikan memori. Lebih banyak mesej melambatkan perkataan pertama.",
+  setMemRewrite:"Tulis semula soalan susulan sebelum mencari", setMemRewriteHelp:"Meminta model menukar soalan susulan kepada soalan penuh dahulu. Menjumpai lebih banyak, tetapi setiap soalan memerlukan satu panggilan model tambahan.",
+  ollamaDown:"Perkhidmatan model tidak dapat dicapai", noModels:"(tiada dijumpai)", warnEmbReal:n=>`Model padanan atau cara mencari telah ditukar, jadi ${n} fail mesti dipadankan semula.`, warnCutReal:n=>`Nombor pemotongan telah ditukar, jadi ${n} dokumen mesti dipotong dan dipadankan semula.`,
+  pageOf:(a,b)=>`Halaman dipetik ${a} daripada ${b}`, related:"Petikan yang diberikan kepada pembantu", errLabel:"Tidak dapat menjawab",
+  chooseBtn:"Pilih fail", noFile:"Tiada fail dipilih", fileTypes:"PDF, PNG atau JPG.",
+  fxIcons:"Ikon", fxList:"Senarai", fxNewFolder:"Folder baharu", fxRoot:"Manual", fxFolder:"Folder", fxItems:n=>`${n} item`, fxEmpty:"Folder ini kosong. Tambah fail atau cipta folder.",
+  fxOpen:"Buka", fxRename:"Namakan semula", fxMove:"Pindah", fxRenameOf:n=>`Namakan semula ${n}`, fxMoveOf:n=>`Pindah ${n}`, fxNewName:"Nama baharu", fxFolderName:"Nama", fxMoveLead:"Pilih ke mana ia perlu dipindahkan.", fxTop:"Manual (aras atas)", fxCurrent:"semasa",
+  fxChoose:"Pilih destinasi.", fxDelFolder:n=>`Padam ${n}?`, fxDelFolderBody:"Folder ini akan dibuang.", fxActions:n=>`Tindakan untuk ${n}`, fxMeta:(p,v)=>`${p} halaman, v${v}`, fxMetaImg:v=>`Imej, v${v}`, fxExpand:"Kembangkan", fxCollapse:"Kuncupkan", fxLocation:"Lokasi",
+  fxMoved:(n,d)=>`“${n}” dipindahkan ke ${d}.`, fxDropHere:d=>`Lepaskan fail untuk menambahkannya ke ${d}`, fxSkipped:n=>`${n} fail dilangkau. Hanya fail PDF, PNG dan JPG diterima.`, fxQueue:(i,n)=>`Fail ${i} daripada ${n}`,
+  fxUseAll:"Guna cadangan untuk yang selebihnya", fxSkip:"Langkau fail ini", fxOpenFirst:"Buka folder untuk menamakan semula, memindah atau memadamnya", fxFolders:"Folder", fxEmptyDrop:"Lepaskan fail di sini, atau guna Tambah fail. Anda juga boleh mencipta folder.",
+  fxCur:(a,n)=>`${a} “${n}”`, fxStopped:n=>`Dihentikan. ${n} fail tidak ditambah.`, fxCaptionFor:n=>`Keterangan untuk ${n}`, fxAddedMsg:(n,d)=>`“${n}” ditambah ke ${d}.`,
+  scLook:"Cari dalam", scAll:"Semua manual", scNone:"Tiada yang dipilih", scFiles:n=>`${n} fail`, scOf:(a,b)=>`${a} daripada ${b}`, scFind:"Cari fail", scSelAll:"Pilih semua", scClear:"Kosongkan", scSelected:(a,b)=>`${a} daripada ${b} fail dipilih`, scDone:"Selesai", scNoMatch:"Tiada fail yang sepadan.",
+  scNeed:"Pilih sekurang-kurangnya satu fail untuk bertanya.", scLooked:"Dicari dalam", scNoFiles:"Belum ada fail yang boleh anda cari.",
+  accLead:"Pilih seorang pengguna, kemudian tandakan folder dan fail yang boleh digunakannya. Menandakan folder termasuk fail yang ditambah kemudian. Pengguna baharu bermula tanpa akses.", accCan:(n,t)=>`Boleh melihat ${n} daripada ${t} fail.`, accWhole:"Seluruh folder", accWholeTip:"Fail yang ditambah ke folder ini kemudian turut disertakan", accAll:"Semua manual", accCount:(n,t)=>`${n} daripada ${t} fail`,
+  noAccess:"Anda tidak lagi mempunyai akses kepada fail ini.", cantShow:"Sumber ini tidak dapat dipaparkan lagi.",
+  pgSent:"Dihantar", pgRewrite:"Memahami soalan", pgSearch:"Mencari dalam manual", pgFound:n=>`${n} petikan dijumpai`, pgNone:"Tiada petikan dijumpai", pgRead:"Membaca petikan", pgWrite:"Menulis",
+  pgMore:(a,b)=>a===b?`Tiada di situ. Melihat kedudukan ${a}`:`Tiada di situ. Melihat kedudukan ${a} hingga ${b}`, pgPages:(p,i)=>[p.length?`halaman ${p.join(", ")}`:"",i?`${i} imej`:""].filter(Boolean).join(", "),
+  del:"Padam", delTitle:n=>`Padam ${n}?`, delBody:"Fail ini dan semua yang disediakan daripadanya akan dibuang. Tindakan ini tidak boleh dibatalkan. Perbualan terdahulu yang memetiknya akan menunjukkan bahawa fail telah dibuang.", removed:"Fail ini telah dibuang.",
+  pvPage:(a,b)=>`Halaman ${a} daripada ${b}`, pvPrinted:l=>`halaman bercetak ${l}`, pvPrev:"Halaman sebelumnya", pvNext:"Halaman seterusnya", pvRank:n=>`Kedudukan ${n}`, pvLater:"Digunakan hanya apabila mencari lebih jauh"
+});
+
+function tqFresh(){ return {opt:null,doc:null,model:null,n:20,none:5,gen:null,note:null,qs:null,qdoc:null,run:null,res:[],meta:null,sum:null}; }
+const S={lang:"en",phase:"loading",me:null,view:"ask",citeMode:"side",docs:[],convs:[],conv:null,msgs:[],busy:false,round:null,open:null,side:window.innerWidth>860,draft:"",scope:"",modal:null,err:null,
+  users:[],manuals:[],folders:[],fold:[],cur:null,fview:(()=>{try{return localStorage.getItem("fview")||"icons";}catch(_){return "icons";}})(),fopen:new Set(),menu:null,drag:null,toast:null,upq:[],upTotal:0,upAuto:false,upSkipped:0,scopeSel:null,scopeOpen:false,scopeFind:"",acc:{people:[],total:0,user:null,view:null,from:null},poll:null,pv:null,set:null,setDraft:null,setTried:false,setSavedFlash:false,tq:tqFresh()};
+const t=k=>T[S.lang][k];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const root=document.getElementById("root");
+const CUTS=["toc","heading","item","page","fixed"], CUTKEY={toc:"cutToc",heading:"cutHeading",item:"cutItem",page:"cutPage",fixed:"cutFixed"};
+const TRASH_SVG='<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 4h11M6 4V2.5h4V4M4 4l.7 9.5h6.6L12 4M6.8 6.5v4.5M9.2 6.5v4.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const DOC_SVG='<svg class="fx-fi" viewBox="0 0 70 58" aria-hidden="true"><path d="M22 4h20l12 12v36a3 3 0 0 1-3 3H22a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3z" fill="#fff" stroke="#17212b" stroke-width="3.5" stroke-linejoin="round"/><path d="M42 4v12h12" fill="none" stroke="#17212b" stroke-width="3.5" stroke-linejoin="round"/><path d="M27 27h20M27 35h20M27 43h14" stroke="#5a6672" stroke-width="3" stroke-linecap="round"/></svg>';
+const FOLDER_SVG='<svg class="fx-fi" viewBox="0 0 70 58" aria-hidden="true"><path d="M4 12a6 6 0 0 1 6-6h16l7 8h27a6 6 0 0 1 6 6v28a6 6 0 0 1-6 6H10a6 6 0 0 1-6-6z" fill="#f3c969" stroke="#17212b" stroke-width="4" stroke-linejoin="round"/></svg>';
+const byName=(a,b)=>a.name.localeCompare(b.name,undefined,{sensitivity:"base"});
+/* 資料夾工具：Manuals 頁和提問時選範圍的面板共用 */
+const subFolders=(fs,p)=>fs.filter(f=>(f.parent||null)===p).sort(byName);
+const subDocs=(ds,p)=>ds.filter(d=>(d.folder_id||null)===p).sort(byName);
+const folderPath=(fs,id)=>{ const out=[]; for(let x=fs.find(f=>f.id===id);x;x=fs.find(f=>f.id===x.parent)) out.unshift(x); return out; };
+const docsUnder=(fs,ds,p)=>subDocs(ds,p).map(d=>d.id).concat(subFolders(fs,p).flatMap(f=>docsUnder(fs,ds,f.id)));
+const foldersUnder=(fs,p)=>subFolders(fs,p).flatMap(f=>[f.id].concat(foldersUnder(fs,f.id)));
+const kindBadge=k=>`<span class="badge ${k}">${k==="img"?t("image"):k.toUpperCase()}</span>`;
+
+/* ---------- 和後端溝通的唯一入口 ---------- */
+async function api(method,path,body,raw){
+  let r;
+  try{ r=await fetch(path,{method,headers:raw?raw.headers:(body!==undefined?{"Content-Type":"application/json"}:undefined),body:raw?raw.body:(body!==undefined?JSON.stringify(body):undefined)}); }
+  catch(e){ throw new Error("The server is not responding. It may have been stopped."); }
+  let data=null; try{ data=await r.json(); }catch(_){ }
+  if(r.status===401&&S.phase==="app"){ S.phase="login"; S.me=null; render(); throw new Error(data&&data.error||"Please sign in."); }
+  if(!r.ok){ const e=new Error(data&&data.error||("Error "+r.status)); e.data=data; throw e; }
+  return data;
+}
+async function stream(path,body,onEvent){
+  const r=await fetch(path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+  if(!r.ok){ let m="Error "+r.status; try{ m=(await r.json()).error||m; }catch(_){ } throw new Error(m); }
+  const rd=r.body.getReader(), dec=new TextDecoder(); let buf="";
+  for(;;){ const {done,value}=await rd.read(); if(done) break; buf+=dec.decode(value,{stream:true}); let i;
+    while((i=buf.indexOf("\n"))>=0){ const line=buf.slice(0,i).trim(); buf=buf.slice(i+1); if(line){ const o=JSON.parse(line); if(o.type==="error") throw new Error(o.message); onEvent(o); } } }
+}
+async function boot(){
+  try{ const m=await api("GET","/api/me"); if(m.setup){ S.phase="setup"; } else if(!m.user){ S.phase="login"; } else { S.phase="app"; S.me=m.user; S.citeMode=m.cite_mode; S.docs=m.docs; S.fold=m.folders; S.ready=m.ready; await loadConvs(); } }
+  catch(e){ S.phase="login"; S.err=e.message; }
+  render();
+}
+async function loadConvs(){ S.convs=(await api("GET","/api/convs")).convs; }
+async function refreshMe(){ const m=await api("GET","/api/me"); S.docs=m.docs; S.fold=m.folders; S.citeMode=m.cite_mode; S.ready=m.ready; }
+
+/* ---------- 整體 ---------- */
+const langSwitch=()=>`<div class="lang" role="group" aria-label="Language"><button data-act="lang" data-l="en" aria-pressed="${S.lang==="en"}">EN</button><button data-act="lang" data-l="ms" aria-pressed="${S.lang==="ms"}">BM</button></div>`;
+function render(){
+  document.documentElement.lang=S.lang;
+  if(S.phase==="loading"){ root.className=""; root.innerHTML=`<div class="login"><p>${t("loading")}…</p></div>`; return; }
+  if(S.phase==="setup"||S.phase==="login"){ root.className=""; root.style.height="100%"; root.innerHTML=S.phase==="setup"?viewSetup():viewLogin(); focusAuto(); return; }
+  root.className="app"; const admin=S.me.role==="admin";
+  const tabs=[["ask","tabAsk"]].concat(admin?[["users","tabUsers"],["access","tabAccess"],["manuals","tabManuals"],["test","tabTest"],["settings","tabSettings"]]:[]);
+  root.innerHTML=`<div class="top"><div class="brand">${t("app")}</div>
+      <nav class="tabs" aria-label="Main">${tabs.map(([v,k])=>`<button data-act="view" data-v="${v}" ${S.view===v?'aria-current="page"':""}>${t(k)}</button>`).join("")}</nav>
+      ${langSwitch()}<span class="who">${esc(S.me.name)}</span><button class="btn small" data-act="signout">${t("signOut")}</button></div>
+    ${S.view==="ask"?viewAsk():`<main class="adm ${S.view==="manuals"&&!S.pv?"fxmode":""}"><div class="adm-inner ${S.view==="manuals"&&!S.pv?"wide":""}">${({users:viewUsers,access:viewAccess,manuals:viewManuals,test:viewTest,settings:viewSettings})[S.view]()}</div></main>`}
+    ${S.menu?fxMenuHTML():""}${S.modal?viewModal():""}${S.toast?`<div class="fx-toast ${S.toast.err?"err":""}" role="status">${esc(S.toast.msg)}</div>`:""}`;
+  root.querySelectorAll('[data-ind="true"]').forEach(e=>e.indeterminate=true);
+  if(S.view==="ask"){ autosize(); syncComposer(); scrollThread(true); }
+  focusAuto();
+}
+function focusAuto(){ const af=root.querySelector("[data-autofocus]"); if(af&&!(af.id==="q"&&window.innerWidth<=860)){ af.focus(); if(af.dataset.select!==undefined&&af.select) af.select(); } }
+const errLine=()=>S.err?`<p class="err" role="alert">${esc(S.err)}</p>`:"";
+
+function viewSetup(){
+  return `<div class="login"><div class="card"><div class="langrow">${langSwitch()}</div><h1>${t("setupTitle")}</h1><p class="sub">${t("setupSub")}</p>${errLine()}
+    <div data-form="setup">
+      <label class="field"><span>${t("username")}</span><input name="username" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" data-autofocus></label>
+      <label class="field"><span>${t("name")}</span><input name="name" autocomplete="name"></label>
+      <label class="field"><span>${t("password")}</span><input name="password" type="password" autocomplete="new-password"><small>${t("pwHint")}</small></label>
+      <button type="button" class="btn primary" style="width:100%" data-act="submit">${t("createAdmin")}</button></div></div></div>`;
+}
+function viewLogin(){
+  return `<div class="login"><div class="card"><div class="langrow">${langSwitch()}</div><h1>${t("app")}</h1><p class="sub">${t("loginSub")}</p>${errLine()}
+    <div data-form="login">
+      <label class="field"><span>${t("username")}</span><input name="username" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" data-autofocus></label>
+      <label class="field"><span>${t("password")}</span><input name="password" type="password" autocomplete="current-password"></label>
+      <button type="button" class="btn primary" style="width:100%" data-act="submit">${t("signIn")}</button></div></div></div>`;
+}
+
+/* ---------- 問答 ---------- */
+function viewAsk(){
+  const has=S.msgs.length>0;
+  return `<main class="ask ${S.open?"with-src":""}">${sideHTML()}
+    <section class="chat" aria-label="${t("tabAsk")}">
+      <div class="chathead"><button class="btn small" data-act="toggleSide" aria-expanded="${!!S.side}">${t(S.side?"hideSide":"showSide")}</button></div>
+      <div class="thread" id="thread"><div class="thread-inner" id="thread-inner" aria-live="polite">${has?S.msgs.map(msgHTML).join(""):heroHTML()}</div></div>
+      ${has?composerHTML():""}
+    </section>${S.open?srcHTML():""}</main>`;
+}
+function sideHTML(){
+  return `<aside class="side ${S.side?"":"closed"}" aria-label="${t("history")}">
+    <div class="sidehead"><button class="btn newbtn" data-act="newchat">${t("newChat")}</button><button class="btn closeside" data-act="toggleSide">${t("close")}</button></div>
+    <h2>${t("history")}</h2>
+    <ul>${S.convs.length?S.convs.map(c=>`<li><button class="cvopen" data-act="openconv" data-id="${c.id}" aria-current="${c.id===S.conv}"><span class="ti">${esc(c.title)}</span><span class="dt">${esc(c.updated)}</span></button><button class="cvdel" data-act="cvdel" data-id="${c.id}" aria-label="${t("cvDel")}: ${esc(c.title)}" title="${t("cvDel")}" ${S.busy&&c.id===(S.asking||S.conv)?"disabled":""}>${TRASH_SVG}</button></li>`).join(""):`<li class="none">${t("noHistory")}</li>`}</ul></aside>`;
+}
+const heroHTML=()=>`<div class="hero"><h2>${t("emptyTitle")}</h2>${S.ready?"":`<p class="err" style="text-align:center">${t("noModel")}</p>`}${composerHTML()}</div>`;
+function composerHTML(){
+  return `<div class="composer"><div class="cbox" data-form="ask">${S.scopeOpen?scopePop():""}<label class="sr" for="q">${t("placeholder")}</label>
+    <textarea id="q" name="q" rows="1" placeholder="${t("placeholder")}" data-autofocus>${esc(S.draft)}</textarea>
+    <div class="crow"><button type="button" class="sp-btn" id="spbtn" data-act="sctoggle" aria-haspopup="dialog" aria-expanded="${S.scopeOpen}">${scopeBtnInner()}</button><span class="grow"></span>
+      <button type="button" class="stopbtn" id="stopbtn" data-act="stop" hidden><i aria-hidden="true"></i>${t("stop")}</button>
+      <button type="button" class="sendbtn" id="sendbtn" data-act="submit" aria-label="${t("send")}" disabled><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M9 15V3M4 8l5-5 5 5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div></div>
+    <p class="cnote" id="cnote">${scopeNote()}</p></div>`;
+}
+/* 範圍：S.scopeSel 是 null 代表全部（之後新增的文件也算）；否則是勾選的文件編號 */
+const scopeSet=()=>S.scopeSel?new Set([...S.scopeSel].filter(id=>S.docs.some(d=>d.id===id))):new Set(S.docs.map(d=>d.id));
+const scopeNote=()=>!S.docs.length?t("scNoFiles"):scopeSet().size?t("cnote"):t("scNeed");
+function scopeLabel(){
+  const sel=scopeSet(), n=sel.size; if(n===S.docs.length) return t("scAll"); if(!n) return t("scNone");
+  const whole=S.fold.filter(f=>{ const ds=docsUnder(S.fold,S.docs,f.id); if(!ds.length||!ds.every(d=>sel.has(d))) return false; const up=f.parent?docsUnder(S.fold,S.docs,f.parent):null; return !(up&&up.every(d=>sel.has(d))); });   /* 整個被選到的資料夾 */
+  const covered=new Set(whole.flatMap(f=>docsUnder(S.fold,S.docs,f.id))); const rest=[...sel].filter(d=>!covered.has(d));
+  const parts=whole.sort(byName).map(f=>f.name).concat(rest.length<=2?rest.map(d=>S.docs.find(x=>x.id===d).name):[t("scFiles")(rest.length)]);
+  return parts.length<=3?parts.join(", "):t("scFiles")(n);
+}
+const scopeBtnInner=()=>`<span class="lab">${t("scLook")}</span><span class="val">${esc(scopeLabel())}</span>${S.docs.length?`<span class="lab">(${t("scOf")(scopeSet().size,S.docs.length)})</span>`:""}<span aria-hidden="true">▾</span>`;
+function scopeRows(){
+  const sel=scopeSet(), f=S.scopeFind.trim().toLowerCase(); const where=d=>folderPath(S.fold,d.folder_id).map(x=>x.name).join(" › ");
+  if(!S.docs.length) return `<li class="sp-none">${t("scNoFiles")}</li>`;
+  if(f){ const hit=S.docs.filter(d=>d.name.toLowerCase().includes(f)).sort(byName); return hit.length?hit.map(d=>`<li><label class="sp-opt"><input type="checkbox" data-sc="doc" data-id="${d.id}" ${sel.has(d.id)?"checked":""}>${kindBadge(d.kind)}<span class="nm">${esc(d.name)}</span><small>${esc(where(d))}</small></label></li>`).join(""):`<li class="sp-none">${t("scNoMatch")}</li>`; }
+  const walk=(p,depth)=>subFolders(S.fold,p).map(x=>{ const ds=docsUnder(S.fold,S.docs,x.id), n=ds.filter(d=>sel.has(d)).length; return `<li><label class="sp-opt folder" style="padding-left:${8+depth*20}px"><input type="checkbox" data-sc="folder" data-id="${x.id}" ${n===ds.length&&n?"checked":""} data-ind="${n>0&&n<ds.length}">${FOLDER_SVG}<span class="nm">${esc(x.name)}</span><small>${t("scOf")(n,ds.length)}</small></label></li>`+walk(x.id,depth+1); }).join("")
+    +subDocs(S.docs,p).map(d=>`<li><label class="sp-opt" style="padding-left:${8+depth*20}px"><input type="checkbox" data-sc="doc" data-id="${d.id}" ${sel.has(d.id)?"checked":""}>${kindBadge(d.kind)}<span class="nm">${esc(d.name)}</span></label></li>`).join("");
+  return walk(null,0);
+}
+const scopePop=()=>`<div class="sp-pop" id="sppop" role="dialog" aria-label="${t("scLook")}"><div class="sp-head"><input id="spfind" placeholder="${t("scFind")}" value="${esc(S.scopeFind)}" autocomplete="off" aria-label="${t("scFind")}"><button type="button" class="linkbtn" data-act="scall">${t("scSelAll")}</button><button type="button" class="linkbtn" data-act="scnone">${t("scClear")}</button></div>
+  <ul class="sp-list" id="sprows">${scopeRows()}</ul><div class="sp-foot"><span class="grow" id="spcount">${t("scSelected")(scopeSet().size,S.docs.length)}</span><button type="button" class="btn small primary" data-act="scclose">${t("scDone")}</button></div></div>`;
+function scopeSync(){   /* 勾選後只更新面板和按鈕上的文字，面板不關、輸入框的字不動 */
+  const r=document.getElementById("sprows"); if(r){ r.innerHTML=scopeRows(); r.querySelectorAll('[data-ind="true"]').forEach(e=>e.indeterminate=true); document.getElementById("spcount").textContent=t("scSelected")(scopeSet().size,S.docs.length); }
+  const b=document.getElementById("spbtn"); if(b) b.innerHTML=scopeBtnInner(); const n=document.getElementById("cnote"); if(n) n.textContent=scopeNote(); syncComposer();
+}
+function scopeSetTo(set){ S.scopeSel=set.size===S.docs.length?null:set; scopeSync(); }
+function autosize(){ const q=document.getElementById("q"); if(!q) return; q.style.height="27px"; q.style.height=Math.min(q.scrollHeight,162)+"px"; }
+function syncComposer(){ const s=document.getElementById("sendbtn"), p=document.getElementById("stopbtn"); if(!s) return; s.disabled=!S.draft.trim()||S.busy||!scopeSet().size; p.hidden=!S.busy; }
+const cited=m=>(m.sources||[]).filter(x=>x.cited);
+const goneNote=s=>`<span class="where">${t(s&&s.denied?"noAccess":"removed")}</span>`;
+const dead=s=>s.gone||s.denied;
+const where=s=>s.kind==="img"?"":s.kind==="docx"?(s.title?` <span class="where">${esc(s.title)}</span>`:""):` <span class="where">${s.title?esc(s.title)+", ":""}${t("page").toLowerCase()} ${esc(s.labels.join(", "))}</span>`;
+/* Word 的出處沒有頁面圖，改顯示段落文字。文字由後端照權限給（和頁面圖一樣），拿到之後只更新那一塊，不重畫整頁 */
+S.dx={}; const DXWAIT=new Set();
+function dxHTML(parts,mode){ if(!parts.length) return `<p class="dxwait">${t("dxNone")}</p>`;
+  if(mode==="card") return `<p class="dxtext">${esc(parts.filter(x=>!x.near).map(x=>x.text).join("\n"))}</p>`;
+  return `<div class="dxsheet">${parts.map(x=>`<p class="dxp ${x.near?"near":""}">${esc(x.text)}</p>`).join("")}</div>`; }
+function dxSlot(s,mode){
+  if(S.dx[s.cid]) return `<div data-dx="${s.cid}" data-mode="${mode}">${dxHTML(S.dx[s.cid],mode)}</div>`;
+  if(!DXWAIT.has(s.cid)){ DXWAIT.add(s.cid);
+    api("GET",`/api/chunk/${s.cid}/text?near=${(s.near_cids||[]).join(",")}`).then(r=>r.parts).catch(()=>[]).then(parts=>{ S.dx[s.cid]=parts; DXWAIT.delete(s.cid);
+      document.querySelectorAll(`[data-dx="${s.cid}"]`).forEach(el=>{ el.innerHTML=dxHTML(parts,el.dataset.mode); }); }); }
+  return `<div data-dx="${s.cid}" data-mode="${mode}"><p class="dxwait">${t("dxWait")}</p></div>`; }
+function bodyText(m){   /* 回答的文字：分段，並把 [1] 這種標記換成可以點的編號 */
+  const has=new Set((m.sources||[]).map(x=>x.n));
+  return m.text.replace(/\[\s*(\d+(?:\s*(?:,|，|、|;|；|&|and)\s*\d+)+)\s*\]/gi,(all,g)=>g.split(/\s*(?:,|，|、|;|；|&|and)\s*/i).map(n=>`[${n}]`).join("")).split(/\n+/).filter(x=>x.trim()).map(p=>`<p>${esc(p).replace(/\[(\d+)\]/g,(all,n)=>has.has(+n)&&m.id?`<button class="cite" ${dead(m.sources.find(x=>x.n===+n)||{})&&S.citeMode!=="always"?"disabled":""} data-act="${S.citeMode==="always"?"jump":"open"}" data-m="${m.id}" data-n="${n}" aria-pressed="${isOpen(m,+n)}" aria-label="${t("openSrc")} ${n}">${n}</button>`:all)}</p>`).join("");
+}
+function progNew(){ return [{k:"sent",state:"done"},{k:"search",state:"active"},{k:"read",state:"todo"},{k:"write",state:"todo"}]; }
+function progEvent(m,o){   /* 把後端回報的進度套到清單上 */
+  const P=m.prog, at=k=>P.findIndex(s=>s.k===k&&s.state!=="done"), act=i=>P.forEach((s,j)=>{ if(j<i&&s.state!=="done") s.state="done"; if(j===i) s.state="active"; });
+  if(o.type==="stage"&&o.k==="rewrite"){ P.splice(1,0,{k:"rewrite",state:"active"}); P[2].state="todo"; }
+  else if(o.type==="stage"&&o.k==="search"){ act(at("search")); }
+  else if(o.type==="found"){ const i=P.findIndex(s=>s.k==="search"); P[i]={k:"found",state:"done",n:o.n,pages:o.pages,images:o.images}; if(o.n) act(at("read")); }
+  else if(o.type==="round"&&o.round>1){ const w=P.findIndex(s=>s.k==="write"); P.forEach((s,j)=>{ if(j<w) s.state="done"; }); P.splice(w,0,{k:"more",state:"done",from:o.from,to:o.to,pages:o.pages,images:o.images},{k:"read",state:"active"}); }
+}
+function progHTML(m){
+  const label=s=>s.k==="sent"?t("pgSent"):s.k==="rewrite"?t("pgRewrite"):s.k==="search"?t("pgSearch"):s.k==="found"?(s.n?t("pgFound")(s.n):t("pgNone")):s.k==="more"?t("pgMore")(s.from,s.to):s.k==="read"?t("pgRead"):t("pgWrite");
+  return `<div class="pg" role="status">${m.prog.map(s=>{ const sub=(s.k==="found"||s.k==="more")?t("pgPages")(s.pages||[],s.images||0):""; return `<div class="row ${s.state}"><span class="ic">${s.state==="done"?"✓":s.state==="active"?'<span class="spin"></span>':""}</span><span>${esc(label(s))}${sub?`<small>${esc(sub)}</small>`:""}</span></div>`; }).join("")}</div>`;
+}
+function msgHTML(m){
+  if(m.role==="user") return `<div class="msg user" id="m${m.key}"><div class="bubble">${esc(m.text)}</div>${m.scope?`<div class="scopetag">${t("scLooked")}: ${esc(m.scope)}</div>`:""}</div>`;
+  let body="";
+  if(m.state==="searching") body=progHTML(m);
+  else if(m.state==="error") body=`<div class="notfound"><b>${t("errLabel")}</b>${esc(m.text)}</div>`;
+  else if(m.state==="notfound") body=`<div class="notfound"><b>${t("nfTitle")}</b>${t("nfBody")}</div>`;
+  else { body=bodyText(m);
+    if(m.state==="stopped") body+=`<p class="stoppednote">${t("stopped")}</p>`;
+    if(m.state==="done"&&m.id){ const srcs=cited(m);
+      if(S.citeMode==="always") body+=`<div class="srccards"><h3>${t("fromManual")}</h3>${srcs.map(s=>`<div class="srccard" id="sc${m.id}-${s.n}"><div class="cap"><b>${s.n}</b>${kindBadge(s.kind)}<span>${esc(s.doc)}${dead(s)?" "+goneNote(s):where(s)}</span><span class="grow"></span>${s.kind==="img"||s.kind==="docx"||dead(s)?"":`<button class="linkbtn" data-act="open" data-m="${m.id}" data-n="${s.n}">${t("viewFull")}</button>`}</div>
+          ${dead(s)?"":s.kind==="docx"?dxSlot(s,"card"):`<img class="crop" loading="lazy" src="/api/chunk/${s.cid}/crop.png" alt="${esc(s.doc)}">${s.kind==="img"?`<p class="capt"><b>${t("caption")}</b><br>${esc(s.caption)}</p>`:""}`}</div>`).join("")}</div>`;
+      else body+=`<div class="srcs"><h3>${t("sources")}</h3><ol>${srcs.map(s=>`<li><button data-act="open" data-m="${m.id}" data-n="${s.n}" aria-pressed="${isOpen(m,s.n)}" ${dead(s)?"disabled":""}><span class="n">${s.n}</span>${kindBadge(s.kind)}<span>${esc(s.doc)}${dead(s)?" "+goneNote(s):where(s)}</span></button></li>`).join("")}</ol></div>`; } }
+  return `<div class="msg bot" id="m${m.key}"><div class="body">${body}</div></div>`;
+}
+const isOpen=(m,n)=>!!(S.open&&S.open.m===m.id&&S.open.n===n);
+function srcHTML(){
+  const m=S.msgs.find(x=>x.id===S.open.m); const list=cited(m); const s=list.find(x=>x.n===S.open.n)||list[0]; const i=list.indexOf(s);
+  const pi=Math.min(S.open.pi||0,s.pages.length-1), p=s.pages[pi], r=s.rects[p];
+  const inner=s.kind==="docx"
+    ? `${dxSlot(s,"side")}<p class="only">${t("onlyCited")}</p>`
+    : s.kind==="img"
+    ? `<div class="photo"><img src="/api/chunk/${s.cid}/page.png" alt="${esc(s.doc)}" style="display:block;width:100%;height:auto"><p><b>${t("caption")}</b><br>${esc(s.caption)}</p></div><p class="only">${t("onlyImg")}</p>`
+    : `<div class="pagesheet"><img src="/api/chunk/${s.cid}/page.png?p=${p}" alt="${esc(s.doc)}, ${t("page")} ${esc(s.labels[pi])}">${(s.near||[]).map(x=>x[p]).filter(Boolean).map(n=>`<div class="hl near" style="left:${n[0]*100}%;top:${n[1]*100}%;width:${n[2]*100}%;height:${n[3]*100}%"></div>`).join("")}${r?`<div class="hl" style="left:${r[0]*100}%;top:${r[1]*100}%;width:${r[2]*100}%;height:${r[3]*100}%"></div>`:""}</div><p class="only">${t("onlyCited")}</p>`;
+  return `<aside class="src" aria-label="${t("sources")}"><header>
+      <h2>${kindBadge(s.kind)} ${esc(s.doc)}</h2><button class="btn small" data-act="closesrc">${t("close")}</button>
+      ${s.kind==="img"?"":s.kind==="docx"?(s.title?`<div class="loc"><span>${t("section")} <b>${esc(s.title)}</b></span></div>`:""):`<div class="loc">${s.title?`<span>${t("section")} <b>${esc(s.title)}</b></span>`:""}<span>${t("page")} <b>${esc(s.labels[pi])}</b></span>${s.pages.length>1?`<span><button class="btn small" data-act="srcpage" data-d="-1" ${pi<=0?"disabled":""}>‹</button> ${t("pageOf")(pi+1,s.pages.length)} <button class="btn small" data-act="srcpage" data-d="1" ${pi>=s.pages.length-1?"disabled":""}>›</button></span>`:""}</div>`}
+      <div class="nav"><button class="btn small" data-act="open" data-m="${m.id}" data-n="${i>0?list[i-1].n:s.n}" ${i<=0?"disabled":""}>${t("prev")}</button><button class="btn small" data-act="open" data-m="${m.id}" data-n="${i<list.length-1?list[i+1].n:s.n}" ${i>=list.length-1?"disabled":""}>${t("next")}</button><span>${t("srcOf")(i+1,list.length)}</span></div>
+    </header><div class="scroll" id="srcscroll">${inner}</div></aside>`;
+}
+function scrollThread(force){ const el=document.getElementById("thread"); if(!el) return; if(force||el.scrollHeight-el.scrollTop-el.clientHeight<160) el.scrollTop=el.scrollHeight; }
+function updateMsg(m){ const el=document.getElementById("m"+m.key); if(!el) return; el.outerHTML=msgHTML(m); scrollThread(false); }
+let KEY=0;
+const keyed=m=>Object.assign(m,{key:++KEY});
+async function ask(text){
+  text=text.trim(); if(!text||S.busy) return;
+  const sel=scopeSet(); if(!sel.size) return; const scope=S.scopeSel?[...sel]:null, lab=scopeLabel(), scopeLabelTxt=scope&&!/^\d+ /.test(lab)?`${lab} (${t("scFiles")(sel.size)})`:lab;
+  S.scopeOpen=false; const first=S.msgs.length===0; const um=keyed({role:"user",text,scope:scopeLabelTxt}), bot=keyed({role:"bot",state:"searching",text:"",sources:[],prog:progNew()});
+  S.msgs.push(um,bot); S.draft=""; S.busy=true;
+  { const side=document.querySelector(".side"); if(side&&!first) side.outerHTML=sideHTML(); }   /* 正在回答的那則，刪除鈕先關掉 */
+  if(first) render(); else { document.getElementById("thread-inner").insertAdjacentHTML("beforeend",msgHTML(um)+msgHTML(bot)); scrollThread(true); const q=document.getElementById("q"); if(q){ q.value=""; autosize(); } syncComposer(); }
+  const mine=S.msgs;
+  try{ await stream("/api/ask",{conv_id:S.conv,q:text,scope,scope_label:scopeLabelTxt},o=>{
+      if(o.type==="conv"){ if(S.msgs===mine) S.conv=o.conv_id; S.asking=o.conv_id; }
+      else if(o.type==="stage"||o.type==="found"||o.type==="round"){ if(bot.state==="searching"){ progEvent(bot,o); updateMsg(bot); } }
+      else if(o.type==="token"){ bot.state="streaming"; bot.text+=o.t; updateMsg(bot); }
+      else if(o.type==="done"){ Object.assign(bot,o.message); updateMsg(bot); } });
+  }catch(e){ bot.state="error"; bot.text=e.message; updateMsg(bot); }
+  S.busy=false; S.asking=null; try{ await loadConvs(); }catch(_){ }
+  const side=document.querySelector(".side"); if(side&&S.view==="ask") side.outerHTML=sideHTML(); syncComposer();
+}
+async function openConv(id){ const r=await api("GET","/api/convs/"+id); S.conv=id; S.msgs=r.messages.map(keyed); S.open=null; S.scopeOpen=false;
+  const keep=r.scope?new Set(r.scope.filter(x=>S.docs.some(d=>d.id===x))):null; S.scopeSel=keep&&keep.size&&keep.size<S.docs.length?keep:null;   /* 這段對話上次查的範圍 */ if(window.innerWidth<=860) S.side=false; render(); }
+
+/* ---------- 管理：使用者 ---------- */
+async function loadUsers(){ S.users=(await api("GET","/api/users")).users; }
+function viewUsers(){
+  return `<h1>${t("tabUsers")}</h1><p class="lead">${t("usersLead")}</p>${errLine()}
+  <div class="bar"><span class="grow"></span><button class="btn primary" data-act="modal" data-m="addUser">${t("addUser")}</button></div>
+  <div class="tablewrap"><table class="grid"><thead><tr><th>${t("username")}</th><th>${t("name")}</th><th>${t("role")}</th><th>${t("status")}</th><th>${t("lastIn")}</th><th><span class="sr">${t("actions")}</span></th></tr></thead><tbody>
+  ${S.users.map(x=>{ const me=x.username===S.me.username; return `<tr class="${x.active?"":"off"}"><td class="mono">${esc(x.username)}${me?` (${t("you")})`:""}</td><td>${esc(x.name)}</td>
+    <td><select data-change="role" data-u="${esc(x.username)}" aria-label="${t("role")} ${esc(x.username)}" ${me?"disabled":""}><option value="admin" ${x.role==="admin"?"selected":""}>${t("roleAdmin")}</option><option value="user" ${x.role==="user"?"selected":""}>${t("roleUser")}</option></select></td>
+    <td><span class="badge ${x.active?"ok":"off"}">${x.active?t("active"):t("disabled")}</span></td><td>${esc(x.last_login||t("never"))}</td>
+    <td class="acts"><button class="btn small" data-act="modal" data-m="resetPw" data-u="${esc(x.username)}">${t("resetPw")}</button><button class="btn small ${x.active?"danger":""}" data-act="toggleUser" data-u="${esc(x.username)}" ${me?"disabled":""}>${x.active?t("disable"):t("enable")}</button></td></tr>`; }).join("")}
+  </tbody></table></div>`;
+}
+
+/* ---------- 管理：文件 ---------- */
+async function loadManuals(){ const r=await api("GET","/api/docs"); S.manuals=r.docs; S.folders=r.folders; if(S.cur!=null&&!S.folders.some(f=>f.id===S.cur)) S.cur=null; }
+function pollManuals(){
+  clearInterval(S.poll); S.poll=null;
+  if(S.view!=="manuals"||S.pv||!S.manuals.some(x=>x.status==="processing")) return;
+  S.poll=setInterval(async()=>{ if(S.view!=="manuals"||S.pv){ clearInterval(S.poll); return; }
+    try{ await loadManuals(); }catch(_){ return; }
+    const box=document.getElementById("fxcontent"); if(box&&!S.menu&&!S.modal&&S.drag==null){ const sc=box.scrollTop; box.innerHTML=fxContentHTML(); box.scrollTop=sc; }
+    if(!S.manuals.some(x=>x.status==="processing")){ clearInterval(S.poll); S.poll=null; try{ await refreshMe(); }catch(_){ } } },1000);
+}
+function toast(msg,err){ S.toast={msg,err:!!err}; clearTimeout(toast.t); const old=document.querySelector(".fx-toast"); if(old) old.remove(); root.insertAdjacentHTML("beforeend",`<div class="fx-toast ${err?"err":""}" role="status">${esc(msg)}</div>`);
+  toast.t=setTimeout(()=>{ S.toast=null; const e=document.querySelector(".fx-toast"); if(e) e.remove(); },err?5000:3200); }
+const fxFolderName=id=>id==null?t("fxRoot"):(S.folders.find(f=>f.id===id)||{name:""}).name;
+const fxDragAttr=k=>`draggable="true" data-drag="${k}" data-item="${k}"`;
+const fxDropAttr=id=>`data-drop="${id==null?"":id}"`;
+const fxKey=x=>(x.kind?"d:":"f:")+x.id;
+const fxGet=k=>k.startsWith("f:")?S.folders.find(f=>f.id===+k.slice(2)):S.manuals.find(d=>d.id===+k.slice(2));
+const fxCount=fid=>subFolders(S.folders,fid).length+subDocs(S.manuals,fid).length;
+const fxMore=(k,name)=>`<button class="fx-more" data-act="fxmenu" data-k="${k}" aria-label="${esc(t("fxActions")(name))}" aria-haspopup="menu">⋯</button>`;
+const fxStatus=x=>x.status==="ready"?`<span class="badge ok">${t("ready")}</span>`:x.status==="error"?`<span class="badge" style="color:var(--red)">${t("failed")}</span>`:`<span class="prog" role="progressbar" aria-valuenow="${x.progress}" aria-valuemin="0" aria-valuemax="100"><i style="width:${x.progress}%"></i></span><span class="badge busy">${t("processing")} ${x.progress}%</span>`;
+const fxNote=x=>`${x.caption?`<small class="fx-sub">${esc(x.caption)}</small>`:""}${x.pending_version&&x.status==="processing"?`<small class="fx-sub">${t("pendingVer")(x.pending_version)}</small>`:""}${x.status==="error"?`<small class="fx-sub" style="color:var(--red)">${x.usable?t("failedVer")+" ":""}${esc(x.error||"")}</small>`:""}`;
+function fxCrumbs(){ const path=folderPath(S.folders,S.cur); return `<nav class="fx-crumbs" aria-label="${t("fxLocation")}"><button data-act="fxgo" data-id="" ${fxDropAttr(null)} ${S.cur==null?'aria-current="page"':""}>${t("fxRoot")}</button>${path.map((x,i)=>`<i>›</i><button data-act="fxgo" data-id="${x.id}" ${fxDropAttr(x.id)} ${i===path.length-1?'aria-current="page"':""}>${esc(x.name)}</button>`).join("")}</nav>`; }
+function fxTreeNode(p){ const fs=subFolders(S.folders,p); if(!fs.length) return "";
+  return `<ul>${fs.map(f=>{ const sub=subFolders(S.folders,f.id).length>0, op=S.fopen.has(f.id); return `<li><div class="fx-tn">${sub?`<button class="fx-tw" data-act="fxtw" data-id="${f.id}" aria-expanded="${op}" aria-label="${op?t("fxCollapse"):t("fxExpand")} ${esc(f.name)}">${op?"▼":"▶"}</button>`:`<span class="fx-tw"></span>`}<button class="fx-go" data-act="fxgo" data-id="${f.id}" aria-current="${S.cur===f.id}" ${fxDragAttr("f:"+f.id)} ${fxDropAttr(f.id)}>${FOLDER_SVG}<span>${esc(f.name)}</span><small>${fxCount(f.id)}</small></button><button class="fx-more fx-tm" data-act="fxmenu" data-k="f:${f.id}" aria-label="${esc(t("fxActions")(f.name))}" aria-haspopup="menu">⋯</button></div>${sub&&op?fxTreeNode(f.id):""}</li>`; }).join("")}</ul>`; }
+function fxContentHTML(){
+  const fs=subFolders(S.folders,S.cur), ds=subDocs(S.manuals,S.cur);
+  if(!fs.length&&!ds.length) return `<div class="fx-empty"><b>${S.manuals.length||S.folders.length?t("fxEmpty"):t("noDocs")}</b>${t("fxEmptyDrop")}</div>`;
+  if(S.fview==="icons") return `<div class="fx-icons">${fs.map(f=>`<div class="fx-card" ${fxDragAttr("f:"+f.id)} ${fxDropAttr(f.id)}><button class="fx-open" data-act="fxgo" data-id="${f.id}"><span class="fx-thumb">${FOLDER_SVG}</span><span class="fx-nm">${esc(f.name)}</span><span class="fx-meta">${t("fxItems")(fxCount(f.id))}</span></button>${fxMore("f:"+f.id,f.name)}</div>`).join("")}
+    ${ds.map(x=>`<div class="fx-card" ${fxDragAttr("d:"+x.id)}><button class="fx-open" data-act="pvopen" data-id="${x.id}" ${x.usable?"":"disabled"}><span class="fx-thumb">${x.kind==="docx"?DOC_SVG:`<img draggable="false" loading="lazy" src="/api/docs/${x.id}/thumb.png?v=${x.version}-${x.status}" alt="">`}</span><span class="fx-nm">${esc(x.name)}</span><span class="fx-meta">${x.kind==="img"?t("fxMetaImg")(x.version):x.kind==="docx"?t("fxMetaDoc")(x.chunks,x.version):t("fxMeta")(x.pages,x.version)}</span>${x.status==="ready"?"":`<span class="fx-st">${fxStatus(x)}</span>`}</button>${fxMore("d:"+x.id,x.name)}</div>`).join("")}</div>`;
+  return `<div class="tablewrap"><table class="grid"><thead><tr><th>${t("file")}</th><th>${t("type")}</th><th>${t("cutBy")}</th><th>${t("version")}</th><th>${t("pages")}</th><th>${t("chunksCol")}</th><th>${t("updated")}</th><th>${t("status")}</th><th><span class="sr">${t("actions")}</span></th></tr></thead><tbody id="manrows">
+    ${fs.map(f=>`<tr ${fxDragAttr("f:"+f.id)} ${fxDropAttr(f.id)}><td><button class="fx-row" data-act="fxgo" data-id="${f.id}">${FOLDER_SVG}<span>${esc(f.name)}</span></button></td><td>${t("fxFolder")}</td><td colspan="6" style="color:var(--muted)">${t("fxItems")(fxCount(f.id))}</td><td class="acts">${fxMore("f:"+f.id,f.name)}</td></tr>`).join("")}
+    ${ds.map(x=>`<tr ${fxDragAttr("d:"+x.id)}><td><button class="fx-row" data-act="pvopen" data-id="${x.id}" ${x.usable?"":"disabled"}><span>${esc(x.name)}</span></button>${fxNote(x)}</td><td>${kindBadge(x.kind)}</td><td>${x.cut?t(CUTKEY[x.cut]):""}</td><td>${x.version}</td><td>${x.pages??""}</td><td>${x.chunks}</td><td>${esc(x.updated)}</td><td>${fxStatus(x)}</td><td class="acts">${fxMore("d:"+x.id,x.name)}</td></tr>`).join("")}</tbody></table></div>`;
+}
+function fxMenuHTML(){
+  if(S.menu.pane){ const c=S.cur, items=[["modal",t("fxNewFolder"),"",`data-m="newFolder"`],["modal",t("upload"),"",`data-m="upload"`]].concat(c==null?[]:[["fxrename",t("fxCur")(t("fxRename"),fxFolderName(c)),"",`data-k="f:${c}"`],["fxmove",t("fxCur")(t("fxMove"),fxFolderName(c)),"",`data-k="f:${c}"`],["fxdel",t("fxCur")(t("del"),fxFolderName(c)),"danger",`data-k="f:${c}"`]]);
+    return `<div class="fx-menu" id="fxmenu" role="menu" style="left:${S.menu.x}px;top:${S.menu.y}px">${items.map(([a,l,c2,extra])=>`<button role="menuitem" class="${c2||""}" data-act="${a}" ${extra||""}><span>${esc(l)}</span></button>`).join("")}</div>`; }
+  const k=S.menu.k, x=fxGet(k); if(!x) return "";
+  const items=k.startsWith("f:")?[["fxgo",t("fxOpen"),"",`data-id="${x.id}"`],["fxrename",t("fxRename"),"","","F2"],["fxmove",t("fxMove")],["fxdel",t("del"),"danger","","Del"]]
+    :[["pvopen",t("preview"),"",`data-id="${x.id}" ${x.usable?"":"disabled"}`],["fxrename",t("fxRename"),"","","F2"],["fxmove",t("fxMove")],["fxreplace",t("replace"),"",x.status==="processing"?"disabled":""],["fxdel",t("del"),"danger",x.status==="processing"?"disabled":"","Del"]];
+  return `<div class="fx-menu" id="fxmenu" role="menu" style="left:${S.menu.x}px;top:${S.menu.y}px">${items.map(([a,l,c,extra,key])=>`<button role="menuitem" class="${c||""}" data-act="${a}" data-k="${k}" ${extra||""}><span>${l}</span>${key?`<small>${key}</small>`:""}</button>`).join("")}</div>`;
+}
+function fxDestHTML(M){   /* 可以搬去的地方：最上層和所有資料夾；資料夾不能搬進自己或自己底下 */
+  const x=fxGet(M.k), isF=M.k.startsWith("f:"), here=isF?(x.parent||null):(x.folder_id||null), banned=isF?new Set([x.id].concat(foldersUnder(S.folders,x.id))):new Set();
+  const rows=[[null,t("fxTop"),0]]; const walk=(p,d)=>subFolders(S.folders,p).forEach(f=>{ rows.push([f.id,f.name,d]); walk(f.id,d+1); }); walk(null,1);
+  return `<ul class="fx-dest">${rows.map(([id,name,d])=>{ const dis=id===here||banned.has(id); return `<li><label class="${dis?"dis":""}" style="padding-left:${10+d*18}px"><input type="radio" name="dest" value="${id==null?"":id}" ${dis?"disabled":""}>${esc(name)}${id===here?` (${t("fxCurrent")})`:""}</label></li>`; }).join("")}</ul>`;
+}
+/* 預覽：一頁一頁看文件，頁面上框出每一段；右邊是段落清單、搜尋、試問、停用 */
+function pvListHTML(){
+  const P=S.pv, f=P.find.trim().toLowerCase(); const shown=P.chunks.filter(c=>!f||(c.title+" "+c.preview).toLowerCase().includes(f));
+  if(!shown.length) return `<li class="none">${t("noMatch")}</li>`;
+  return shown.map(c=>{ const hit=P.hits&&P.hits[c.cid]; return `<li class="${P.sel===c.cid?"on":""} ${c.enabled?"":"isoff"}" id="li-${c.cid}"><button class="pvitem" data-act="pvpick" data-c="${c.cid}"><span class="pvn">${c.n}</span><span class="pvmain"><b>${esc(c.title||"#"+c.n)}</b>
+      <small>${P.doc.kind!=="pdf"?"":`${t("page").toLowerCase()} ${esc(c.labels.join(", "))}, `}${t("words")(c.words)}</small><span class="pvtxt">${esc(c.preview.slice(0,110))}${c.preview.length>110?"…":""}</span></span></button>
+      <div class="pvmeta">${hit?`<span class="badge hit" title="${hit>P.topk?t("pvLater"):""}">${t("pvRank")(hit)}${hit>P.topk?" *":""}</span>`:""}${c.enabled?"":`<span class="badge off">${t("off")}</span>`}<span class="grow"></span><button class="btn small" data-act="pvtoggle" data-c="${c.cid}">${c.enabled?t("turnOff"):t("turnOn")}</button></div></li>`; }).join("");
+}
+function pvDocHTML(){
+  const P=S.pv, d=P.doc;
+  if(d.kind==="docx") return `<div class="dxsheet pv">${P.chunks.map(c=>{ const hit=P.hits&&P.hits[c.cid]; return `<button class="dxp ${P.sel===c.cid?"on":""} ${c.enabled?"":"isoff"} ${hit?"hit":""}" data-act="pvpick" data-c="${c.cid}"><i>${c.n}</i>${esc(c.text||"")}</button>`; }).join("")}</div>`;
+  if(d.kind==="img") return `<div class="photo"><img src="/api/docs/${d.id}/page/1.png?v=${P.stamp}" alt="${esc(d.name)}" style="display:block;width:100%;height:auto"><p><b>${t("caption")}</b><br>${esc(d.caption||"")}</p></div>`;
+  const here=P.chunks.filter(c=>c.rects[P.page]); const lab=d.labels[P.page-1];
+  return `<div class="pvnav"><button class="btn small" data-act="pvpage" data-d="-1" ${P.page<=1?"disabled":""}>${t("pvPrev")}</button><span>${t("pvPage")(P.page,d.pages)}${lab!=null?` (${t("pvPrinted")(esc(lab))})`:""}</span><button class="btn small" data-act="pvpage" data-d="1" ${P.page>=d.pages?"disabled":""}>${t("pvNext")}</button></div>
+    <div class="pagesheet"><img src="/api/docs/${d.id}/page/${P.page}.png?v=${P.stamp}" alt="${esc(d.name)}, ${t("page")} ${P.page}">${here.map(c=>{ const r=c.rects[P.page], hit=P.hits&&P.hits[c.cid]; return `<button class="pf ${P.sel===c.cid?"on":""} ${c.enabled?"":"isoff"} ${hit?"hit":""}" data-act="pvpick" data-c="${c.cid}" title="#${c.n}" style="left:${r[0]*100}%;top:${r[1]*100}%;width:${r[2]*100}%;height:${r[3]*100}%"><i>${c.n}</i></button>`; }).join("")}</div>`;
+}
+function viewPreview(){
+  const P=S.pv, off=P.chunks.filter(c=>!c.enabled).length, n=P.hits?Object.keys(P.hits).length:null;
+  return `<div class="bar"><button class="btn small" data-act="pvclose">${t("backManuals")}</button><span class="grow"></span></div>
+  <h1>${esc(P.doc.name)} ${kindBadge(P.doc.kind)}</h1><p class="lead">${t("pvLead")} ${t("offHelp")}</p>${errLine()}
+  <div class="pvw"><div class="pvdoc" id="pvdoc">${pvDocHTML()}</div>
+    <div class="pvside">
+      <div class="pvbox" data-form="pvtest"><label for="pvq"><b>${t("testQ")}</b></label><div class="pvrow"><input id="pvq" name="q" value="${esc(P.q)}" autocomplete="off"><button type="button" class="btn small primary" data-act="submit">${t("test")}</button>${P.hits?`<button type="button" class="btn small" data-act="pvclear">${t("clear")}</button>`:""}</div>
+        <small>${n===null?t("testHelp"):n?t("testHits")(n):t("testNone")}</small></div>
+      <div class="pvhead"><b>${t("pvCount")(P.chunks.length,off)}</b><label class="sr" for="pvfind">${t("findChunk")}</label><input id="pvfind" placeholder="${t("findChunk")}" value="${esc(P.find)}" autocomplete="off"></div>
+      <ul class="pvlist" id="pvlist">${pvListHTML()}</ul></div></div>`;
+}
+function pvFocusList(){ const b=document.getElementById("li-"+S.pv.sel), box=document.getElementById("pvlist"); if(b&&box){ const r=b.getBoundingClientRect(), x=box.getBoundingClientRect(); if(r.top<x.top||r.bottom>x.bottom) box.scrollTop+=r.top-x.top-20; }
+  const img=document.querySelector("#pvdoc .pagesheet img"), go=()=>{ const on=document.querySelector("#pvdoc .pf.on, #pvdoc .dxp.on"), d=document.getElementById("pvdoc"); if(on&&d) d.scrollTop=Math.max(0,on.offsetTop-20); }; if(img&&!img.complete) img.addEventListener("load",go,{once:true}); else go(); }
+function viewManuals(){
+  if(S.pv) return viewPreview();
+  return `<h1>${t("tabManuals")}</h1><p class="lead">${t("manualsLead")}</p>${errLine()}
+  <div class="bar">${fxCrumbs()}<span class="grow"></span><div class="seg" role="group" aria-label="View"><button data-act="fxview" data-v="icons" aria-pressed="${S.fview==="icons"}">${t("fxIcons")}</button><button data-act="fxview" data-v="list" aria-pressed="${S.fview==="list"}">${t("fxList")}</button></div><button class="btn" data-act="modal" data-m="newFolder">${t("fxNewFolder")}</button><button class="btn primary" data-act="modal" data-m="upload">${t("upload")}</button></div>
+  <div class="fx-panes">
+    <section class="fx-pane fx-left" aria-label="${t("fxFolders")}"><div class="fx-ph"><span>${t("fxFolders")}</span><span>${S.folders.length}</span></div><div class="fx-pb"><nav class="fx-tree"><div class="fx-tn"><span class="fx-tw"></span><button class="fx-go" data-act="fxgo" data-id="" ${fxDropAttr(null)} aria-current="${S.cur==null}">${FOLDER_SVG}<span>${t("fxRoot")}</span><small>${fxCount(null)}</small></button></div><div style="padding-left:16px">${fxTreeNode(null)}</div></nav></div></section>
+    <section class="fx-pane fx-right" id="fxright" aria-label="${esc(fxFolderName(S.cur))}" ${fxDropAttr(S.cur)} data-pane="1"><div class="fx-ph"><span class="fx-phname">${FOLDER_SVG}<b>${esc(fxFolderName(S.cur))}</b><small id="fxcount">${t("fxItems")(fxCount(S.cur))}</small></span>
+      <span class="fx-phacts">${S.cur==null?`<small>${t("fxOpenFirst")}</small>`:`<button class="btn small" data-act="fxrename" data-k="f:${S.cur}">${t("fxRename")}</button><button class="btn small" data-act="fxmove" data-k="f:${S.cur}">${t("fxMove")}</button><button class="btn small danger" data-act="fxdel" data-k="f:${S.cur}">${t("del")}</button>`}</span></div>
+      <div class="fx-pb" id="fxcontent">${fxContentHTML()}</div></section></div>`;
+}
+/* ---------- 管理：權限（從人出發） ---------- */
+async function loadAccess(){ const r=await api("GET","/api/access"); S.acc.people=r.people; S.acc.total=r.total;
+  if(!S.acc.user||!r.people.some(x=>x.username===S.acc.user)) S.acc.user=(r.people.find(x=>x.role!=="admin")||r.people[0]).username;
+  S.acc.view=await api("GET","/api/access/"+encodeURIComponent(S.acc.user)); }
+function viewAccess(){
+  const A=S.acc, v=A.view; if(!v) return `<p>${t("loading")}…</p>`; const me=A.people.find(x=>x.username===A.user), others=A.people.filter(x=>x.role!=="admin"&&x.username!==A.user);
+  if(!others.some(x=>x.username===A.from)) A.from=others.length?others[0].username:null;
+  return `<h1>${t("tabAccess")}</h1><p class="lead">${t("accLead")}</p>${errLine()}
+  <div class="ac-two"><ul class="ac-people">${A.people.map(x=>`<li><button data-act="accuser" data-u="${esc(x.username)}" aria-pressed="${x.username===A.user}"><b>${esc(x.name)}</b><small>${esc(x.username)}, ${x.role==="admin"?t("roleAdmin"):t("roleUser")}${x.active?"":", "+t("disabled")}</small><small>${t("accCount")(x.count,A.total)}</small></button></li>`).join("")}</ul>
+    <div><div class="ac-sum"><b>${esc(me.name)}</b><span>${v.admin?t("seesAll"):t("accCan")(v.count,v.total)}</span></div>
+      ${v.admin||!others.length?"":`<div class="ac-copy"><span>${t("copyFrom")}</span><select id="accfrom" data-change="accfrom">${others.map(x=>`<option value="${esc(x.username)}" ${x.username===A.from?"selected":""}>${esc(x.name)}</option>`).join("")}</select><button class="btn small" data-act="acccopy">${t("apply")}</button></div>`}
+      <ul class="ac-tree">${v.rows.map(r=>`<li class="${r.type}" style="padding-left:${10+r.depth*22}px"><label class="ac-ck"><input type="checkbox" data-acc="${r.node}" ${r.state==="yes"?"checked":""} data-ind="${r.state==="some"}" ${v.admin?"disabled":""}>${r.type==="folder"?FOLDER_SVG:kindBadge(r.kind)}<span class="nm">${esc(r.node==="root"?t("accAll"):r.name)}</span></label>${r.whole?`<span class="ac-whole" title="${t("accWholeTip")}">${t("accWhole")}</span>`:""}</li>`).join("")}</ul></div></div>`;
+}
+function analyseHTML(M){   /* 上傳後的分析：數字來自後端，說明文字在這裡依語言組成 */
+  const a=M.an.analysis, rec=M.an.rec, per=a.n_h?Math.round(a.cp/a.n_h*10)/10:0; const yes=`<b style="color:var(--green)">${t("anYes")}</b>`, no=`<b style="color:var(--red)">${t("anNo")}</b>`;
+  const dense=a.n_h>=3&&per<=3&&a.dense.short>=0.3, order=["toc","heading","page","fixed"], fake=dense&&rec!=="heading";
+  const why={toc:a.toc?t("whyToc")(a.toc.n,a.toc.matched):"",heading:dense?t("whyHeadingDense")(a.n_h,a.dense.raw_n,a.dense.merged_n):t("whyHeading")(a.n_h,per),page:t("whyPage")(a.wpp),fixed:t("whyFixed")(a.wpp)};
+  const notes={}; if(!a.toc) notes.toc=t("noToc"); else if(rec!=="toc") notes.toc=t("anTocLow")(a.toc.n,a.toc.matched);
+  if(order.indexOf(rec)>1) notes.heading=fake?t("fakeHeads")(a.n_h):t("fewHeads")(a.n_h,per); if(order.indexOf(rec)>2) notes.page=t("longPages")(a.wpp);
+  const qhead=M.queued&&S.upTotal>1?`<p class="fx-qpos">${t("fxQueue")(M.pos,S.upTotal)}</p>`:"";
+  if(!a.text_ok) return `${qhead}<h2>${t("anTitle")(esc(M.an.name))}</h2><p class="err">${t("noText")}</p><div class="row"><button type="button" class="btn" data-act="${M.queued?"upskip":"anback"}">${M.queued?t("fxSkip"):t("back")}</button></div>`;
+  return `${qhead}<h2>${t("anTitle")(esc(M.an.name))}</h2><p style="margin:0 0 10px">${t("anIntro")}</p>${M.err?`<p class="err" role="alert">${esc(M.err)}</p>`:""}
+  <table class="grid antable"><tbody>
+    <tr><th>${t("anPages")}</th><td>${a.lab_ok?yes+" "+t("anOn")(a.n_lab,a.pages):no}</td></tr>
+    <tr><th>${t("anToc")}</th><td>${a.toc?yes+" "+t("anTocInfo")(a.toc.n,a.toc.matched)+" ("+t("tocFrom")[a.toc.source]+")":no}</td></tr>
+    <tr><th>${t("anText")}</th><td>${yes}</td></tr>
+    <tr><th>${t("anHeads")}</th><td>${a.n_h?t("anHeadInfo")(a.n_h,per):"0"}</td></tr>
+    <tr><th>${t("anWpp")}</th><td>${a.wpp}</td></tr></tbody></table>
+  <div class="cutopts" role="radiogroup">${M.an.options.map(o=>`<label class="cutopt ${M.cut===o.m?"on":""} ${o.disabled?"dis":""}"><input type="radio" name="cut" value="${o.m}" data-change="cutpick" ${M.cut===o.m?"checked":""} ${o.disabled?"disabled":""}><span><b>${t(CUTKEY[o.m])}</b>${o.rec?`<span class="recbadge">${t("recommended")}</span>`:""}${o.disabled?"":`<span class="cutest">${t("estReal")(o.n,o.avg)}</span>`}${o.rec?`<small>${esc(why[o.m])}</small>`:notes[o.m]?`<small>${esc(notes[o.m])}</small>`:""}</span></label>`).join("")}</div>
+  <div class="row">${M.queued?`<button type="button" class="btn" data-act="upskip">${t("fxSkip")}</button>${S.upq.length?`<button type="button" class="btn" data-act="upall">${t("fxUseAll")}</button>`:""}`:`<button type="button" class="btn" data-act="anback">${t("back")}</button>`}<button type="button" class="btn primary" data-act="startproc" data-autofocus>${t("startProc")}</button></div>`;
+}
+
+/* ---------- 管理：設定 ---------- */
+const SET_LABEL={chatModel:"setChat",embModel:"setEmb",numCtx:"setCtx",mode:"setMode",topk:"setTopk",fbOn:"setFbShort",fbRounds:"setFbRounds",ctxNeighbors:"setNb",memN:"setMemN",memRewrite:"setMemRewrite",cutDefault:"setCutDefault",fxSize:"setFx",fxOver:"setOver",maxWords:"setMax",citeMode:"setCite"};
+async function loadSettings(){ S.set=await api("GET","/api/settings"); S.setDraft={...S.set.settings}; S.setTried=false; }
+const setChanged=()=>S.set?Object.keys(SET_LABEL).filter(k=>S.setDraft[k]!==S.set.settings[k]):[];
+const setDirty=()=>S.view==="settings"&&setChanged().length>0;
+function setBad(){ const d=S.setDraft, R=S.set.ranges; const bad=Object.keys(R).filter(k=>!(Number.isInteger(d[k])&&d[k]>=R[k][0]&&d[k]<=R[k][1])); if(!bad.includes("fxOver")&&!bad.includes("fxSize")&&d.fxOver>=d.fxSize) bad.push("fxOver"); return bad; }
+function setReprocess(){ const ch=setChanged(), d=S.setDraft, o=S.set.settings, out=[];
+  const emb=d.mode!=="kw"&&!!d.embModel&&(ch.includes("embModel")||o.mode==="kw"||!o.embModel);
+  const cut=["fxSize","fxOver","maxWords"].some(k=>ch.includes(k));
+  if(cut&&S.set.n_pdf) out.push(t("warnCutReal")(S.set.n_pdf)); if(emb&&S.set.n_docs) out.push(t("warnEmbReal")(S.set.n_docs)); return out; }
+const okNum=k=>{ const d=S.setDraft, R=S.set.ranges; return Number.isInteger(d[k])&&d[k]>=R[k][0]&&d[k]<=R[k][1]; };
+const setFbHelpHTML=()=>S.setDraft.fbOn&&okNum("topk")&&okNum("fbRounds")?`<p class="sethelp">${t("setFbHelp")(S.setDraft.topk,S.setDraft.fbRounds)}</p>`:"";
+const setWarnHTML=()=>{ const re=setReprocess(); return re.length?`<div class="setwarn" role="status"><b>${t("setWarn")}</b><ul>${re.map(x=>`<li>${x}</li>`).join("")}</ul>${t("warnKeep")}</div>`:""; };
+const setStateText=()=>{ const bad=S.setTried?setBad():[]; return bad.length?t("setErr"):setChanged().length?t("setDirty"):S.setSavedFlash?t("setSaved"):t("setClean"); };
+function syncSettings(){ const bad=S.setTried?setBad():[]; document.querySelectorAll('.setcard input[type=number]').forEach(i=>i.classList.toggle("bad",bad.includes(i.dataset.k)));
+  const sv=document.getElementById("setSave"), st=document.getElementById("setState"); if(!sv) return; sv.disabled=!setChanged().length; st.textContent=setStateText(); st.className=bad.length?"err":"";
+  document.getElementById("fbHelp").innerHTML=setFbHelpHTML(); document.getElementById("setWarnBox").innerHTML=setWarnHTML(); }
+function viewSettings(){
+  if(!S.set) return `<p>${t("loading")}…</p>`;
+  const d=S.setDraft, R=S.set.ranges, bad=S.setTried?setBad():[], dirty=setChanged().length>0;
+  const num=k=>`<label class="field"><span>${t(SET_LABEL[k])}</span><input type="number" data-change="set" data-k="${k}" value="${Number.isNaN(d[k])?"":d[k]}" min="${R[k][0]}" max="${R[k][1]}" class="${bad.includes(k)?"bad":""}" ${k==="fbRounds"&&!d.fbOn?"disabled":""}><small>${t("range")(R[k][0],R[k][1])}</small></label>`;
+  const sel=(k,opts)=>`<label class="field"><span>${t(SET_LABEL[k])}</span><select data-change="set" data-k="${k}">${opts.map(([v,l])=>`<option value="${esc(v)}" ${d[k]===v?"selected":""}>${esc(l)}</option>`).join("")}</select></label>`;
+  const models=(k,list)=>{ const all=list.includes(d[k])||!d[k]?list:[d[k]].concat(list); return sel(k,all.length?all.map(m=>[m,m]):[["",t("noModels")]]); };
+  const ck=(k,help)=>`<label class="ck setck"><input type="checkbox" data-change="set" data-k="${k}" ${d[k]?"checked":""}><span>${t(SET_LABEL[k]==="setFbShort"?"setFb":SET_LABEL[k])}</span></label>${help?`<p class="sethelp">${t(help)}</p>`:""}`;
+  return `<h1>${t("tabSettings")}</h1><p class="lead">${t("setLead")}</p>${errLine()}
+  <div class="setgrid">
+    <section class="setcard"><h2>${t("setModels")}</h2><p class="conn"><span class="badge ${S.set.ollama.ok?"ok":""}" ${S.set.ollama.ok?"":'style="color:var(--red)"'}>${S.set.ollama.ok?t("setConn"):t("ollamaDown")}</span></p>${S.set.ollama.ok?"":`<p class="err">${esc(S.set.ollama.error||"")}</p>`}
+      ${models("chatModel",S.set.models.chat)}${models("embModel",S.set.models.emb)}${num("numCtx")}<p class="sethelp">${t("setCtxHelp")}</p></section>
+    <section class="setcard"><h2>${t("setFind")}</h2>${sel("mode",[["kw",t("modeKw")],["emb",t("modeEmb")],["both",t("modeBoth")]])}${num("topk")}${ck("fbOn")}${num("fbRounds")}<div id="fbHelp">${setFbHelpHTML()}</div>${num("ctxNeighbors")}<p class="sethelp">${t("setNbHelp")}</p></section>
+    <section class="setcard"><h2>${t("setMem")}</h2>${num("memN")}<p class="sethelp">${t("setMemHelp")}</p>${ck("memRewrite","setMemRewriteHelp")}</section>
+    <section class="setcard"><h2>${t("setCite")}</h2><div class="cutopts" role="radiogroup" aria-label="${t("setCite")}">${[["side","citeSide","citeSideHelp"],["always","citeAlways","citeAlwaysHelp"]].map(([v,a,b])=>`<label class="cutopt ${d.citeMode===v?"on":""}"><input type="radio" name="citeMode" value="${v}" data-change="set" data-k="citeMode" ${d.citeMode===v?"checked":""}><span><b>${t(a)}</b><small>${t(b)}</small></span></label>`).join("")}</div></section>
+    <section class="setcard"><h2>${t("setCut")}</h2>${sel("cutDefault",[["auto",t("cutAuto")]].concat(CUTS.map(c=>[c,t(CUTKEY[c])])))}<p class="sethelp">${t("setCutHelp")}</p>${num("fxSize")}${num("fxOver")}${num("maxWords")}</section>
+  </div>
+  <div id="setWarnBox">${setWarnHTML()}</div>
+  <div class="setbar"><span id="setState" class="${bad.length?"err":""}" role="status">${setStateText()}</span><span class="grow"></span>
+    <button type="button" class="btn" data-act="setreset">${t("setReset")}</button><button type="button" class="btn primary" id="setSave" data-act="setsave" ${dirty?"":"disabled"}>${t("save")}</button></div>`;
+}
+async function saveSettings(){
+  S.modal=null;
+  try{ await api("PUT","/api/settings",{settings:S.setDraft}); S.citeMode=S.setDraft.citeMode; await loadSettings(); S.ready=!!S.set.settings.chatModel; S.setSavedFlash=true; S.err=null; }
+  catch(e){ S.err=e.message; }
+  render();
+}
+function leaveSettings(next){ if(setDirty()){ S.modal={type:"unsaved",next}; render(); return false; } S.setSavedFlash=false; return true; }
+
+/* ---------- 對話框 ---------- */
+function viewModal(){
+  const M=S.modal, err=M.err?`<p class="err" role="alert">${esc(M.err)}</p>`:""; let h="";
+  const roleOpts=`<option value="user">${t("roleUser")}</option><option value="admin">${t("roleAdmin")}</option>`;
+  const two=(ok,act)=>`<div class="row"><button type="button" class="btn" data-act="closemodal">${t("cancel")}</button><button type="button" class="btn primary" data-act="${act||"submit"}">${ok}</button></div>`;
+  if(M.type==="addUser") h=`<h2>${t("addUser")}</h2>${err}<div data-form="addUser">
+    <label class="field"><span>${t("username")}</span><input name="username" autocapitalize="none" autocorrect="off" spellcheck="false" data-autofocus></label><label class="field"><span>${t("name")}</span><input name="name"></label>
+    <label class="field"><span>${t("role")}</span><select name="role">${roleOpts}</select></label><label class="field"><span>${t("password")}</span><input name="password" type="password" autocomplete="new-password"><small>${t("pwHint")}</small></label>${two(t("create"))}</div>`;
+  if(M.type==="resetPw") h=`<h2>${t("pwFor")(esc(M.u))}</h2>${err}<div data-form="resetPw"><label class="field"><span>${t("newPw")}</span><input name="password" type="password" autocomplete="new-password" data-autofocus><small>${t("pwHint")}</small></label>${two(t("save"))}</div>`;
+  if(M.type==="upload"){ const x=M.id?S.manuals.find(a=>a.id===M.id):null;
+    h=`<h2>${x?t("replaceOf")(esc(x.name)):t("upload")}</h2>${err}<div data-form="upload">
+    <div class="field"><span>${t("chooseFile")}</span><input name="file" id="fileIn" type="file" accept=".pdf,.png,.jpg,.jpeg,.docx" data-change="pickfile" class="sr" tabindex="-1" aria-hidden="true">
+      <div class="filepick"><button type="button" class="btn" data-act="pickbtn" data-autofocus>${t("chooseBtn")}</button><span id="fileName">${t("noFile")}</span></div><small>${t("fileTypes")}</small></div>
+    <label class="field" id="capfield" ${M.isImg?"":"hidden"}><span>${t("captionLabel")}</span><textarea name="cap">${esc(M.cap||"")}</textarea><small>${t("captionHelp")}</small></label>
+    <div class="row"><button type="button" class="btn" data-act="closemodal">${t("cancel")}</button><button type="button" class="btn primary" data-act="submit" ${M.wait?"disabled":""}>${M.wait?t("loading")+"…":x?t("startReplace"):t("startUpload")}</button></div></div>`; }
+  if(M.type==="analyse") h=analyseHTML(M);
+  if(M.type==="dropimg") h=`${S.upTotal>1?`<p class="fx-qpos">${t("fxQueue")(M.pos,S.upTotal)}</p>`:""}<h2>${t("fxCaptionFor")(esc(M.file.name))}</h2>${err}<div data-form="dropimg"><label class="field"><span>${t("captionLabel")}</span><textarea name="cap" data-autofocus></textarea><small>${t("captionHelp")}</small></label>
+    <div class="row"><button type="button" class="btn" data-act="upskip">${t("fxSkip")}</button><button type="button" class="btn primary" data-act="submit">${t("startUpload")}</button></div></div>`;
+  if(M.type==="upload"&&M.queued) h=`<p class="fx-qpos">${t("fxQueue")(M.pos,S.upTotal)}</p><h2>${t("loading")}…</h2>`;
+  if(M.type==="newFolder") h=`<h2>${t("fxNewFolder")}</h2>${err}<div data-form="newFolder"><label class="field"><span>${t("fxFolderName")}</span><input name="name" autocomplete="off" data-autofocus></label>${two(t("create"))}</div>`;
+  if(M.type==="fxrename"){ const x=fxGet(M.k); h=`<h2>${t("fxRenameOf")(esc(x.name))}</h2>${err}<div data-form="fxrename"><label class="field"><span>${t("fxNewName")}</span><input name="name" value="${esc(x.name)}" autocomplete="off" data-autofocus data-select></label>${two(t("save"))}</div>`; }
+  if(M.type==="fxmove"){ const x=fxGet(M.k); h=`<h2>${t("fxMoveOf")(esc(x.name))}</h2>${err}<p>${t("fxMoveLead")}</p><div data-form="fxmove">${fxDestHTML(M)}${two(t("fxMove"))}</div>`; }
+  if(M.type==="delFolder"){ const x=fxGet(M.k); h=`<h2>${t("fxDelFolder")(esc(x.name))}</h2>${err}<p>${t("fxDelFolderBody")}</p><div class="row"><button type="button" class="btn" data-act="closemodal" data-autofocus>${t("cancel")}</button><button type="button" class="btn danger" data-act="delfolder">${t("del")}</button></div>`; }
+  if(M.type==="delConv"){ const c=S.convs.find(x=>x.id===M.id)||{title:""}; h=`<h2>${t("cvDelTitle")(esc(c.title))}</h2>${err}<p>${t("cvDelBody")}</p><div class="row"><button type="button" class="btn" data-act="closemodal" data-autofocus>${t("cancel")}</button><button type="button" class="btn danger" data-act="cvdelok">${t("del")}</button></div>`; }
+  if(M.type==="delDoc"){ const x=S.manuals.find(a=>a.id===M.id); h=`<h2>${t("delTitle")(esc(x.name))}</h2>${err}<p>${t("delBody")}</p><div class="row"><button type="button" class="btn" data-act="closemodal" data-autofocus>${t("cancel")}</button><button type="button" class="btn danger" data-act="deldoc">${t("del")}</button></div>`; }
+  if(M.type==="unsaved") h=`<h2>${t("unsavedTitle")}</h2><p>${t("unsavedBody")}</p><div class="row"><button type="button" class="btn" data-act="closemodal" data-autofocus>${t("stay")}</button><button type="button" class="btn danger" data-act="discardset">${t("discard")}</button></div>`;
+  if(M.type==="setconfirm") h=`<h2>${t("setConfirmTitle")}</h2><ul style="margin:0 0 10px;padding-left:1.2em">${setReprocess().map(x=>`<li>${x}</li>`).join("")}</ul><p>${t("warnKeep")}</p>${two(t("setConfirmBtn"),"setsavego")}`;
+  return `<div class="modal" data-act="backdrop"><div class="box ${M.type==="analyse"?"wide":""}" role="dialog" aria-modal="true">${h}</div></div>`;
+}
+
+/* ---------- 操作 ---------- */
+/* ---------- 測試頁：出題、整批提問、統計 ---------- */
+const tx=k=>T[S.lang][k]??T.en[k];      /* 這一頁的文字只寫了英文；切到別的語言時用英文 */
+async function loadTest(){ const Q=S.tq, o=await api("GET","/api/test/options"); Q.opt=o;
+  if(!o.docs.some(d=>d.id===Q.doc)) Q.doc=o.docs.length?o.docs[0].id:null;
+  if(!o.models.some(m=>m.name===Q.model)) Q.model=o.models.length?o.models[0].name:null; }
+const tqBusy=()=>!!(S.tq.gen||S.tq.run);
+const tqDraw=()=>{ if(S.view==="test") render(); };
+function viewTest(){
+  const Q=S.tq, o=Q.opt; if(!o) return `<p>${t("loading")}…</p>`;
+  const busy=tqBusy(), dis=busy?"disabled":"", gb=n=>n?` (${(n/1e9).toFixed(1)} GB)`:"";
+  const warn=!o.ollama.ok?(o.ollama.error||""):!o.docs.length?tx("tqNoDocs"):!o.models.length?tx("tqNoModel"):"";
+  const meter=(a,b)=>`<span class="tq-meter"><i style="width:${Math.round(100*a/Math.max(1,b))}%"></i></span>`;
+  const s1=`<section class="tq-card"><h2>${tx("tqS1")} <small>${tx("tqS1Sub")}</small></h2>
+    <div class="tq-form">
+      <label class="field"><span>${tx("tqDoc")}</span><select data-tq="doc" ${dis}>${o.docs.map(d=>`<option value="${d.id}" ${d.id===Q.doc?"selected":""}>${esc(d.name)}</option>`).join("")}</select></label>
+      <label class="field"><span>${tx("tqModel")}</span><select data-tq="model" ${dis}>${o.models.map(m=>`<option value="${esc(m.name)}" ${m.name===Q.model?"selected":""}>${esc(m.name)}${gb(m.size)}</option>`).join("")}</select><small>${tx("tqModelHelp")}</small></label>
+      <label class="field"><span>${tx("tqN")}</span><input type="number" data-tq="n" min="0" max="${o.max_q}" value="${Number.isNaN(Q.n)?"":Q.n}" ${dis}><small>${t("range")(0,o.max_q)}</small></label>
+      <label class="field"><span>${tx("tqNone")}</span><input type="number" data-tq="none" min="0" max="${o.max_none}" value="${Number.isNaN(Q.none)?"":Q.none}" ${dis}><small>${t("range")(0,o.max_none)}</small></label>
+    </div>
+    <div class="tq-act"><button type="button" class="btn ${Q.qs?"":"primary"}" data-act="tqgen" ${busy||warn?"disabled":""}>${tx(Q.qs?"tqWriteAgain":"tqWrite")}</button>
+      ${Q.gen?`${meter(Q.gen.done,Q.gen.n)}<span class="tq-status" role="status">${tx("tqWriting")(Math.min(Q.gen.done+1,Q.gen.n),Q.gen.n)}</span>`
+        :Q.qs?`<span class="tq-status" role="status">${tx("tqWritten")(Q.qs.length,Q.qs.filter(x=>x.page===null).length)}${Q.note?" "+esc(Q.note):""}</span>`:""}</div>
+    <p class="tq-help">${tx("tqHelp")}</p></section>`;
+  let s2;
+  if(!Q.qs) s2=`<section class="tq-card"><h2>${tx("tqS2")}</h2><p class="tq-dim" style="margin:0">${tx("tqEmpty")}</p></section>`;
+  else{
+    const ran=Q.res.length>0||!!Q.run, M=Q.meta||{};
+    const fb=r=>{ const k=r.rounds_used-1;
+      if(k>0) return r.rescued?`<td class="tq-yes">${tx("tqFbRescued")(k)}</td>`:r.made_up_later?`<td class="tq-no">${tx("tqFbMade")(k)}</td>`:`<td>${tx("tqFbStill")(k)}</td>`;
+      return `<td class="tq-dim">${tx(!r.not_found?"tqFbNo":M.rounds?"tqFbNone":"tqFbOff")}</td>`; };
+    const rows=Q.qs.map((x,i)=>{ const r=Q.res[i], now=Q.run&&Q.run.done===i, none=x.page===null;
+      const cells=!ran?"":r?`<td class="nw ${none?"tq-dim":r.rank&&r.rank<=M.topk?"tq-yes":r.rank?"":"tq-no"}">${none?tx("tqNa"):r.rank?tx("tqRank")(r.rank):tx("tqNoRank")(M.depth)}</td>
+          <td class="${r.ok?"tq-yes":"tq-no"}">${tx(none?(r.not_found?"tqOkNf":"tqMadeUp"):(r.not_found?"tqSaidNf":"tqAnswered"))}</td>${fb(r)}
+          <td class="n mono">${r.ttft===null?"–":r.ttft.toFixed(1)+" s"}</td><td class="n mono">${r.total.toFixed(1)} s</td>`
+        :`<td class="tq-dim" colspan="5">${tx(now?"tqNow":"tqWait")}</td>`;
+      return `<tr class="${now?"now":""}"><td class="n">${i+1}</td><td>${esc(x.q)}</td><td class="nw">${none?`<span class="tq-dim">${tx("tqNotIn")}</span>`:esc(tx("tqPage")(x.label))}</td>${cells}</tr>`; }).join("");
+    s2=`<section class="tq-card"><h2>${tx("tqS2")} <small>${tx("tqS2Sub")}</small></h2>
+      ${o.ready?"":`<p class="err">${tx("tqNoChat")}</p>`}
+      <div class="tq-act" style="margin:0 0 12px"><button type="button" class="btn primary" data-act="tqrun" ${busy||!o.ready?"disabled":""}>${tx(Q.res.length?"tqAskAgain":"tqAsk")}</button>
+        ${Q.run?`${meter(Q.run.done,Q.qs.length)}<span class="tq-status" role="status">${tx("tqAsking")(Math.min(Q.run.done+1,Q.qs.length),Q.qs.length)}</span>`:""}</div>
+      <div class="tq-wrap"><table class="grid"><thead><tr><th>#</th><th>${tx("tqColQ")}</th><th>${tx("tqColPage")}</th>${ran?["tqColRank","tqColAns","tqColFb","tqColFirst","tqColTotal"].map(k=>`<th>${tx(k)}</th>`).join(""):""}</tr></thead><tbody>${rows}</tbody></table></div></section>`;
+  }
+  let s3="";
+  if(Q.sum){ const m=Q.sum, st=(v,of,label,cls)=>`<div class="tq-stat ${cls||""}"><b>${v}${of!==null?` <small>${tx("tqOf")(of)}</small>`:""}</b><span>${label}</span></div>`;
+    s3=`<section class="tq-card"><h2>${tx("tqS3")} <small>${tx("tqS3Sub")(m.n_answerable,m.n_none,m.topk,m.rounds)}</small></h2><div class="tq-sum">
+      ${m.n_answerable?st(m.top1,m.n_answerable,tx("tqTop1"))+st(m.in_topk,m.n_answerable,tx("tqTopk")(m.topk))+st(m.answered,m.n_answerable,tx("tqAnsOk"),m.answered===m.n_answerable?"good":""):""}
+      ${m.n_none?st(m.refused,m.n_none,tx("tqRefOk"),m.refused===m.n_none?"good":"bad"):""}
+      ${st(m.n_fallback,m.n,tx("tqUsed"))}${st(m.rescued,null,tx("tqRescued"),m.rescued?"good":"")}${st(m.made_up_later,null,tx("tqMade"),m.made_up_later?"bad":"good")}
+      ${st(m.ttft.toFixed(1)+" s",null,tx("tqFirstMid"))}${st(m.total.toFixed(1)+" s",null,tx("tqTotalMid"))}</div></section>`; }
+  return `<h1>${t("tabTest")}</h1><p class="lead">${tx("tqLead")}</p>${errLine()}${warn?`<p class="err" role="alert">${esc(warn)}</p>`:""}${s1}${s2}${s3}`;
+}
+async function tqGenerate(){
+  const Q=S.tq; if(tqBusy()) return; const doc=Q.doc;
+  S.err=null; Q.qs=null; Q.res=[]; Q.sum=null; Q.meta=null; Q.note=null; Q.gen={done:0,n:Math.max(1,(Q.n||0)+(Q.none?1:0))}; tqDraw();
+  try{ await stream("/api/test/generate",{doc_id:doc,model:Q.model,n:Number.isInteger(Q.n)?Q.n:-1,n_none:Number.isInteger(Q.none)?Q.none:-1},o=>{
+      if(o.type==="start"||o.type==="progress"){ Q.gen={done:o.done||0,n:o.n}; }
+      if(o.type==="done"){ Q.qs=o.questions; Q.qdoc=doc; Q.note=o.eligible<o.asked?tx("tqShort")(o.eligible):(o.made<Math.min(o.asked,o.eligible)||o.made_none<o.asked_none)?tx("tqFewer"):null; }
+      tqDraw(); }); }
+  catch(e){ S.err=e.message; }
+  Q.gen=null; tqDraw();
+}
+async function tqRun(){
+  const Q=S.tq; if(tqBusy()||!Q.qs) return;
+  S.err=null; Q.res=[]; Q.sum=null; Q.run={done:0}; tqDraw();
+  try{ await stream("/api/test/run",{doc_id:Q.qdoc,questions:Q.qs.map(x=>({q:x.q,page:x.page}))},o=>{
+      if(o.type==="start") Q.meta={topk:o.topk,rounds:o.rounds,depth:o.depth};
+      if(o.type==="row"){ Q.res[o.i]=o; Q.run.done=o.i+1; }
+      if(o.type==="summary") Q.sum=o;
+      tqDraw(); }); }
+  catch(e){ S.err=e.message; }
+  Q.run=null; tqDraw();
+}
+document.addEventListener("input",e=>{ const el=e.target.closest("[data-tq]"); if(!el) return; const k=el.dataset.tq;
+  S.tq[k]=k==="model"?el.value:k==="doc"?+el.value:(el.value.trim()===""?NaN:+el.value); });
+async function goView(v){
+  S.view=v; S.open=null; S.err=null; S.pv=null; clearInterval(S.poll);
+  S.menu=null;
+  try{ if(v==="users") await loadUsers(); if(v==="access"){ S.acc.view=null; await loadAccess(); } if(v==="manuals") await loadManuals(); if(v==="test") await loadTest(); if(v==="settings"){ S.set=null; render(); await loadSettings(); } if(v==="ask"){ await refreshMe(); await loadConvs(); } }
+  catch(e){ S.err=e.message; }
+  render(); if(v==="manuals") pollManuals();
+}
+async function signOut(){ try{ await api("POST","/api/logout",{}); }catch(_){ } Object.assign(S,{phase:"login",me:null,conv:null,msgs:[],open:null,draft:"",scopeSel:null,scopeOpen:false,cur:null,menu:null,pv:null,view:"ask",err:null,set:null,setDraft:null,tq:tqFresh()}); S.acc={people:[],total:0,user:null,view:null,from:null}; render(); }
+document.addEventListener("click",async e=>{
+  const el=e.target.closest("[data-act]");
+  if(!el){   /* 點在空白處：關掉開著的選單或範圍面板 */
+    if(S.menu){ S.menu=null; const m=document.getElementById("fxmenu"); if(m) m.remove(); }
+    if(S.scopeOpen&&!e.target.closest("#sppop")&&e.target.id!=="q"){ S.scopeOpen=false; const p=document.getElementById("sppop"); if(p) p.remove(); const b=document.getElementById("spbtn"); if(b) b.setAttribute("aria-expanded","false"); }
+    return; }
+  const a=el.dataset.act;
+  if(a==="fxmenu"){ const r=el.getBoundingClientRect(), same=S.menu&&S.menu.k===el.dataset.k&&!S.menu.pane; fxCloseMenu(); if(!same) fxOpenMenu(el.dataset.k,r.right-160,r.bottom+4,false,r.top); return; }
+  if(S.menu){ S.menu=null; const m=document.getElementById("fxmenu"); if(m) m.remove(); }
+  if(a==="backdrop"){ if(e.target===el&&!["analyse","dropimg"].includes(S.modal.type)&&!S.modal.queued){ S.modal=null; render(); } return; }
+  if(a==="closemodal"&&S.modal&&(S.modal.queued||S.modal.type==="dropimg")){ fxStopQueue(); return; }
+  if(a==="submit"){ submitForm(el.closest("[data-form]")); return; }
+  try{
+    if(a==="lang"){ S.lang=el.dataset.l; render(); }
+    else if(a==="tqgen"){ tqGenerate(); }
+    else if(a==="tqrun"){ tqRun(); }
+    else if(a==="view"){ if(S.view==="settings"&&el.dataset.v!=="settings"&&!leaveSettings({act:"view",v:el.dataset.v})) return; await goView(el.dataset.v); }
+    else if(a==="signout"){ if(S.view==="settings"&&!leaveSettings({act:"signout"})) return; await signOut(); }
+    else if(a==="discardset"){ const nx=S.modal.next; S.modal=null; S.setDraft={...S.set.settings}; if(nx.act==="signout") await signOut(); else await goView(nx.v); }
+    else if(a==="toggleSide"){ S.side=!S.side; render(); }
+    else if(a==="sctoggle"){ S.scopeOpen=!S.scopeOpen; S.scopeFind=""; const sc=document.getElementById("thread").scrollTop; render(); document.getElementById("thread").scrollTop=sc; if(S.scopeOpen) document.getElementById("spfind").focus(); }
+    else if(a==="scall"){ scopeSetTo(new Set(S.docs.map(d=>d.id))); }
+    else if(a==="scnone"){ S.scopeSel=new Set(); scopeSync(); }
+    else if(a==="scclose"){ S.scopeOpen=false; const p=document.getElementById("sppop"); if(p) p.remove(); document.getElementById("spbtn").setAttribute("aria-expanded","false"); document.getElementById("q").focus(); }
+    else if(a==="newchat"){ S.conv=null; S.msgs=[]; S.open=null; S.scopeSel=null; S.scopeOpen=false; if(window.innerWidth<=860) S.side=false; render(); }
+    else if(a==="openconv"){ await openConv(+el.dataset.id); }
+    else if(a==="cvdel"){ S.modal={type:"delConv",id:+el.dataset.id}; render(); }
+    else if(a==="cvdelok"){ const M=S.modal; try{ await api("DELETE","/api/convs/"+M.id); }catch(er){ M.err=er.message; render(); return; }
+      S.modal=null; if(S.conv===M.id){ S.conv=null; S.msgs=[]; S.open=null; S.scopeSel=null; S.scopeOpen=false; } await loadConvs(); render(); }
+    else if(a==="stop"){ if(S.asking) await api("POST","/api/stop",{conv_id:S.asking}); }
+    else if(a==="open"){ S.open={m:+el.dataset.m,n:+el.dataset.n,pi:0}; const sc=document.getElementById("thread").scrollTop; render(); document.getElementById("thread").scrollTop=sc; scrollToHl(); }
+    else if(a==="srcpage"){ S.open.pi=(S.open.pi||0)+(+el.dataset.d); const sc=document.getElementById("thread").scrollTop; render(); document.getElementById("thread").scrollTop=sc; scrollToHl(); }
+    else if(a==="closesrc"){ const sc=document.getElementById("thread").scrollTop; S.open=null; render(); document.getElementById("thread").scrollTop=sc; }
+    else if(a==="jump"){ const c=document.getElementById("sc"+el.dataset.m+"-"+el.dataset.n); if(c){ const th=document.getElementById("thread"); th.scrollTop+=c.getBoundingClientRect().top-th.getBoundingClientRect().top-12; } }
+    else if(a==="modal"){ S.modal={type:el.dataset.m,u:el.dataset.u,id:el.dataset.id?+el.dataset.id:null}; render(); }
+    else if(a==="closemodal"){ S.modal=null; render(); }
+    else if(a==="toggleUser"){ const x=S.users.find(u=>u.username===el.dataset.u); await api("PATCH","/api/users/"+encodeURIComponent(x.username),{active:!x.active}); await loadUsers(); render(); }
+    else if(a==="pickbtn"){ document.getElementById("fileIn").click(); }
+    else if(a==="fxgo"){ S.cur=el.dataset.id?+el.dataset.id:null; folderPath(S.folders,S.cur).forEach(f=>S.fopen.add(f.id)); S.err=null; render(); }
+    else if(a==="fxtw"){ const id=+el.dataset.id; S.fopen.has(id)?S.fopen.delete(id):S.fopen.add(id); render(); }
+    else if(a==="fxview"){ S.fview=el.dataset.v; try{ localStorage.setItem("fview",S.fview); }catch(_){ } render(); }
+    else if(a==="fxrename"||a==="fxmove"){ S.modal={type:a,k:el.dataset.k}; render(); }
+    else if(a==="fxreplace"){ S.modal={type:"upload",id:+el.dataset.k.slice(2)}; render(); }
+    else if(a==="fxdel"){ const k=el.dataset.k; S.modal=k.startsWith("f:")?{type:"delFolder",k}:{type:"delDoc",id:+k.slice(2)}; render(); }
+    else if(a==="delfolder"){ const M=S.modal, x=fxGet(M.k); try{ await api("DELETE","/api/folders/"+x.id); }catch(er){ M.err=er.message; render(); return; } if(S.cur===x.id) S.cur=x.parent||null; S.modal=null; await loadManuals(); await refreshMe(); render(); }
+    else if(a==="accuser"){ S.acc.user=el.dataset.u; S.acc.view=await api("GET","/api/access/"+encodeURIComponent(S.acc.user)); S.err=null; render(); }
+    else if(a==="acccopy"){ const from=document.getElementById("accfrom").value; S.acc.view=await api("POST","/api/access/"+encodeURIComponent(S.acc.user)+"/copy",{from}); const r=await api("GET","/api/access"); S.acc.people=r.people; S.acc.total=r.total; render(); }
+    else if(a==="deldoc"){ const M=S.modal; try{ await api("DELETE","/api/docs/"+M.id); }catch(er){ M.err=er.message; render(); return; } S.modal=null; S.msgs.forEach(m=>(m.sources||[]).forEach(s=>{ if(s.doc_id===M.id) s.gone=true; })); if(S.open) S.open=null; await loadManuals(); await refreshMe(); render(); }
+    else if(a==="pvopen"){ const r=await api("GET","/api/docs/"+el.dataset.id+"/preview"); S.pv={...r,page:1,sel:null,find:"",q:"",hits:null,topk:0,stamp:Date.now()}; S.err=null; render(); }
+    else if(a==="pvclose"){ S.pv=null; await loadManuals(); render(); pollManuals(); }
+    else if(a==="pvpage"){ S.pv.page+= +el.dataset.d; document.getElementById("pvdoc").innerHTML=pvDocHTML(); document.getElementById("pvdoc").scrollTop=0; }
+    else if(a==="pvpick"){ const c=S.pv.chunks.find(x=>x.cid===+el.dataset.c); S.pv.sel=c.cid; if(!c.rects[S.pv.page]) S.pv.page=c.pages[0]; document.getElementById("pvdoc").innerHTML=pvDocHTML(); document.getElementById("pvlist").innerHTML=pvListHTML(); pvFocusList(); }
+    else if(a==="pvtoggle"){ const c=S.pv.chunks.find(x=>x.cid===+el.dataset.c); await api("PATCH","/api/chunk/"+c.cid,{enabled:!c.enabled}); c.enabled=!c.enabled; if(S.pv.q) await pvTest(); render(); }
+    else if(a==="pvclear"){ S.pv.q=""; S.pv.hits=null; render(); }
+    else if(a==="anback"){ S.modal={type:"upload",id:S.modal.id}; render(); }
+    else if(a==="startproc"){ const M=S.modal; try{ await api("POST","/api/docs/commit",{token:M.an.token,cut:M.cut,replace_id:M.id,folder_id:M.id?null:(M.queued?M.folder:S.cur)}); }catch(er){ M.err=er.message; render(); return; }
+      if(M.queued){ await fxNextUpload(); return; } S.modal=null; await loadManuals(); render(); pollManuals(); }
+    else if(a==="upskip"){ await fxNextUpload(); }
+    else if(a==="upall"){ const M=S.modal; S.upAuto=true; try{ await api("POST","/api/docs/commit",{token:M.an.token,cut:M.an.preselect,folder_id:M.folder}); }catch(er){ toast(`${M.an.name}: ${er.message}`,true); } await fxNextUpload(); }
+    else if(a==="setreset"){ S.setDraft={...S.set.defaults,chatModel:S.setDraft.chatModel,embModel:S.setDraft.embModel}; S.setSavedFlash=false; render(); }
+    else if(a==="setsave"){ S.setTried=true; if(setBad().length){ syncSettings(); return; } if(setReprocess().length){ S.modal={type:"setconfirm"}; render(); } else await saveSettings(); }
+    else if(a==="setsavego"){ await saveSettings(); }
+  }catch(er){ S.err=er.message; if(S.phase==="app") render(); }
+});
+function scrollToHl(){ const p=document.getElementById("srcscroll"); if(!p) return; const img=p.querySelector(".pagesheet img"); const go=()=>{ const hl=p.querySelector(".hl"); if(hl) p.scrollTop=Math.max(0,hl.offsetTop-30); }; if(img&&!img.complete) img.addEventListener("load",go,{once:true}); else go(); }
+document.addEventListener("change",async e=>{
+  const el=e.target.closest("[data-change],[data-sc],[data-acc]"); if(!el) return; const c=el.dataset.change;
+  if(el.dataset.acc){ try{ S.acc.view=await api("POST","/api/access/"+encodeURIComponent(S.acc.user)+"/toggle",{node:el.dataset.acc}); const r=await api("GET","/api/access"); S.acc.people=r.people; S.acc.total=r.total; S.err=null; }catch(er){ S.err=er.message; } render(); return; }
+  if(c==="set"){ if(el.type==="number") return; S.setDraft[el.dataset.k]=el.type==="checkbox"?el.checked:el.value; S.setSavedFlash=false; render(); return; }
+  if(el.dataset.sc){ const sel=scopeSet(), id=+el.dataset.id;
+    if(el.dataset.sc==="doc"){ el.checked?sel.add(id):sel.delete(id); } else { const ds=docsUnder(S.fold,S.docs,id), all=ds.every(d=>sel.has(d)); ds.forEach(d=>all?sel.delete(d):sel.add(d)); }
+    scopeSetTo(sel); return; }
+  if(c==="cutpick"){ S.modal.cut=el.value; render(); }
+  if(c==="accfrom"){ S.acc.from=el.value; return; }
+  if(c==="pickfile"){ const f=el.files[0]; const img=!!f&&/\.(png|jpe?g)$/i.test(f.name); S.modal.isImg=img; document.getElementById("capfield").hidden=!img; document.getElementById("fileName").textContent=f?f.name:t("noFile"); }
+  if(c==="role"){ try{ await api("PATCH","/api/users/"+encodeURIComponent(el.dataset.u),{role:el.value}); await loadUsers(); S.err=null; }catch(er){ S.err=er.message; } render(); }
+});
+function fxCloseMenu(){ S.menu=null; const m=document.getElementById("fxmenu"); if(m) m.remove(); }
+function fxOpenMenu(k,px,py,pane,flipTop){   /* 在畫面座標 (px,py) 打開選單；超出下緣就往上翻 */
+  const app=root.getBoundingClientRect(); S.menu={k,pane:!!pane,x:Math.max(8,Math.min(px-app.left,app.width-190)),y:py-app.top}; root.insertAdjacentHTML("beforeend",fxMenuHTML());
+  const mn=document.getElementById("fxmenu"); if(!mn) return; if(S.menu.y+mn.offsetHeight>app.height-8){ S.menu.y=Math.max(8,(flipTop!=null?flipTop-app.top:S.menu.y)-mn.offsetHeight-4); mn.style.top=S.menu.y+"px"; } const first=mn.querySelector("button:not([disabled])"); if(first) first.focus(); }
+/* ---------- 搬移（拖曳和選單共用）、放入檔案 ---------- */
+function fxCanDrop(k,dest){ const x=fxGet(k); if(!x) return false; if(k.startsWith("f:")) return (x.parent||null)!==dest&&!(dest!=null&&(dest===x.id||foldersUnder(S.folders,x.id).includes(dest))); return (x.folder_id||null)!==dest; }
+async function fxMoveTo(k,dest){ const x=fxGet(k), id=+k.slice(2);
+  try{ await api("PATCH",(k.startsWith("f:")?"/api/folders/":"/api/docs/")+id,k.startsWith("f:")?{parent:dest}:{folder_id:dest}); }catch(er){ toast(er.message,true); return false; }
+  if(dest!=null) S.fopen.add(dest); await loadManuals(); await refreshMe(); render(); toast(t("fxMoved")(x.name,fxFolderName(dest))); return true; }
+const isPdfName=n=>/\.pdf$/i.test(n), isImgName=n=>/\.(png|jpe?g)$/i.test(n), isDocxName=n=>/\.docx$/i.test(n);
+async function sendWord(file,hd){ hd={"X-Filename":encodeURIComponent(file.name),...hd}; return api("POST","/api/docs/word",undefined,{headers:hd,body:file}); }   /* Word 直接讀文字、自動決定切法，不經過選切法的視窗 */
+function fxQueueFiles(files,dest){   /* 拖進來的檔案排隊，一個一個處理；不接受的類型先剔除 */
+  const ok=files.filter(f=>isPdfName(f.name)||isImgName(f.name)||isDocxName(f.name)); S.upSkipped=files.length-ok.length; S.upq=ok.map(f=>({file:f,folder:dest})); S.upTotal=ok.length; S.upAuto=false;
+  if(!ok.length){ toast(t("fxSkipped")(S.upSkipped),true); return; } fxNextUpload(); }
+async function fxNextUpload(){
+  const item=S.upq.shift();
+  if(!item){ S.modal=null; S.upTotal=0; await loadManuals(); render(); pollManuals(); if(S.upSkipped){ toast(t("fxSkipped")(S.upSkipped),true); S.upSkipped=0; } return; }
+  const pos=S.upTotal-S.upq.length;
+  if(isImgName(item.file.name)){ S.modal={type:"dropimg",file:item.file,folder:item.folder,pos}; render(); return; }
+  if(isDocxName(item.file.name)){ S.modal={type:"upload",wait:true,queued:true,pos}; render();
+    try{ await sendWord(item.file,item.folder!=null?{"X-Folder-Id":String(item.folder)}:{}); }catch(er){ toast(`${item.file.name}: ${er.message}`,true); } return fxNextUpload(); }
+  S.modal={type:"upload",wait:true,queued:true,pos}; render();
+  try{ const an=await api("POST","/api/docs/analyse",undefined,{headers:{"Content-Type":"application/pdf","X-Filename":encodeURIComponent(item.file.name)},body:item.file});
+    if(S.upAuto&&an.analysis.text_ok){ try{ await api("POST","/api/docs/commit",{token:an.token,cut:an.preselect,folder_id:item.folder}); }catch(er){ toast(`${item.file.name}: ${er.message}`,true); } return fxNextUpload(); }
+    S.modal={type:"analyse",id:null,an,cut:an.preselect,folder:item.folder,queued:true,pos}; render();
+  }catch(er){ toast(`${item.file.name}: ${er.message}`,true); return fxNextUpload(); }
+}
+function fxStopQueue(){ const n=S.upq.length+1; S.upq=[]; S.upTotal=0; S.modal=null; toast(t("fxStopped")(n),true); loadManuals().then(()=>{ render(); pollManuals(); }); }
+async function pvTest(){ const r=await api("POST","/api/docs/"+S.pv.doc.id+"/test",{q:S.pv.q}); S.pv.hits=Object.fromEntries(r.hits.map(x=>[x.cid,x.rank])); S.pv.topk=r.topk; return r; }
+async function submitForm(f){
+  const d={}; f.querySelectorAll("[name]").forEach(el=>{ if(el.type!=="file") d[el.name]=el.value; }); const kind=f.dataset.form;
+  try{
+    if(kind==="setup"||kind==="login"){ await api("POST","/api/"+kind,d); S.err=null; S.phase="loading"; render(); await boot(); }
+    else if(kind==="ask"){ const q=d.q; if(!q.trim()) return; await ask(q); }
+    else if(kind==="pvtest"){ S.pv.q=d.q.trim(); if(!S.pv.q){ S.pv.hits=null; render(); return; } const r=await pvTest(); if(r.hits.length){ const c=S.pv.chunks.find(x=>x.cid===r.hits[0].cid); S.pv.sel=c.cid; S.pv.page=c.pages[0]; } S.err=null; render(); pvFocusList(); }
+    else if(kind==="dropimg"){ const M=S.modal; if(!d.cap.trim()) throw new Error("Images need a caption."); const hd={"X-Filename":encodeURIComponent(M.file.name),"X-Caption":encodeURIComponent(d.cap.trim())}; if(M.folder!=null) hd["X-Folder-Id"]=String(M.folder);
+      await api("POST","/api/docs/image",undefined,{headers:hd,body:M.file}); await fxNextUpload(); }
+    else if(kind==="newFolder"){ const r=await api("POST","/api/folders",{name:d.name,parent:S.cur}); if(S.cur!=null) S.fopen.add(S.cur); S.modal=null; await loadManuals(); render(); }
+    else if(kind==="fxrename"){ const k=S.modal.k, id=+k.slice(2); await api("PATCH",(k.startsWith("f:")?"/api/folders/":"/api/docs/")+id,{name:d.name}); S.modal=null; await loadManuals(); await refreshMe(); render(); }
+    else if(kind==="fxmove"){ const pick=f.querySelector("input[name=dest]:checked"); if(!pick) throw new Error(t("fxChoose")); const dest=pick.value===""?null:+pick.value, k=S.modal.k, id=+k.slice(2);
+      const x=fxGet(k); await api("PATCH",(k.startsWith("f:")?"/api/folders/":"/api/docs/")+id,k.startsWith("f:")?{parent:dest}:{folder_id:dest}); if(dest!=null) S.fopen.add(dest); S.modal=null; await loadManuals(); await refreshMe(); render(); toast(t("fxMoved")(x.name,fxFolderName(dest))); }
+    else if(kind==="addUser"){ await api("POST","/api/users",d); S.modal=null; await loadUsers(); render(); }
+    else if(kind==="resetPw"){ await api("PATCH","/api/users/"+encodeURIComponent(S.modal.u),{password:d.password}); S.modal=null; await loadUsers(); render(); }
+    else if(kind==="upload"){ const file=f.querySelector("[name=file]").files[0], M=S.modal;
+      if(!file){ M.err=t("needFile"); M.cap=d.cap; render(); return; }
+      const ext=(/\.([a-z0-9]+)$/i.exec(file.name)||[])[1]||""; const isImg=/^(png|jpe?g)$/i.test(ext), isPdf=/^pdf$/i.test(ext), isDocx=/^docx$/i.test(ext);
+      if(!isImg&&!isPdf&&!isDocx){ M.err=t("badType"); M.cap=d.cap; render(); return; }
+      if(isImg){ if(!d.cap.trim()){ M.err=t("needCaption"); M.isImg=true; render(); return; }
+        const hd={"X-Filename":encodeURIComponent(file.name),"X-Caption":encodeURIComponent(d.cap.trim())}; if(M.id) hd["X-Replace-Id"]=String(M.id); else if(S.cur!=null) hd["X-Folder-Id"]=String(S.cur);
+        await api("POST","/api/docs/image",undefined,{headers:hd,body:file}); S.modal=null; await loadManuals(); render(); pollManuals(); return; }
+      if(isDocx){ M.wait=true; M.err=null; render();
+        try{ await sendWord(file,M.id?{"X-Replace-Id":String(M.id)}:(S.cur!=null?{"X-Folder-Id":String(S.cur)}:{})); }catch(er){ M.wait=false; M.err=er.message; M.cap=d.cap; render(); return; }
+        S.modal=null; await loadManuals(); render(); pollManuals(); return; }
+      M.wait=true; M.err=null; render();
+      const an=await api("POST","/api/docs/analyse",undefined,{headers:{"Content-Type":"application/pdf","X-Filename":encodeURIComponent(file.name)},body:file});
+      S.modal={type:"analyse",id:M.id,an,cut:an.preselect}; render(); }
+  }catch(er){
+    if(kind==="pvtest"){ S.err=er.message; render(); return; }
+    if(kind!=="upload"&&kind!=="ask"&&f.isConnected){ showFormErr(f,er.message); return; }   /* 就地顯示錯誤，不重畫表單，已經填的內容才不會被清掉 */
+    if(S.modal){ S.modal.err=er.message; S.modal.wait=false; } else S.err=er.message; render(); }
+}
+function showFormErr(f,msg){ let box=f.parentElement.querySelector(".err"); if(!box){ box=document.createElement("p"); box.className="err"; box.setAttribute("role","alert"); f.parentElement.insertBefore(box,f); } box.textContent=msg; }
+document.addEventListener("error",e=>{
+  const img=e.target; if(!img.matches||!img.matches(".srccard img.crop, .pagesheet img, .photo img")) return;
+  const note=document.createElement("p"); note.className="only"; note.textContent=t("cantShow"); const cap=img.parentElement.querySelector(".capt"); if(cap) cap.remove(); img.replaceWith(note);
+},true);
+/* ---------- Manuals：右鍵 ---------- */
+document.addEventListener("contextmenu",e=>{
+  if(S.phase!=="app"||S.view!=="manuals"||S.pv||S.modal) return; const it=e.target.closest("[data-item]");
+  if(it){ e.preventDefault(); fxCloseMenu(); fxOpenMenu(it.dataset.item,e.clientX,e.clientY); return; }
+  if(e.target.closest("#fxright")){ e.preventDefault(); fxCloseMenu(); fxOpenMenu(null,e.clientX,e.clientY,true); }      /* 右邊的空白處或標題列：針對目前這個資料夾 */
+});
+/* ---------- Manuals：拖曳搬動、把電腦上的檔案拖進來 ---------- */
+const fxIsFiles=e=>!!e.dataTransfer&&[...e.dataTransfer.types].includes("Files");
+function fxClearMarks(){ document.querySelectorAll(".fx-droptarget").forEach(x=>x.classList.remove("fx-droptarget")); const r=document.getElementById("fxright"); if(r) r.classList.remove("fx-dropfiles"); const n=document.getElementById("fxdropnote"); if(n) n.remove(); }
+function fxTarget(e){ if(S.view!=="manuals"||S.pv||S.modal) return null; const el=e.target.closest&&e.target.closest("[data-drop]"); return el?{el,dest:el.dataset.drop===""?null:+el.dataset.drop,pane:!!el.dataset.pane}:null; }
+document.addEventListener("dragstart",e=>{ const el=e.target.closest&&e.target.closest("[data-drag]"); if(!el||S.view!=="manuals") return; S.drag=el.dataset.drag; e.dataTransfer.effectAllowed="move"; e.dataTransfer.setData("text/plain",S.drag); (el.closest(".fx-card,tr")||el).classList.add("fx-dragging"); fxCloseMenu(); });
+document.addEventListener("dragend",()=>{ S.drag=null; document.querySelectorAll(".fx-dragging").forEach(x=>x.classList.remove("fx-dragging")); fxClearMarks(); });
+document.addEventListener("dragover",e=>{
+  if(S.phase!=="app") return; const tg=fxTarget(e); fxClearMarks();
+  if(fxIsFiles(e)){ e.preventDefault(); if(!tg){ e.dataTransfer.dropEffect="none"; return; } e.dataTransfer.dropEffect="copy";      /* 沒放在可以放的地方時，也要攔下來，瀏覽器才不會把檔案直接打開 */
+    if(tg.pane){ tg.el.classList.add("fx-dropfiles"); tg.el.querySelector(".fx-pb").insertAdjacentHTML("beforeend",`<div class="fx-dropnote" id="fxdropnote">${esc(t("fxDropHere")(fxFolderName(tg.dest)))}</div>`); } else tg.el.classList.add("fx-droptarget"); return; }
+  if(!tg||S.drag==null||tg.pane||!fxCanDrop(S.drag,tg.dest)) return; e.preventDefault(); e.dataTransfer.dropEffect="move"; tg.el.classList.add("fx-droptarget");
+});
+document.addEventListener("drop",e=>{
+  if(S.phase!=="app") return; const tg=fxTarget(e); fxClearMarks();
+  if(fxIsFiles(e)){ e.preventDefault(); if(tg) fxQueueFiles([...e.dataTransfer.files],tg.dest); return; }
+  if(!tg||S.drag==null||tg.pane||!fxCanDrop(S.drag,tg.dest)) return; e.preventDefault(); const k=S.drag; S.drag=null; fxMoveTo(k,tg.dest);
+});
+document.addEventListener("input",e=>{
+  if(e.target.id==="q"){ S.draft=e.target.value; autosize(); syncComposer(); }
+  if(e.target.id==="pvfind"){ S.pv.find=e.target.value; document.getElementById("pvlist").innerHTML=pvListHTML(); }
+  if(e.target.id==="pvq"){ S.pv.q=e.target.value; }
+  if(e.target.id==="spfind"){ S.scopeFind=e.target.value; const r=document.getElementById("sprows"); r.innerHTML=scopeRows(); r.querySelectorAll('[data-ind="true"]').forEach(x=>x.indeterminate=true); }
+  if(e.target.dataset.change==="set"&&e.target.type==="number"){ S.setDraft[e.target.dataset.k]=e.target.value.trim()===""?NaN:Number(e.target.value); S.setSavedFlash=false; syncSettings(); }
+});
+document.addEventListener("keydown",e=>{
+  if(e.key==="Enter"&&!e.isComposing&&(e.target.matches("input:not([type=file])")||(e.target.id==="q"&&!e.shiftKey))){ const f=e.target.closest("[data-form]"); if(f){ e.preventDefault(); submitForm(f); } return; }
+  if(S.view==="manuals"&&!S.pv&&!S.modal&&(e.key==="F2"||e.key==="Delete")&&!e.target.matches("input,textarea")){   /* 焦點在某個項目上時：F2 更名、Delete 刪除 */
+    const it=e.target.closest("[data-item]"); if(it){ e.preventDefault(); fxCloseMenu(); const k=it.dataset.item; S.modal=e.key==="F2"?{type:"fxrename",k}:(k.startsWith("f:")?{type:"delFolder",k}:{type:"delDoc",id:+k.slice(2)}); render(); } return; }
+  if(e.key!=="Escape") return;
+  if(S.modal&&(S.modal.queued||S.modal.type==="dropimg")){ fxStopQueue(); return; }
+  if(S.menu){ S.menu=null; const m=document.getElementById("fxmenu"); if(m) m.remove(); }
+  else if(S.scopeOpen){ S.scopeOpen=false; const p=document.getElementById("sppop"); if(p) p.remove(); const b=document.getElementById("spbtn"); if(b){ b.setAttribute("aria-expanded","false"); b.focus(); } }
+  else if(S.modal){ S.modal=null; render(); } else if(S.open){ S.open=null; render(); }
+});
+boot();
+
+</script>
+</body>
+</html>

@@ -1,0 +1,1138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Manual Assistant — prototype</title>
+<style>
+:root{
+  --steel:#e9ecee; --panel:#ffffff; --paper:#fbfaf6; --ink:#17212b; --muted:#5a6672; --line:#cfd5da;
+  --blue:#1e4f8f; --blue-soft:#e4ecf6; --marker:#ffd84d; --red:#b3261e; --green:#2f7d57; --green-soft:#e3f1ea; --amber-soft:#fff3cf;
+  --ui:"Avenir Next","Segoe UI","Helvetica Neue",system-ui,sans-serif;
+  --doc:"Iowan Old Style","Palatino Linotype",Georgia,serif;
+  --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--steel);color:var(--ink);font-family:var(--ui);font-size:16px;line-height:1.55}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+[hidden]{display:none !important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+/* 共用元件 */
+.btn{border:1.5px solid var(--ink);background:var(--panel);border-radius:6px;padding:7px 14px;font-weight:600}
+.btn:hover{background:#f3f5f6}
+.btn.primary{background:var(--blue);border-color:var(--blue);color:#fff}
+.btn.primary:hover{background:#18427a}
+.btn.danger{border-color:var(--red);color:var(--red)}
+.btn.small{padding:3px 10px;font-size:.86rem}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.field{display:block;margin:0 0 14px}
+.field > span{display:block;font-size:.88rem;font-weight:600;margin-bottom:4px}
+.field input,.field select,.field textarea{width:100%;border:1.5px solid var(--ink);border-radius:6px;padding:8px 10px;background:#fff}
+.field textarea{min-height:84px;resize:vertical}
+.field small{color:var(--muted);display:block;margin-top:4px}
+.badge{display:inline-block;font-size:.76rem;font-weight:700;border-radius:4px;padding:1px 7px;border:1.5px solid currentColor;white-space:nowrap}
+.badge.pdf{color:#9b2c1f}.badge.docx{color:var(--blue)}.badge.img{color:#6a4a8c}
+.badge.ok{color:var(--green);background:var(--green-soft)}.badge.off{color:var(--muted)}.badge.busy{color:#8a5a00;background:var(--amber-soft)}
+.err{color:var(--red);font-weight:600;margin:0 0 12px}
+
+/* 頂列 */
+.top{display:flex;align-items:center;gap:18px;background:var(--ink);color:#fff;padding:0 18px;height:52px}
+.brand{font-weight:700;font-size:1.05rem;white-space:nowrap}
+.tabs{display:flex;gap:2px;flex:1;overflow-x:auto}
+.tabs button{background:none;border:none;color:#c9d2da;padding:15px 12px;border-bottom:3px solid transparent;white-space:nowrap}
+.tabs button[aria-current="page"]{color:#fff;border-bottom-color:var(--marker)}
+.tabs button:hover{color:#fff}
+.lang{display:flex;border:1.5px solid #6b7783;border-radius:6px;overflow:hidden}
+.lang button{background:none;border:none;color:#c9d2da;padding:3px 10px;font-weight:600}
+.lang button[aria-pressed="true"]{background:#fff;color:var(--ink)}
+.who{font-size:.9rem;color:#c9d2da;white-space:nowrap}
+.top .btn{background:none;color:#fff;border-color:#6b7783;white-space:nowrap}
+.proto{background:var(--amber-soft);border-bottom:1px solid #e6cf8a;font-size:.84rem;padding:4px 18px;color:#5c4300}
+
+/* 登入 */
+.login{min-height:100%;display:grid;place-items:center;padding:24px}
+.login .card{background:var(--panel);border:1.5px solid var(--ink);border-radius:8px;padding:28px;width:min(400px,100%)}
+.login h1{font-size:1.5rem;margin:0 0 4px}
+.login p.sub{margin:0 0 20px;color:var(--muted)}
+.login .langrow{display:flex;justify-content:flex-end;margin-bottom:12px}
+.login .lang{border-color:var(--ink)}
+.login .lang button{color:var(--muted)}
+.login .lang button[aria-pressed="true"]{background:var(--ink);color:#fff}
+.hint{margin-top:18px;border-top:1px dashed var(--line);padding-top:12px;font-size:.86rem;color:var(--muted)}
+.hint code{font-family:var(--mono);background:var(--steel);padding:1px 5px;border-radius:3px;color:var(--ink)}
+
+/* 問答 */
+.app{height:100%;display:flex;flex-direction:column}
+.ask{flex:1;min-height:0;display:flex}
+.side{flex:0 0 264px;background:#dde2e6;border-right:1.5px solid var(--line);display:flex;flex-direction:column;min-height:0}
+.side.closed{display:none}
+.side .sidehead{padding:12px 12px 8px;display:flex;gap:8px}
+.side .newbtn{flex:1}
+.side .closeside{display:none}
+.side h2{font-size:.84rem;color:var(--muted);margin:6px 14px;font-weight:600}
+.side ul{list-style:none;margin:0;padding:0 8px 12px;overflow-y:auto;flex:1}
+.side li button{width:100%;text-align:left;background:none;border:1.5px solid transparent;border-radius:6px;padding:7px 8px;display:block}
+.side li button:hover{background:#cfd6db}
+.side li button[aria-current="true"]{background:#fff;border-color:var(--ink)}
+.side .ti{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:.92rem}
+.side .dt{display:block;font-size:.76rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.side .none{color:var(--muted);font-size:.88rem;padding:4px 8px}
+.chat{flex:1 1 0;display:flex;flex-direction:column;min-height:0;min-width:0}
+.chathead{padding:10px 24px 0}
+.thread{flex:1;overflow-y:auto;padding:16px 24px 8px;display:flex;flex-direction:column}
+.thread-inner{flex:1 0 auto;width:100%;max-width:760px;margin:0 auto;display:flex;flex-direction:column}
+.hero{flex:1;display:flex;flex-direction:column;justify-content:center;padding:0 0 12vh}
+.hero h2{font-size:1.7rem;margin:0 0 20px;text-align:center}
+.sugg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:18px}
+.sugg button{text-align:left;background:var(--panel);border:1.5px solid var(--line);border-radius:8px;padding:9px 12px}
+.sugg button:hover{border-color:var(--blue)}
+.msg{margin:0 0 22px}
+.msg.user{display:flex;justify-content:flex-end}
+.msg.user .bubble{background:var(--ink);color:#fff;border-radius:10px 10px 2px 10px;padding:9px 14px;max-width:85%;white-space:pre-wrap;overflow-wrap:anywhere}
+.msg.bot .body{background:var(--panel);border:1.5px solid var(--line);border-radius:2px 10px 10px 10px;padding:14px 18px}
+.msg.bot p{margin:0 0 10px}
+.msg.bot p:last-child{margin-bottom:0}
+.state{color:var(--muted);display:flex;align-items:center;gap:8px}
+.dots{display:inline-flex;gap:3px}
+.dots i{width:6px;height:6px;border-radius:50%;background:var(--muted);animation:b 1s infinite}
+.dots i:nth-child(2){animation-delay:.15s}.dots i:nth-child(3){animation-delay:.3s}
+@keyframes b{0%,60%,100%{opacity:.25}30%{opacity:1}}
+.cite{display:inline-block;min-width:22px;height:22px;line-height:19px;text-align:center;margin-left:4px;border:1.5px solid var(--blue);color:var(--blue);background:#fff;border-radius:4px;font-size:.8rem;font-weight:700;padding:0 4px;vertical-align:1px;font-variant-numeric:tabular-nums}
+.cite:hover{background:var(--blue-soft)}
+.cite[aria-pressed="true"]{background:var(--blue);color:#fff}
+.figs{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.fig{width:168px;border:1.5px solid var(--line);border-radius:6px;background:#fff;padding:0;text-align:left;overflow:hidden}
+.fig:hover{border-color:var(--blue)}
+.fig svg{display:block;width:100%;height:112px;background:var(--paper)}
+.fig span{display:block;padding:6px 8px;font-size:.8rem;line-height:1.35}
+.fig b{color:var(--blue)}
+.srcs{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
+.srcs h3{font-size:.86rem;margin:0 0 6px;color:var(--muted);font-weight:600}
+.srcs ol{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.srcs li button{width:100%;display:grid;grid-template-columns:26px auto 1fr;gap:8px;align-items:center;text-align:left;background:none;border:1.5px solid transparent;border-radius:6px;padding:4px 6px;font-size:.9rem}
+.srcs li button:hover{border-color:var(--line);background:#f6f8f9}
+.srcs li button[aria-pressed="true"]{border-color:var(--blue);background:var(--blue-soft)}
+.srcs .n{font-weight:700;color:var(--blue);font-variant-numeric:tabular-nums}
+.srcs .where{color:var(--muted)}
+.notfound{border-left:4px solid var(--muted);padding-left:12px}
+.notfound b{display:block}
+.stoppednote{color:var(--muted);font-size:.88rem}
+.mact{display:flex;gap:2px;flex-wrap:wrap;margin:6px 0 0 4px}
+.mact button{background:none;border:1.5px solid transparent;border-radius:6px;padding:2px 9px;font-size:.84rem;color:var(--muted)}
+.mact button:hover{border-color:var(--line);color:var(--ink)}
+.mact button[aria-pressed="true"]{color:var(--blue);border-color:var(--blue);background:var(--blue-soft)}
+.mact .sep{width:1px;background:var(--line);margin:3px 6px}
+.composer{padding:6px 24px 12px}
+.hero .composer{padding:0}
+.cbox{max-width:760px;margin:0 auto;background:#fff;border:1.5px solid #8d98a3;border-radius:14px;padding:12px 10px 8px 16px;display:flex;flex-direction:column;gap:8px}
+.cbox:focus-within{border-color:var(--blue);box-shadow:0 0 0 1px var(--blue)}
+.cbox textarea{border:none;outline:none;resize:none;width:100%;height:27px;max-height:162px;line-height:27px;background:transparent;padding:0;display:block}
+.cbox textarea:focus-visible{outline:none}
+.crow{display:flex;align-items:center;gap:8px}
+.crow .scope{display:flex;align-items:center;gap:6px;font-size:.86rem;color:var(--muted);min-width:0}
+.crow .scope span{white-space:nowrap}
+.crow select{border:1.5px solid var(--line);border-radius:6px;padding:3px 6px;background:#fff;max-width:230px;min-width:0;font-size:.86rem}
+.crow .grow{flex:1}
+.sendbtn{flex:none;width:36px;height:36px;border-radius:10px;border:none;background:var(--blue);color:#fff;display:grid;place-items:center;padding:0}
+.sendbtn:hover{background:#18427a}
+.sendbtn:disabled{background:#b9c2cb;cursor:not-allowed}
+.stopbtn{flex:none;height:36px;border-radius:10px;border:1.5px solid var(--ink);background:#fff;padding:0 12px;font-weight:600;display:flex;gap:7px;align-items:center}
+.stopbtn i{width:10px;height:10px;background:var(--ink);display:block}
+.cnote{max-width:760px;margin:7px auto 0;font-size:.8rem;color:var(--muted);text-align:center}
+
+/* 來源面板 */
+.src{flex:0 0 44%;border-left:1.5px solid var(--ink);background:#dfe3e6;display:flex;flex-direction:column;min-height:0;min-width:0}
+.src header{background:var(--panel);border-bottom:1.5px solid var(--ink);padding:10px 14px;display:grid;grid-template-columns:1fr auto;gap:6px 12px;align-items:start}
+.src h2{font-size:1rem;margin:0;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.src .loc{grid-column:1/2;display:flex;gap:14px;flex-wrap:wrap;font-size:.88rem;color:var(--muted)}
+.src .loc b{color:var(--ink);font-weight:600}
+.src .nav{grid-column:1/3;display:flex;gap:8px;align-items:center;font-size:.86rem;color:var(--muted)}
+.src .scroll{flex:1;overflow:auto;padding:22px}
+.sheet{background:var(--paper);max-width:560px;margin:0 auto;padding:34px 38px 30px;box-shadow:0 1px 0 #b9c0c6,0 6px 0 -2px #cdd3d8,0 12px 18px -8px rgba(23,33,43,.35);font-family:var(--doc);font-size:.98rem;line-height:1.7;color:#23221f}
+.sheet .run{display:flex;justify-content:space-between;font-family:var(--ui);font-size:.74rem;color:#7a7568;border-bottom:1px solid #d8d3c4;padding-bottom:6px;margin-bottom:18px}
+.sheet h4{font-family:var(--ui);font-size:1.12rem;margin:0 0 10px;color:#23221f}
+.sheet p,.sheet ol{margin:0 0 12px}
+.sheet ol{padding-left:1.3em}
+.sheet mark{background:var(--marker);color:inherit;padding:2px 0;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.sheet .hlblock{background:var(--marker);margin:0 -8px 12px;padding:6px 8px}
+.sheet figure{margin:14px 0;text-align:center}
+.sheet figure svg{width:100%;max-width:340px;height:auto}
+.sheet figcaption{font-family:var(--ui);font-size:.82rem;color:#5d594d}
+.sheet figure.hl{outline:4px solid var(--marker);outline-offset:6px}
+.sheet .pageno{text-align:center;font-family:var(--ui);font-size:.78rem;color:#7a7568;margin-top:18px}
+.sheet table{border-collapse:collapse;width:100%;font-family:var(--ui);font-size:.88rem;margin-bottom:12px}
+.sheet td,.sheet th{border:1px solid #bdb7a6;padding:5px 8px;text-align:left}
+.sheet tr.hl td{background:var(--marker)}
+.photo{max-width:560px;margin:0 auto;background:#fff;border:1.5px solid var(--ink);padding:14px}
+.photo svg{display:block;width:100%;height:auto;background:var(--paper)}
+.photo p{margin:12px 0 0;font-size:.95rem}
+.only{max-width:560px;margin:14px auto 0;font-size:.82rem;color:var(--muted);text-align:center}
+
+/* 管理頁 */
+.adm{flex:1;overflow:auto;padding:24px}
+.adm-inner{max-width:1020px;margin:0 auto}
+.adm h1{font-size:1.4rem;margin:0 0 4px}
+.adm .lead{color:var(--muted);margin:0 0 16px;max-width:70ch}
+.bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.bar .grow{flex:1}
+.seg{display:flex;border:1.5px solid var(--ink);border-radius:6px;overflow:hidden}
+.seg button{background:#fff;border:none;border-right:1.5px solid var(--ink);padding:5px 12px;font-size:.9rem}
+.seg button:last-child{border-right:none}
+.seg button[aria-pressed="true"]{background:var(--ink);color:#fff}
+.tablewrap{position:relative;background:var(--panel);border:1.5px solid var(--ink);border-radius:8px;overflow-x:auto}
+table.grid{border-collapse:collapse;width:100%;font-size:.93rem}
+.grid th{font-size:.84rem;text-align:left;color:var(--muted);font-weight:600;padding:9px 12px;border-bottom:1.5px solid var(--ink);white-space:nowrap}
+.grid td{padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:middle}
+.grid tr:last-child td{border-bottom:none}
+.grid td.acts{white-space:nowrap;text-align:right}
+.grid td.acts .btn{margin-left:4px}
+.grid select{border:1.5px solid var(--line);border-radius:6px;padding:3px 6px;background:#fff}
+.grid tr.off td{color:var(--muted)}
+.grid .mono{font-family:var(--mono);font-size:.84rem}
+.prog{display:inline-block;width:90px;height:8px;border:1.5px solid #8a5a00;border-radius:4px;vertical-align:middle;margin-right:6px;overflow:hidden}
+.prog i{display:block;height:100%;background:#d99a1f}
+.emptyrow td{color:var(--muted);text-align:center;padding:22px}
+
+/* 預覽與切片 */
+.pvw{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:16px;align-items:start}
+.pvdoc{background:#dfe3e6;border:1.5px solid var(--ink);border-radius:8px;padding:18px;max-height:calc(100vh - 250px);min-height:320px;overflow:auto}
+.pvdoc .sheet{margin-bottom:18px}
+.pvdoc .sheet mark,.pvdoc .sheet .hlblock,.pvdoc .sheet tr.hl td{background:none}
+.pvdoc .sheet .hlblock{margin:0 0 12px;padding:0}
+.pvdoc .sheet figure.hl{outline:none}
+.chk{position:relative;outline:2px dashed #7f9cc6;outline-offset:6px;margin:0 0 22px;cursor:pointer;border-radius:2px}
+.chk:last-of-type{margin-bottom:6px}
+.chk:hover{outline-color:var(--blue)}
+.chk.on{outline:3px solid var(--blue);background:rgba(30,79,143,.07)}
+.chk.hit{outline-color:#c79a00;background:rgba(255,216,77,.28)}
+.chk.hit.on{outline:3px solid #c79a00}
+.chk.isoff{opacity:.45;outline-color:#8a949e}
+.chk > *:last-child{margin-bottom:0}
+.chktag{position:absolute;top:-15px;right:-8px;background:var(--blue);color:#fff;font-family:var(--ui);font-size:.72rem;font-weight:700;line-height:1.6;padding:0 7px;border-radius:9px}
+.chk.hit .chktag{background:#c79a00}.chk.isoff .chktag{background:#8a949e}
+.pvdoc > .chk{max-width:560px;margin:8px auto}
+.pvside{display:flex;flex-direction:column;gap:10px;max-height:calc(100vh - 250px);min-height:320px}
+.pvbox{background:var(--panel);border:1.5px solid var(--ink);border-radius:8px;padding:10px 12px}
+.pvbox small{display:block;color:var(--muted);margin-top:6px;line-height:1.4}
+.pvrow{display:flex;gap:6px;margin-top:4px}
+.pvrow input,.pvhead input{flex:1;min-width:0;border:1.5px solid var(--ink);border-radius:6px;padding:4px 8px;background:#fff}
+.pvhead{display:flex;gap:10px;align-items:center}
+.pvhead b{white-space:nowrap;font-size:.92rem}
+.pvlist{list-style:none;margin:0;padding:0;overflow:auto;flex:1;display:grid;gap:6px;align-content:start}
+.pvlist > li{background:var(--panel);border:1.5px solid var(--line);border-radius:8px}
+.pvlist > li.on{border-color:var(--blue);box-shadow:0 0 0 1px var(--blue)}
+.pvlist > li.isoff .pvitem{opacity:.5}
+.pvlist > li.none{border:none;background:none;color:var(--muted);padding:8px}
+.pvitem{width:100%;display:flex;gap:10px;text-align:left;background:none;border:none;padding:8px 10px 4px;align-items:flex-start}
+.pvn{flex:none;min-width:22px;height:22px;line-height:22px;text-align:center;background:var(--blue);color:#fff;border-radius:11px;font-size:.76rem;font-weight:700;padding:0 6px}
+.pvmain{flex:1;min-width:0;line-height:1.4}
+.pvmain small{display:block;color:var(--muted);font-size:.8rem}
+.pvtxt{display:block;font-size:.84rem;color:#3b4652;margin-top:2px}
+.pvthumb{flex:none;width:64px;border:1px solid var(--line);border-radius:4px;overflow:hidden;background:var(--paper)}
+.pvthumb svg{display:block;width:100%;height:auto}
+.pvmeta{display:flex;gap:6px;align-items:center;padding:2px 10px 8px 42px}
+.pvmeta .grow{flex:1}
+.badge.hit{color:#7a5a00;background:var(--marker);border-color:#c79a00}
+@media (max-width:980px){.pvw{grid-template-columns:1fr}.pvdoc,.pvside{max-height:none}.pvlist{overflow:visible}}
+
+/* 上傳後的分析 */
+.antable{margin-bottom:12px}
+.antable th{text-align:left;width:46%;color:var(--ink);font-size:.9rem;border-bottom:1px solid var(--line);padding:6px 8px;white-space:normal}
+.antable td{padding:6px 8px}
+.cutopts{display:grid;gap:6px;margin-bottom:8px}
+.cutopt{display:flex;gap:10px;align-items:flex-start;border:1.5px solid var(--line);border-radius:8px;padding:7px 10px;cursor:pointer;line-height:1.4}
+.cutopt:hover{border-color:var(--blue)}
+.cutopt.on{border-color:var(--blue);background:var(--blue-soft)}
+.cutopt.dis{cursor:not-allowed;background:#f4f5f6;color:var(--muted)}
+.cutopt input{margin-top:3px}
+.cutopt small{display:block;color:#3b4652;font-size:.84rem}
+.recbadge{display:inline-block;background:var(--green);color:#fff;border-radius:4px;font-size:.74rem;padding:0 7px;margin-left:8px;font-weight:700}
+.cutest{color:var(--muted);font-size:.84rem;margin-left:8px}
+.hint2{font-size:.82rem;color:var(--muted);margin:0 0 10px}
+.modal .box.wide{width:min(560px,100%)}
+
+/* 存取權限 */
+.accgrid{display:grid;grid-template-columns:250px minmax(0,1fr);gap:16px;align-items:start}
+.acclist{list-style:none;margin:0;padding:6px;background:var(--panel);border:1.5px solid var(--ink);border-radius:8px;display:grid;gap:2px}
+.acclist button{width:100%;text-align:left;background:none;border:1.5px solid transparent;border-radius:6px;padding:6px 8px;line-height:1.35}
+.acclist button:hover{background:#f3f5f6}
+.acclist button[aria-pressed="true"]{border-color:var(--blue);background:var(--blue-soft)}
+.acclist small{display:block;color:var(--muted);font-size:.8rem}
+.accsum{background:var(--panel);border:1.5px solid var(--ink);border-radius:8px;padding:10px 14px;margin-bottom:12px;display:flex;gap:6px 14px;flex-wrap:wrap;align-items:baseline}
+.accsum span{color:var(--muted)}
+.acccopy{display:flex;gap:8px;align-items:center;font-size:.9rem}
+.acccopy select{border:1.5px solid var(--ink);border-radius:6px;padding:3px 8px;background:#fff}
+.acctree{list-style:none;margin:0;padding:0}
+.acctree > li{background:var(--panel);border:1.5px solid var(--ink);border-radius:8px;margin-bottom:8px}
+.accdoc{display:flex;align-items:center;gap:8px;padding:8px 10px;flex-wrap:wrap}
+.accdoc .ck{flex:1;min-width:10em;font-weight:600}
+.acccount{font-size:.84rem;color:var(--muted);white-space:nowrap}
+.accch{list-style:none;margin:0;padding:2px 10px 10px 44px;display:grid;gap:4px;border-top:1px solid var(--line);padding-top:8px}
+.tw{background:none;border:none;width:24px;height:24px;padding:0;color:var(--muted);font-size:.8rem;flex:none;display:inline-block}
+label.ck{display:flex;align-items:center;gap:8px;cursor:pointer}
+input[type=checkbox]{width:17px;height:17px;accent-color:var(--blue);margin:0;flex:none}
+@media (max-width:760px){.accgrid{grid-template-columns:1fr}.accch{padding-left:20px}}
+
+/* 設定頁 */
+.setgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}
+.setcard{background:var(--panel);border:1.5px solid var(--ink);border-radius:8px;padding:14px 16px}
+.setcard h2{font-size:1.05rem;margin:0 0 10px}
+.setcard .field{margin-bottom:10px}
+.setcard .field input{max-width:340px}
+.setcard .field select{max-width:100%}
+.setcard input.bad{border-color:var(--red);background:#fbe6e3}
+.setcard input:disabled{background:#f1f3f4;color:var(--muted)}
+.sethelp{font-size:.84rem;color:var(--muted);margin:-4px 0 12px}
+.setck{margin:4px 0 10px;font-weight:600}
+.conn{margin:0 0 10px}
+.setwarn{background:var(--amber-soft);border:1.5px solid #d9b65a;border-radius:8px;padding:10px 14px;margin-top:14px}
+.setwarn ul{margin:4px 0;padding-left:1.2em}
+.setbar{position:sticky;bottom:0;display:flex;gap:10px;align-items:center;background:var(--steel);border-top:1.5px solid var(--ink);padding:10px 0;margin-top:14px}
+.setbar .grow{flex:1}
+.setbar .err{color:var(--red);font-weight:600}
+/* 直接放進對話的來源卡片 */
+.srccards{margin-top:12px;display:grid;gap:10px}
+.srccards h3{font-size:.86rem;margin:0;color:var(--muted);font-weight:600}
+.srccard{border:1.5px solid var(--line);border-radius:8px;overflow:hidden;background:#fff}
+.srccard .cap{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:5px 10px;background:#f1f3f4;border-bottom:1.5px solid var(--line);font-size:.88rem}
+.srccard .cap .grow{flex:1}
+.srccard .where{color:var(--muted)}
+.srccard .photo{border:none;max-width:none;padding:10px 14px}
+.srccard .photo svg{max-width:360px}
+.sheet.mini{max-width:none;margin:0;box-shadow:none;padding:12px 18px 6px;font-size:.92rem}
+.linkbtn{background:none;border:none;color:var(--blue);text-decoration:underline;padding:0;font-size:.86rem}
+@media (max-width:860px){.setgrid{grid-template-columns:1fr}}
+
+/* 對話框 */
+.modal{position:fixed;inset:0;background:rgba(23,33,43,.55);display:grid;place-items:center;padding:20px;z-index:20}
+.modal .box{background:var(--panel);border:1.5px solid var(--ink);border-radius:8px;padding:22px;width:min(460px,100%);max-height:90vh;overflow:auto}
+.modal h2{font-size:1.15rem;margin:0 0 14px}
+.modal .row{display:flex;gap:10px;justify-content:flex-end;margin-top:6px}
+.tokenbox{font-family:var(--mono);background:var(--steel);border:1.5px dashed var(--ink);border-radius:6px;padding:10px;word-break:break-all;margin:0 0 10px}
+
+@media (max-width:860px){
+  .top{gap:6px 10px;padding:8px 10px 0;height:auto;flex-wrap:wrap}
+  .brand{flex:1}
+  .who{display:none}
+  .tabs{order:5;flex:0 0 100%}
+  .tabs button{padding:8px 10px}
+  .ask.with-src .src{position:fixed;inset:0;z-index:10;border-left:none}
+  .side{position:fixed;inset:0 auto 0 0;z-index:12;width:min(300px,86vw);box-shadow:8px 0 24px rgba(23,33,43,.3)}
+  .side .closeside{display:block}
+  .chathead{padding:8px 14px 0}
+  .thread{padding:12px 14px 8px}
+  .composer{padding:6px 14px 10px}
+  .hero h2{font-size:1.35rem}
+  .sugg{grid-template-columns:1fr}
+  .crow .scope span{display:none}
+  .sheet{padding:24px 20px}
+  .adm{padding:16px 12px}
+}
+@media (min-width:861px) and (max-width:1120px){.ask.with-src .side{display:none}}
+@media (prefers-reduced-motion:reduce){.dots i{animation:none;opacity:.6}}
+</style>
+</head>
+<body>
+<div id="root" class="app"></div>
+
+<script>
+/* =========================================================
+   一、介面文字（英文／馬來文）
+   ========================================================= */
+const T = {
+  en:{
+    app:"Manual Assistant", proto:"Prototype with sample data. Nothing here is connected to a real system yet.",
+    signIn:"Sign in", signOut:"Sign out", username:"Username", password:"Password",
+    loginSub:"Ask questions about the product manuals.",
+    badLogin:"Username or password is not correct.", disabledLogin:"This account has been disabled. Ask an administrator.",
+    hint:"Prototype accounts", asAdmin:"administrator", asUser:"user",
+    tabAsk:"Ask", tabUsers:"Users", tabManuals:"Manuals", tabLogs:"Records", tabTokens:"API tokens",
+    emptyTitle:"What do you need to look up?", emptySub:"Answers come only from the manuals on this machine, with the page they were taken from.",
+    tabAccess:"Access", accessLead:"Choose a person, then tick the files and chapters they may use. A new user and a new file both start with no access.",
+    canSee:(f,F,s,T)=>`Can see ${f} of ${F} files and ${s} of ${T} sections.`, seesAll:"Administrators can see every file. This cannot be changed here.",
+    copyFrom:"Use the same access as", apply:"Apply", chCount:(n,N)=>`${n} of ${N} chapters`, wholeFile:"Whole file",
+    newUserHint:"A new user cannot see any file until you give access on the Access page.",
+    newFileHint:"No one except administrators can see a new file until you give access on the Access page.",
+    tokenSees:"Can see", filesSections:(f,s)=>`${f} ${f===1?"file":"files"}, ${s} ${s===1?"section":"sections"}`,
+    preview:"Preview", backManuals:"Back to manuals", pvLead:"The assistant searches these chunks. Check that steps and tables are not cut in the wrong place.",
+    pvCount:(n,o)=>`${n} ${n===1?"chunk":"chunks"}${o?`, ${o} turned off`:""}`, findChunk:"Find in chunks", noMatch:"No chunk matches.",
+    testQ:"Try a question", test:"Test", clear:"Clear", testHelp:"Shows which chunks of this file the assistant would use for a question.",
+    wouldFind:"Would be used", testNone:"No chunk of this file would be used for that question.", testHits:n=>`${n} ${n===1?"chunk":"chunks"} of this file would be used.`,
+    turnOff:"Turn off", turnOn:"Turn on", off:"Off", offHelp:"A chunk that is turned off is never used in answers.", words:n=>`${n} words`,
+    noSample:"This prototype has no sample content for files added here.", sampleOnly:"Sample data: only the pages that have content in this prototype are shown.",
+    anTitle:n=>`Check ${n}`, anIntro:"The file was checked before processing. A way of cutting it into chunks is suggested below; you can choose another.",
+    anSample:"Sample analysis. This prototype does not read the file.",
+    anPages:"Printed page numbers", anToc:"Table of contents", anText:"Text can be read", anHeads:"Headings found", anWpp:"Average words per page",
+    anYes:"Yes", anNo:"Not found", anOn:(n,m)=>`on ${n} of ${m} pages`, anTocInfo:(n,k)=>`${n} entries, ${k} matched to a page`, anHeadInfo:(n,p)=>`${n}, about one every ${p} pages`,
+    cutToc:"By table of contents", cutHeading:"By headings", cutItem:"By list item", cutPage:"One chunk per page", cutFixed:"Fixed length",
+    recommended:"Recommended", est:(n,w)=>`about ${n} chunks of ${w} words`, noToc:"This file has no table of contents.",
+    whyToc:(n,k)=>`The table of contents has ${n} entries and ${k} of them match a page.`, whyHeading:(n,p)=>`No table of contents. ${n} headings were found, about one every ${p} pages.`,
+    whyPage:w=>`No table of contents and few headings. Pages average ${w} words, a good size for one chunk each.`, whyFixed:w=>`No table of contents and few headings. Pages average ${w} words, too long for one chunk each.`,
+    startProc:"Start processing", back:"Back", cutBy:"Cut",
+    tabSettings:"Settings", setLead:"These settings apply to everyone. Only administrators can see this page.",
+    setModels:"Models", setChat:"Answer model", setEmb:"Matching model", setCtx:"Reading length (tokens)", setCtxHelp:"How much the answer model can read at once. Too small and passages get cut off; larger uses more memory.", setConn:"Model service connected",
+    setFind:"Finding passages", setMode:"How to search", modeKw:"Keywords", modeEmb:"Matching", modeBoth:"Both together", setTopk:"Passages per question",
+    setFb:"When the answer is “not found”, look further down the list", setFbShort:"Look further when not found", setFbRounds:"How many more rounds",
+    setFbHelp:(k,r)=>`With ${k} passages per question and ${r} more ${r===1?"round":"rounds"}, the assistant also tries ranks ${k+1} to ${k*(1+r)} before saying “not found”.`,
+    setCut:"Cutting documents", setCutDefault:"Method preselected when a file is added", cutAuto:"Follow the suggestion from the file check", setFx:"Fixed length: words per chunk", setOver:"Overlap in words", setMax:"Longest chunk in words",
+    setCutHelp:"The method is chosen for each file when it is added. Changing the preselected method does not change files already added.",
+    setCite:"Showing sources", citeSide:"Open beside the answer", citeSideHelp:"Numbers in the answer open the page in a panel on the right. Keeps the conversation short.",
+    citeAlways:"Show under the answer", citeAlwaysHelp:"The cited passages and their pictures appear under every answer without clicking. Conversations get longer.",
+    setReset:"Reset to defaults", setDirty:"You have unsaved changes.", setSaved:"Saved.", setClean:"No changes.", setErr:"Check the numbers marked in red.",
+    setWarn:"Saving these changes will process files again.", warnEmb:n=>`The matching model changed, so all ${n} files must be matched again.`, warnCut:n=>`The cutting numbers changed, so ${n} documents must be cut and matched again.`, warnKeep:"People keep using the current version until processing finishes.",
+    setConfirmTitle:"Save and process files again?", setConfirmBtn:"Save and process",
+    unsavedTitle:"Leave without saving?", unsavedBody:"Your changes on the Settings page have not been saved.", stay:"Stay", discard:"Discard changes",
+    logSet:"Settings", dSettings:x=>`Changed: ${x}`, viewFull:"View full page", fromManual:"From the manuals", range:(a,b)=>`${a} to ${b}`,
+    newChat:"New conversation", history:"Conversations", hideSide:"Hide conversations", showSide:"Show conversations", noHistory:"No earlier conversations.",
+    stop:"Stop", stopped:"Stopped.", copy:"Copy", copied:"Copied", copyFail:"Could not copy", regen:"Answer again",
+    helpful:"Helpful", notHelpful:"Not helpful", scopeLabel:"Look in", scopeAll:"All manuals",
+    cnote:"Answers come only from the manuals on this machine.",
+    logFb:"Feedback", dHelpful:q=>`Helpful: ${q}`, dNotHelpful:q=>`Not helpful: ${q}`,
+    placeholder:"Type your question", send:"Send",
+    searching:"Looking through the manuals", waiting:"Waiting. Another question is being answered first.",
+    nfTitle:"Not found in the manuals.", nfBody:"The manuals on this machine do not cover this. Try other words, or ask your administrator whether the right manual has been added.",
+    sources:"Sources", section:"Section", page:"Page", figure:"Figure", image:"Image", caption:"Caption",
+    openSrc:"Open source", close:"Close", prev:"Previous", next:"Next", srcOf:(a,b)=>`Source ${a} of ${b}`,
+    onlyCited:"Only the cited page is shown here. The full file is not available.",
+    onlyImg:"This image was added by an administrator with the caption above.",
+    usersLead:"Each person has their own account. Administrators can ask questions and manage users, manuals, records and API tokens. Users can only ask questions.",
+    addUser:"Add user", name:"Name", role:"Role", status:"Status", lastIn:"Last sign-in", actions:"Actions",
+    roleAdmin:"Administrator", roleUser:"User", active:"Active", disabled:"Disabled",
+    disable:"Disable", enable:"Enable", resetPw:"Reset password", newPw:"New password", save:"Save", cancel:"Cancel", create:"Create",
+    you:"you", never:"Never", needAll:"Fill in every field.", userExists:"That username is already taken.",
+    pwFor:u=>`Reset password for ${u}`,
+    manualsLead:"Add or replace the files the assistant answers from. People keep using the current version until the new one has finished processing.",
+    upload:"Add file", replace:"Replace", file:"File", type:"Type", version:"Version", pages:"Pages", updated:"Updated",
+    ready:"Ready", processing:"Processing", chooseFile:"Choose a PDF, DOCX or image file",
+    fileHelp:"Accepted: PDF, DOCX, PNG, JPG.", captionLabel:"Caption for this image",
+    captionHelp:"The assistant finds images by their caption, not by looking at them. Describe what the image shows and when it is needed.",
+    needFile:"Choose a file first.", badType:"This file type is not accepted. Use PDF, DOCX, PNG or JPG.", needCaption:"Images need a caption.",
+    replaceOf:n=>`Replace ${n}`, startUpload:"Add file", startReplace:"Replace file", sampleNote:"In this prototype no file is actually uploaded.",
+    logsLead:"Sign-ins, manual changes and questions are recorded. Records are kept for 3 months and then deleted.",
+    all:"All", logIn:"Sign-ins", logManual:"Manual changes", logQ:"Questions", time:"Time", user:"User", kind:"Kind", detail:"Detail",
+    dSignIn:"Signed in", dAdded:n=>`Added ${n}`, dReplaced:n=>`Replaced ${n}`, noLogs:"No records of this kind yet.",
+    tokensLead:"Other programs use a token to ask questions through the API. Each token acts as one user and has that user's permissions.",
+    newToken:"Create token", label:"Label", actsAs:"Acts as", created:"Created", revoke:"Revoke", revoked:"Revoked",
+    tokenOnce:"Copy this token now. It will not be shown again.", done:"Done", noTokens:"No tokens yet."
+  },
+  ms:{
+    app:"Pembantu Manual", proto:"Prototaip dengan data contoh. Belum disambungkan kepada sistem sebenar.",
+    signIn:"Log masuk", signOut:"Log keluar", username:"Nama pengguna", password:"Kata laluan",
+    loginSub:"Tanya soalan tentang manual produk.",
+    badLogin:"Nama pengguna atau kata laluan tidak betul.", disabledLogin:"Akaun ini telah dinyahaktifkan. Hubungi pentadbir.",
+    hint:"Akaun prototaip", asAdmin:"pentadbir", asUser:"pengguna",
+    tabAsk:"Tanya", tabUsers:"Pengguna", tabManuals:"Manual", tabLogs:"Rekod", tabTokens:"Token API",
+    emptyTitle:"Apa yang anda ingin cari?", emptySub:"Jawapan hanya diambil daripada manual dalam mesin ini, bersama halaman asalnya.",
+    tabAccess:"Akses", accessLead:"Pilih seorang pengguna, kemudian tandakan fail dan bab yang boleh digunakannya. Pengguna baharu dan fail baharu bermula tanpa akses.",
+    canSee:(f,F,s,T)=>`Boleh melihat ${f} daripada ${F} fail dan ${s} daripada ${T} bahagian.`, seesAll:"Pentadbir boleh melihat semua fail. Ini tidak boleh diubah di sini.",
+    copyFrom:"Guna akses yang sama seperti", apply:"Guna", chCount:(n,N)=>`${n} daripada ${N} bab`, wholeFile:"Seluruh fail",
+    newUserHint:"Pengguna baharu tidak dapat melihat sebarang fail sehingga anda memberi akses di halaman Akses.",
+    newFileHint:"Tiada sesiapa kecuali pentadbir dapat melihat fail baharu sehingga anda memberi akses di halaman Akses.",
+    tokenSees:"Boleh melihat", filesSections:(f,s)=>`${f} fail, ${s} bahagian`,
+    preview:"Pratonton", backManuals:"Kembali ke manual", pvLead:"Pembantu mencari dalam keratan ini. Semak bahawa langkah dan jadual tidak dipotong di tempat yang salah.",
+    pvCount:(n,o)=>`${n} keratan${o?`, ${o} dimatikan`:""}`, findChunk:"Cari dalam keratan", noMatch:"Tiada keratan yang sepadan.",
+    testQ:"Cuba satu soalan", test:"Uji", clear:"Kosongkan", testHelp:"Menunjukkan keratan fail ini yang akan digunakan oleh pembantu untuk sesuatu soalan.",
+    wouldFind:"Akan digunakan", testNone:"Tiada keratan fail ini akan digunakan untuk soalan itu.", testHits:n=>`${n} keratan fail ini akan digunakan.`,
+    turnOff:"Matikan", turnOn:"Hidupkan", off:"Mati", offHelp:"Keratan yang dimatikan tidak akan digunakan dalam jawapan.", words:n=>`${n} perkataan`,
+    noSample:"Prototaip ini tiada kandungan contoh untuk fail yang ditambah di sini.", sampleOnly:"Data contoh: hanya halaman yang mempunyai kandungan dalam prototaip ini dipaparkan.",
+    anTitle:n=>`Semak ${n}`, anIntro:"Fail ini telah disemak sebelum diproses. Cara memotongnya kepada keratan dicadangkan di bawah; anda boleh memilih cara lain.",
+    anSample:"Analisis contoh. Prototaip ini tidak membaca fail.",
+    anPages:"Nombor halaman bercetak", anToc:"Senarai kandungan", anText:"Teks boleh dibaca", anHeads:"Tajuk dijumpai", anWpp:"Purata perkataan setiap halaman",
+    anYes:"Ya", anNo:"Tidak dijumpai", anOn:(n,m)=>`pada ${n} daripada ${m} halaman`, anTocInfo:(n,k)=>`${n} entri, ${k} dipadankan dengan halaman`, anHeadInfo:(n,p)=>`${n}, kira-kira satu setiap ${p} halaman`,
+    cutToc:"Mengikut senarai kandungan", cutHeading:"Mengikut tajuk", cutItem:"Mengikut butiran senarai", cutPage:"Satu keratan setiap halaman", cutFixed:"Panjang tetap",
+    recommended:"Disyorkan", est:(n,w)=>`kira-kira ${n} keratan, ${w} perkataan setiap satu`, noToc:"Fail ini tiada senarai kandungan.",
+    whyToc:(n,k)=>`Senarai kandungan mempunyai ${n} entri dan ${k} daripadanya sepadan dengan halaman.`, whyHeading:(n,p)=>`Tiada senarai kandungan. ${n} tajuk dijumpai, kira-kira satu setiap ${p} halaman.`,
+    whyPage:w=>`Tiada senarai kandungan dan tajuk sedikit. Purata ${w} perkataan setiap halaman, saiz yang sesuai untuk satu keratan.`, whyFixed:w=>`Tiada senarai kandungan dan tajuk sedikit. Purata ${w} perkataan setiap halaman, terlalu panjang untuk satu keratan.`,
+    startProc:"Mula proses", back:"Kembali", cutBy:"Potongan",
+    tabSettings:"Tetapan", setLead:"Tetapan ini digunakan untuk semua orang. Hanya pentadbir boleh melihat halaman ini.",
+    setModels:"Model", setChat:"Model jawapan", setEmb:"Model padanan", setCtx:"Panjang bacaan (token)", setCtxHelp:"Jumlah yang boleh dibaca oleh model jawapan sekali gus. Terlalu kecil, petikan akan terpotong; lebih besar menggunakan lebih banyak memori.", setConn:"Perkhidmatan model disambungkan",
+    setFind:"Mencari petikan", setMode:"Cara mencari", modeKw:"Kata kunci", modeEmb:"Padanan", modeBoth:"Kedua-duanya", setTopk:"Petikan bagi setiap soalan",
+    setFb:"Apabila jawapan ialah “tidak dijumpai”, cari lebih jauh dalam senarai", setFbShort:"Cari lebih jauh apabila tidak dijumpai", setFbRounds:"Berapa pusingan lagi",
+    setFbHelp:(k,r)=>`Dengan ${k} petikan bagi setiap soalan dan ${r} pusingan lagi, pembantu turut mencuba kedudukan ${k+1} hingga ${k*(1+r)} sebelum menjawab “tidak dijumpai”.`,
+    setCut:"Memotong dokumen", setCutDefault:"Kaedah yang dipilih awal apabila fail ditambah", cutAuto:"Ikut cadangan daripada semakan fail", setFx:"Panjang tetap: perkataan setiap keratan", setOver:"Pertindihan dalam perkataan", setMax:"Keratan terpanjang dalam perkataan",
+    setCutHelp:"Kaedah dipilih bagi setiap fail semasa ia ditambah. Menukar kaedah pilihan awal tidak mengubah fail yang sudah ditambah.",
+    setCite:"Memaparkan sumber", citeSide:"Buka di sebelah jawapan", citeSideHelp:"Nombor dalam jawapan membuka halaman dalam panel di sebelah kanan. Perbualan kekal pendek.",
+    citeAlways:"Papar di bawah jawapan", citeAlwaysHelp:"Petikan yang dipetik dan gambarnya dipaparkan di bawah setiap jawapan tanpa perlu klik. Perbualan menjadi lebih panjang.",
+    setReset:"Kembali kepada lalai", setDirty:"Anda mempunyai perubahan yang belum disimpan.", setSaved:"Disimpan.", setClean:"Tiada perubahan.", setErr:"Semak nombor yang ditanda merah.",
+    setWarn:"Menyimpan perubahan ini akan memproses semula fail.", warnEmb:n=>`Model padanan telah ditukar, jadi kesemua ${n} fail mesti dipadankan semula.`, warnCut:n=>`Nombor pemotongan telah ditukar, jadi ${n} dokumen mesti dipotong dan dipadankan semula.`, warnKeep:"Pengguna terus menggunakan versi semasa sehingga pemprosesan selesai.",
+    setConfirmTitle:"Simpan dan proses semula fail?", setConfirmBtn:"Simpan dan proses",
+    unsavedTitle:"Keluar tanpa menyimpan?", unsavedBody:"Perubahan anda di halaman Tetapan belum disimpan.", stay:"Kekal", discard:"Buang perubahan",
+    logSet:"Tetapan", dSettings:x=>`Diubah: ${x}`, viewFull:"Lihat halaman penuh", fromManual:"Daripada manual", range:(a,b)=>`${a} hingga ${b}`,
+    newChat:"Perbualan baharu", history:"Perbualan", hideSide:"Sembunyikan perbualan", showSide:"Tunjukkan perbualan", noHistory:"Tiada perbualan terdahulu.",
+    stop:"Henti", stopped:"Dihentikan.", copy:"Salin", copied:"Disalin", copyFail:"Tidak dapat menyalin", regen:"Jawab semula",
+    helpful:"Membantu", notHelpful:"Tidak membantu", scopeLabel:"Cari dalam", scopeAll:"Semua manual",
+    cnote:"Jawapan hanya diambil daripada manual dalam mesin ini.",
+    logFb:"Maklum balas", dHelpful:q=>`Membantu: ${q}`, dNotHelpful:q=>`Tidak membantu: ${q}`,
+    placeholder:"Taip soalan anda", send:"Hantar",
+    searching:"Sedang mencari dalam manual", waiting:"Menunggu. Soalan lain sedang dijawab dahulu.",
+    nfTitle:"Tidak dijumpai dalam manual.", nfBody:"Manual dalam mesin ini tidak merangkumi perkara ini. Cuba perkataan lain, atau tanya pentadbir sama ada manual yang betul telah ditambah.",
+    sources:"Sumber", section:"Bahagian", page:"Halaman", figure:"Rajah", image:"Imej", caption:"Kapsyen",
+    openSrc:"Buka sumber", close:"Tutup", prev:"Sebelumnya", next:"Seterusnya", srcOf:(a,b)=>`Sumber ${a} daripada ${b}`,
+    onlyCited:"Hanya halaman yang dipetik dipaparkan di sini. Fail penuh tidak disediakan.",
+    onlyImg:"Imej ini ditambah oleh pentadbir dengan kapsyen di atas.",
+    usersLead:"Setiap orang mempunyai akaun sendiri. Pentadbir boleh bertanya soalan dan mengurus pengguna, manual, rekod dan token API. Pengguna hanya boleh bertanya soalan.",
+    addUser:"Tambah pengguna", name:"Nama", role:"Peranan", status:"Status", lastIn:"Log masuk terakhir", actions:"Tindakan",
+    roleAdmin:"Pentadbir", roleUser:"Pengguna", active:"Aktif", disabled:"Dinyahaktifkan",
+    disable:"Nyahaktifkan", enable:"Aktifkan", resetPw:"Tetapkan semula kata laluan", newPw:"Kata laluan baharu", save:"Simpan", cancel:"Batal", create:"Cipta",
+    you:"anda", never:"Belum pernah", needAll:"Isi semua ruangan.", userExists:"Nama pengguna itu sudah digunakan.",
+    pwFor:u=>`Tetapkan semula kata laluan untuk ${u}`,
+    manualsLead:"Tambah atau ganti fail yang menjadi sumber jawapan. Pengguna terus menggunakan versi semasa sehingga versi baharu selesai diproses.",
+    upload:"Tambah fail", replace:"Ganti", file:"Fail", type:"Jenis", version:"Versi", pages:"Halaman", updated:"Dikemas kini",
+    ready:"Sedia", processing:"Sedang diproses", chooseFile:"Pilih fail PDF, DOCX atau imej",
+    fileHelp:"Diterima: PDF, DOCX, PNG, JPG.", captionLabel:"Kapsyen untuk imej ini",
+    captionHelp:"Pembantu mencari imej melalui kapsyennya, bukan dengan melihat imej. Terangkan apa yang ditunjukkan dan bila ia diperlukan.",
+    needFile:"Pilih fail dahulu.", badType:"Jenis fail ini tidak diterima. Gunakan PDF, DOCX, PNG atau JPG.", needCaption:"Imej memerlukan kapsyen.",
+    replaceOf:n=>`Ganti ${n}`, startUpload:"Tambah fail", startReplace:"Ganti fail", sampleNote:"Dalam prototaip ini tiada fail yang benar-benar dimuat naik.",
+    logsLead:"Log masuk, perubahan manual dan soalan direkodkan. Rekod disimpan selama 3 bulan dan kemudian dipadam.",
+    all:"Semua", logIn:"Log masuk", logManual:"Perubahan manual", logQ:"Soalan", time:"Masa", user:"Pengguna", kind:"Jenis", detail:"Butiran",
+    dSignIn:"Telah log masuk", dAdded:n=>`Menambah ${n}`, dReplaced:n=>`Mengganti ${n}`, noLogs:"Belum ada rekod jenis ini.",
+    tokensLead:"Program lain menggunakan token untuk bertanya soalan melalui API. Setiap token bertindak sebagai seorang pengguna dan mempunyai kebenaran pengguna itu.",
+    newToken:"Cipta token", label:"Label", actsAs:"Bertindak sebagai", created:"Dicipta", revoke:"Batalkan", revoked:"Dibatalkan",
+    tokenOnce:"Salin token ini sekarang. Ia tidak akan dipaparkan lagi.", done:"Selesai", noTokens:"Belum ada token."
+  }
+};
+
+/* =========================================================
+   二、假資料（之後接上真的後端時，只換這一區和下面的 api）
+   ========================================================= */
+const FIG = {
+  filter:`<svg viewBox="0 0 320 210" role="img" aria-label="Inlet filter housing with cap and filter element"><g fill="none" stroke="#23221f" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><rect x="24" y="92" width="120" height="78" rx="6" fill="#e9e6da"/><path d="M144 118h36v28h-36"/><rect x="180" y="100" width="64" height="64" rx="6" fill="#f4f1e6"/><rect x="190" y="34" width="44" height="40" rx="4" fill="#dfe7f1"/><path d="M196 44h32M196 54h32M196 64h32"/><path d="M212 78v18" stroke-dasharray="4 4"/><path d="M262 132a26 26 0 1 0-12 24"/><path d="M250 148v10h10"/></g><g font-family="Helvetica,Arial,sans-serif" font-size="13" fill="#23221f"><text x="84" y="136" text-anchor="middle">Pump</text><circle cx="270" cy="54" r="10" fill="#fff" stroke="#23221f" stroke-width="1.5"/><text x="270" y="59" text-anchor="middle">A</text><path d="M260 54h-24" stroke="#23221f" stroke-width="1.2"/><circle cx="212" cy="188" r="10" fill="#fff" stroke="#23221f" stroke-width="1.5"/><text x="212" y="193" text-anchor="middle">B</text><path d="M212 178v-12" stroke="#23221f" stroke-width="1.2"/></g></svg>`,
+  seal:`<svg viewBox="0 0 320 210" role="img" aria-label="Shaft seal parts in order along the shaft"><g fill="none" stroke="#23221f" stroke-width="2" stroke-linecap="round"><path d="M20 105h280" stroke-dasharray="10 5"/><rect x="24" y="92" width="70" height="26" fill="#e9e6da"/><ellipse cx="130" cy="105" rx="12" ry="34" fill="#dfe7f1"/><ellipse cx="178" cy="105" rx="10" ry="28" fill="#f4f1e6"/><ellipse cx="222" cy="105" rx="8" ry="22" fill="#dfe7f1"/><path d="M252 105h36"/><path d="M276 97l12 8-12 8"/></g><g font-family="Helvetica,Arial,sans-serif" font-size="13" fill="#23221f" text-anchor="middle"><text x="59" y="140">Shaft</text><circle cx="130" cy="170" r="10" fill="#fff" stroke="#23221f" stroke-width="1.5"/><text x="130" y="175">1</text><circle cx="178" cy="170" r="10" fill="#fff" stroke="#23221f" stroke-width="1.5"/><text x="178" y="175">2</text><circle cx="222" cy="170" r="10" fill="#fff" stroke="#23221f" stroke-width="1.5"/><text x="222" y="175">3</text></g></svg>`
+};
+
+const SOURCES = {
+  filterText:{mid:1, chi:4, kind:"pdf", doc:"P200 User Manual", sec:"4.2 Replacing the inlet filter", page:31,
+    html:`<h4>4.2 Replacing the inlet filter</h4><p>Replace the inlet filter every 500 operating hours, or sooner if the flow rate drops while the motor sounds normal.</p><div class="hlblock"><ol><li>Switch the pump off and unplug it from the mains.</li><li>Close the inlet valve and open the drain plug to release pressure.</li><li>Turn the filter cap (A) counter-clockwise by hand and lift it off.</li><li>Pull the old filter element (B) straight up and discard it.</li><li>Seat the new element, refit the cap and tighten by hand only.</li></ol></div><p>Do not use tools on the filter cap. Over-tightening cracks the housing and is not covered under service terms.</p>`},
+  filterFig:{mid:1, chi:4, kind:"pdf", doc:"P200 User Manual", sec:"4.2 Replacing the inlet filter", page:32, fig:"filter", figNo:"4-3",
+    cap:"Filter cap (A) and filter element (B).",
+    html:`<p>When refitting, check that the sealing ring sits flat in its groove before closing the cap.</p><figure class="hl">${FIG.filter}<figcaption>Figure 4-3. Filter cap (A) and filter element (B).</figcaption></figure><p>After replacement, open the inlet valve slowly and run the pump for one minute to check for leaks around the cap.</p>`},
+  schedule:{mid:2, chi:2, kind:"docx", doc:"P200 Maintenance Schedule", sec:"2.1 Every 500 hours", page:4,
+    html:`<h4>2.1 Every 500 hours</h4><table><tr><th>Item</th><th>Action</th><th>Part no.</th></tr><tr class="hl"><td>Inlet filter</td><td>Replace</td><td>P200-F-014</td></tr><tr><td>Drive belt</td><td>Check tension</td><td>P200-B-002</td></tr><tr><td>Shaft seal</td><td>Inspect for leaks</td><td>P200-S-031</td></tr></table><p>Record each action in the service log with the date and the hour-meter reading.</p>`},
+  e04:{mid:1, chi:6, kind:"pdf", doc:"P200 User Manual", sec:"6.1 Error codes", page:52,
+    html:`<h4>6.1 Error codes</h4><table><tr><th>Code</th><th>Meaning</th><th>What to do</th></tr><tr><td>E02</td><td>Low supply voltage</td><td>Check the mains supply.</td></tr><tr class="hl"><td>E04</td><td>Motor overheated</td><td>Switch off, wait 30 minutes, clear the air vents, restart.</td></tr><tr><td>E07</td><td>Dry running</td><td>Check the inlet valve and water level.</td></tr></table><p>If the same code returns three times within one hour, stop using the pump and contact service.</p>`},
+  sealText:{mid:1, chi:5, kind:"pdf", doc:"P200 User Manual", sec:"5.3 Replacing the shaft seal", page:44,
+    html:`<h4>5.3 Replacing the shaft seal</h4><p>A worn shaft seal shows as a steady drip between the motor and the pump body.</p><p><mark>Remove the pump cover, slide the old seal parts off the shaft, and clean the shaft with a lint-free cloth. Fit the new parts in the order shown: stationary ring, rotating ring, then spring.</mark> The polished faces of the two rings must face each other.</p><p>Do not touch the polished faces with bare fingers. Skin oil shortens seal life.</p>`},
+  safety1:{mid:1, chi:1, kind:"pdf", doc:"P200 User Manual", sec:"1.1 General warnings", page:5,
+    html:`<h4>1.1 General warnings</h4><p>Read this manual fully before installing or operating the pump, and keep it near the pump for later reference.</p><p>Only trained persons may open the pump cover.</p>`},
+  safety2:{mid:1, chi:1, kind:"pdf", doc:"P200 User Manual", sec:"1.2 Electrical safety", page:5,
+    html:`<h4>1.2 Electrical safety</h4><p>Always unplug the pump from the mains before any maintenance. Never run the pump with a damaged power cable or with wet hands.</p>`},
+  install:{mid:1, chi:2, kind:"pdf", doc:"P200 User Manual", sec:"2.3 Connecting the pipes", page:12,
+    html:`<h4>2.3 Connecting the pipes</h4><p>Use pipes of at least 25 mm inner diameter. Keep the inlet pipe as short and straight as possible, and support both pipes so that no weight rests on the pump.</p>`},
+  setup:{mid:1, chi:3, kind:"pdf", doc:"P200 User Manual", sec:"3.1 First start", page:18,
+    html:`<h4>3.1 First start</h4><ol><li>Fill the pump body with clean water through the priming port.</li><li>Open the inlet valve fully.</li><li>Switch on and check that water flows within 60 seconds.</li></ol>`},
+  daily:{mid:2, chi:1, kind:"docx", doc:"P200 Maintenance Schedule", sec:"1.1 Daily checks", page:2,
+    html:`<h4>1.1 Daily checks</h4><table><tr><th>Item</th><th>Action</th></tr><tr><td>Leaks</td><td>Look under the pump for drips.</td></tr><tr><td>Noise</td><td>Listen for rattling or grinding.</td></tr></table>`},
+  annual:{mid:2, chi:3, kind:"docx", doc:"P200 Maintenance Schedule", sec:"3.1 Annual overhaul", page:9,
+    html:`<h4>3.1 Annual overhaul</h4><p>Once a year, remove the pump cover, inspect the impeller for wear, and replace the shaft seal regardless of condition.</p>`},
+  sealImg:{mid:3, chi:0, kind:"img", doc:"seal-order.jpg", fig:"seal",
+    cap:"Shaft seal assembly order. 1 stationary ring, 2 rotating ring, 3 spring. Polished faces of 1 and 2 face each other. Use when replacing a leaking shaft seal."}
+};
+
+const ANSWERS = {
+  filter:{ keys:["filter","penapis","tapis"], sources:["filterText","filterFig","schedule"],
+    en:[["Switch the pump off and unplug it, then close the inlet valve and open the drain plug to release pressure.",[1]],
+        ["Turn the filter cap counter-clockwise by hand, lift it off, pull the old filter element straight up, and seat the new one. Tighten the cap by hand only; tools can crack the housing.",[1,2]],
+        ["The filter is due every 500 operating hours. The replacement part number is P200-F-014.",[3]]],
+    ms:[["Matikan pam dan cabut palamnya, kemudian tutup injap masuk dan buka palam salir untuk melepaskan tekanan.",[1]],
+        ["Pusingkan penutup penapis melawan arah jam dengan tangan, angkat, tarik elemen penapis lama terus ke atas, dan pasang yang baharu. Ketatkan penutup dengan tangan sahaja; alat boleh meretakkan perumah.",[1,2]],
+        ["Penapis perlu diganti setiap 500 jam operasi. Nombor alat ganti ialah P200-F-014.",[3]]] },
+  e04:{ keys:["e04"], sources:["e04"],
+    en:[["E04 means the motor has overheated.",[1]],
+        ["Switch the pump off, wait 30 minutes, clear the air vents, then restart. If E04 returns three times within one hour, stop using the pump and contact service.",[1]]],
+    ms:[["E04 bermaksud motor terlalu panas.",[1]],
+        ["Matikan pam, tunggu 30 minit, bersihkan lubang udara, kemudian hidupkan semula. Jika E04 muncul tiga kali dalam satu jam, berhenti menggunakan pam dan hubungi servis.",[1]]] },
+  seal:{ keys:["seal","kedap","pengedap","leak","bocor"], sources:["sealText","sealImg"],
+    en:[["Remove the pump cover, slide the old seal parts off the shaft, and clean the shaft with a lint-free cloth.",[1]],
+        ["Fit the new parts in this order: stationary ring, rotating ring, then spring. The polished faces of the two rings must face each other, and should not be touched with bare fingers.",[1,2]]],
+    ms:[["Tanggalkan penutup pam, keluarkan bahagian pengedap lama daripada aci, dan bersihkan aci dengan kain tanpa bulu.",[1]],
+        ["Pasang bahagian baharu mengikut urutan ini: gelang pegun, gelang berputar, kemudian spring. Permukaan gilap kedua-dua gelang mesti saling berhadapan dan jangan disentuh dengan jari.",[1,2]]] }
+};
+
+const SUGGEST = {
+  en:["How do I replace the inlet filter?","What does error E04 mean?","How do I replace the shaft seal?","What is the warranty period?"],
+  ms:["Bagaimana cara mengganti penapis masuk?","Apakah maksud ralat E04?","Bagaimana cara mengganti pengedap aci?","Berapa lama tempoh jaminan?"]
+};
+
+const stamp = d => { const p=n=>String(n).padStart(2,"0"); return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`; };
+const now = () => stamp(new Date());
+const today = () => now().slice(0,10);
+const ago = (days,mins=0) => stamp(new Date(Date.now()-days*86400000-mins*60000));
+const db = {
+  users:[
+    {u:"admin", name:"Aisha Rahman", role:"admin", active:true, pw:"demo", last:ago(0,50)},
+    {u:"user",  name:"Daniel Lim",   role:"user",  active:true, pw:"demo", last:ago(1,95)},
+    {u:"farid", name:"Farid Hassan", role:"user",  active:true, pw:"demo", last:ago(2,400)},
+    {u:"mei",   name:"Mei Tan",      role:"user",  active:false,pw:"demo", last:ago(46,120)}
+  ],
+  manuals:[
+    {id:1, name:"P200 User Manual", kind:"pdf", cut:"toc", ch:["1 Safety","2 Installation","3 First-time setup","4 Routine maintenance","5 Repairs","6 Error codes"], ver:3, pages:86, updated:ago(6).slice(0,10), prog:100},
+    {id:2, name:"P200 Maintenance Schedule", kind:"docx", cut:"heading", ch:["1 Daily checks","2 Every 500 hours","3 Annual overhaul"], ver:1, pages:12, updated:ago(6).slice(0,10), prog:100},
+    {id:3, name:"seal-order.jpg", kind:"img", ver:1, pages:null, updated:ago(4).slice(0,10), prog:100, cap:SOURCES.sealImg.cap}
+  ],
+  logs:[
+    {t:ago(0,50), u:"admin", k:"in", d:{key:"dSignIn"}},
+    {t:ago(1,91), u:"user",  k:"q",  d:{text:"What does error E07 mean?"}},
+    {t:ago(1,95), u:"user",  k:"in", d:{key:"dSignIn"}},
+    {t:ago(4,200), u:"admin", k:"man",d:{key:"dAdded", arg:"seal-order.jpg"}},
+    {t:ago(6,300), u:"admin", k:"man",d:{key:"dReplaced", arg:"P200 User Manual"}}
+  ],
+  tokens:[
+    {id:1, label:"Service desk kiosk", as:"user", created:ago(5).slice(0,10), active:true}
+  ],
+  /* 全系統共用的設定：只有管理員能改 */
+  settings:{chatModel:"phi4-mini", embModel:"nomic-embed-text", numCtx:8192, mode:"both", topk:3, fbOn:true, fbRounds:1, cutDefault:"auto", fxSize:220, fxOver:40, maxWords:600, citeMode:"side"},
+  models:{chat:["phi4-mini","granite4.2:8b","llama3.1:8b","gemma4:e4b"], emb:["nomic-embed-text","mxbai-embed-large"]},
+  /* 逐人勾選：每個人能看的文件或章節。管理員不在此表，固定看得到全部。 */
+  access:{ user:new Set(["1.1","1.2","1.3","1.4","1.5","1.6","2.1","2.2","2.3","3"]), farid:new Set(["1.1","1.3","1.6"]), mei:new Set() }
+};
+/* 權限的單位：有章節的文件以章節為單位，沒有章節的（含單張圖片）以整份為單位 */
+const unitsOf = x => (x.ch&&x.ch.length) ? x.ch.map((_,i)=>`${x.id}.${i+1}`) : [String(x.id)];
+const allUnits = () => db.manuals.flatMap(unitsOf);
+const srcKey = s => s.chi ? `${s.mid}.${s.chi}` : String(s.mid);
+function allowed(u){ const x=db.users.find(a=>a.u===u); if(x&&x.role==="admin") return new Set(allUnits()); const all=new Set(allUnits()); return new Set([...(db.access[u]||[])].filter(k=>all.has(k))); }
+const seenCount = u => { const al=allowed(u); return {files:db.manuals.filter(x=>unitsOf(x).some(k=>al.has(k))).length, units:al.size}; };
+
+
+/* 後端的替身：每個函式對應之後的一支接口 */
+const api = {
+  login(u,pw){ const x=db.users.find(a=>a.u===u.trim().toLowerCase()); if(!x||x.pw!==pw) return {error:"badLogin"}; if(!x.active) return {error:"disabledLogin"}; x.last=now(); api.log(x.u,"in",{key:"dSignIn"}); return {user:x}; },
+  log(u,k,d){ db.logs.unshift({t:now(),u,k,d}); },
+  findAnswer(q){ const s=q.toLowerCase(); for(const id in ANSWERS){ if(ANSWERS[id].keys.some(k=>s.includes(k))) return id; } return null; }
+};
+
+/* =========================================================
+   三、畫面狀態
+   ========================================================= */
+const S = { lang:"en", user:null, view:"ask", conv:null, side:true, draft:"", scope:"", accUser:null, accOpen:new Set([1]), preview:null, pvSel:null, pvFind:"", pvQ:"", pvHits:null, open:null, logFilter:"all", modal:null, loginErr:null, seq:0 };
+const t = k => T[S.lang][k];
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const root = document.getElementById("root");
+const kindBadge = k => `<span class="badge ${k}">${k==="img"?t("image"):k.toUpperCase()}</span>`;
+
+/* =========================================================
+   四、畫面
+   ========================================================= */
+function render(){
+  document.documentElement.lang = S.lang;
+  if(!S.user){ root.className=""; root.style.height="100%"; root.innerHTML = viewLogin(); return; }
+  root.className="app";
+  const admin = S.user.role==="admin";
+  const tabs = [["ask","tabAsk"]].concat(admin?[["users","tabUsers"],["access","tabAccess"],["manuals","tabManuals"],["logs","tabLogs"],["tokens","tabTokens"],["settings","tabSettings"]]:[]);
+  root.innerHTML = `
+    <div class="top">
+      <div class="brand">${t("app")}</div>
+      <nav class="tabs" aria-label="Main">${tabs.map(([v,k])=>`<button data-act="view" data-v="${v}" ${S.view===v?'aria-current="page"':""}>${t(k)}</button>`).join("")}</nav>
+      ${langSwitch()}
+      <span class="who">${esc(S.user.name)}</span>
+      <button class="btn small" data-act="signout">${t("signOut")}</button>
+    </div>
+    <div class="proto">${t("proto")}</div>
+    ${S.view==="ask"?viewAsk():`<main class="adm"><div class="adm-inner">${({users:viewUsers,access:viewAccess,manuals:viewManuals,logs:viewLogs,tokens:viewTokens,settings:viewSettings})[S.view]()}</div></main>`}
+    ${S.modal?viewModal():""}`;
+  if(S.view==="ask"){ autosize(); syncComposer(); scrollThread(true); }
+  root.querySelectorAll('[data-ind="true"]').forEach(e=>e.indeterminate=true);
+  const af = root.querySelector("[data-autofocus]"); if(af && !(af.id==="q" && window.innerWidth<=860)) af.focus();
+}
+const langSwitch = () => `<div class="lang" role="group" aria-label="Language"><button data-act="lang" data-l="en" aria-pressed="${S.lang==="en"}">EN</button><button data-act="lang" data-l="ms" aria-pressed="${S.lang==="ms"}">BM</button></div>`;
+
+function viewLogin(){
+  return `<div class="login"><div class="card">
+    <div class="langrow">${langSwitch()}</div>
+    <h1>${t("app")}</h1><p class="sub">${t("loginSub")}</p>
+    ${S.loginErr?`<p class="err" role="alert">${t(S.loginErr)}</p>`:""}
+    <div data-form="login">
+      <label class="field"><span>${t("username")}</span><input name="u" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" data-autofocus></label>
+      <label class="field"><span>${t("password")}</span><input name="pw" type="password" autocomplete="current-password"></label>
+      <button type="button" class="btn primary" style="width:100%" data-act="submit">${t("signIn")}</button>
+    </div>
+    <div class="hint">${t("hint")}<br><code>admin</code> / <code>demo</code> (${t("asAdmin")})<br><code>user</code> / <code>demo</code> (${t("asUser")})</div>
+  </div></div>`;
+}
+
+/* ---------- 問答 ---------- */
+const RUN={m:null,to:null,timer:null}; const QUEUE=[];
+const convs = () => db.convs[S.user.u] || (db.convs[S.user.u]=[]);
+const cur = () => convs().find(c=>c.id===S.conv);
+function ensureConv(){ let c=cur(); if(!c){ db.convs[S.user.u]=convs().filter(x=>x.msgs.length); c={id:++S.seq,msgs:[],title:"",updated:now()}; convs().unshift(c); S.conv=c.id; } return c; }
+const findMsg = id => { for(const c of convs()){ const m=c.msgs.find(x=>x.id===id); if(m) return m; } return null; };
+const totalWords = m => m.paras.reduce((a,[x])=>a+x.split(" ").length,0);
+
+/* 依問題與查詢範圍，決定用哪幾個來源、哪幾段回答 */
+/* 找資料的唯一入口：沒權限的、被停用的、不在查詢範圍內的，都在這一步排除 */
+function pickSources(q,user,scope){
+  const id=api.findAnswer(q); if(!id) return null; const al=allowed(user);
+  const keep=ANSWERS[id].sources.map((sid,i)=>({sid,old:i+1})).filter(x=>{ const s=SOURCES[x.sid]; return !s.off && al.has(srcKey(s)) && (!scope||s.doc===scope); });
+  return keep.length?{id,keep}:null;
+}
+function resolve(m){
+  const r=pickSources(m.q,m.user,m.scope); if(!r) return false; const A=ANSWERS[r.id]; const keep=r.keep;
+  const map={}; keep.forEach((x,i)=>map[x.old]=i+1);
+  m.srcIds=keep.map(x=>x.sid);
+  m.paras=A[m.lang].map(([tx,c])=>[tx,c.filter(n=>map[n]).map(n=>map[n])]).filter(([,c])=>c.length);
+  return m.paras.length>0;
+}
+function seedConv(u,q,lang,days){ const m={id:++S.seq,role:"bot",user:u,q,lang,scope:"",state:"done",words:0}; resolve(m); m.words=totalWords(m); (db.convs[u]=db.convs[u]||[]).push({id:++S.seq,title:q,updated:ago(days,37),msgs:[{id:++S.seq,role:"user",text:q},m]}); }
+function initSeeds(){ db.convs={}; seedConv("user","What does error E04 mean?","en",1); seedConv("user","Bagaimana cara mengganti penapis masuk?","ms",3); seedConv("admin","How do I replace the shaft seal?","en",2); }
+
+function viewAsk(){
+  const c=ensureConv(); const has=c.msgs.length>0;
+  return `<main class="ask ${S.open?"with-src":""}">
+    ${sideHTML()}
+    <section class="chat" aria-label="${t("tabAsk")}">
+      <div class="chathead"><button class="btn small" data-act="toggleSide" aria-expanded="${!!S.side}">${t(S.side?"hideSide":"showSide")}</button></div>
+      <div class="thread" id="thread"><div class="thread-inner" id="thread-inner" aria-live="polite">${has?c.msgs.map(msgHTML).join(""):heroHTML()}</div></div>
+      ${has?composerHTML():""}
+    </section>
+    ${S.open?srcHTML():""}
+  </main>`;
+}
+function sideHTML(){
+  const list=convs().filter(c=>c.msgs.length).sort((a,b)=>a.updated<b.updated?1:-1);
+  return `<aside class="side ${S.side?"":"closed"}" aria-label="${t("history")}">
+    <div class="sidehead"><button class="btn newbtn" data-act="newchat">${t("newChat")}</button><button class="btn closeside" data-act="toggleSide">${t("close")}</button></div>
+    <h2>${t("history")}</h2>
+    <ul>${list.length?list.map(c=>`<li><button data-act="openconv" data-id="${c.id}" aria-current="${c.id===S.conv}"><span class="ti">${esc(c.title)}</span><span class="dt">${c.updated}</span></button></li>`).join(""):`<li class="none">${t("noHistory")}</li>`}</ul>
+  </aside>`;
+}
+const heroHTML = () => `<div class="hero"><h2>${t("emptyTitle")}</h2>${composerHTML()}<div class="sugg">${SUGGEST[S.lang].map(q=>`<button data-act="suggest" data-q="${esc(q)}">${esc(q)}</button>`).join("")}</div></div>`;
+function composerHTML(){
+  const al=allowed(S.user.u); const mine=db.manuals.filter(x=>x.prog>=100 && unitsOf(x).some(k=>al.has(k)));
+  if(S.scope && !mine.some(x=>x.name===S.scope)) S.scope="";
+  const opts=mine.map(x=>`<option value="${esc(x.name)}" ${S.scope===x.name?"selected":""}>${esc(x.name)}</option>`).join("");
+  return `<div class="composer"><div class="cbox" data-form="ask">
+    <label class="sr" for="q">${t("placeholder")}</label>
+    <textarea id="q" name="q" rows="1" placeholder="${t("placeholder")}" data-autofocus>${esc(S.draft)}</textarea>
+    <div class="crow">
+      <label class="scope"><span>${t("scopeLabel")}</span><select data-change="scope"><option value="">${t("scopeAll")}</option>${opts}</select></label>
+      <span class="grow"></span>
+      <button type="button" class="stopbtn" id="stopbtn" data-act="stop" hidden><i aria-hidden="true"></i>${t("stop")}</button>
+      <button type="button" class="sendbtn" id="sendbtn" data-act="submit" aria-label="${t("send")}" disabled><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M9 15V3M4 8l5-5 5 5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    </div></div>
+    <p class="cnote">${t("cnote")}</p></div>`;
+}
+function autosize(){ const q=document.getElementById("q"); if(!q) return; q.style.height="27px"; q.style.height=Math.min(q.scrollHeight,162)+"px"; }
+function syncComposer(){ const s=document.getElementById("sendbtn"), p=document.getElementById("stopbtn"); if(!s) return; s.disabled=!S.draft.trim(); const c=cur(); p.hidden=!(RUN.m && c && c.msgs.includes(RUN.m)); }
+
+function shownText(m){ if(!m.paras) return ""; let left=m.state==="done"?Infinity:m.words; const out=[]; for(const [text] of m.paras){ if(left<=0) break; const w=text.split(" "); out.push(w.slice(0,left).join(" ")); left-=w.length; } return out.join("\n\n"); }
+function msgHTML(m){
+  if(m.role==="user") return `<div class="msg user" id="m${m.id}"><div class="bubble">${esc(m.text)}</div></div>`;
+  const L=T[m.lang]; let body="";
+  if(m.state==="waiting") body=`<div class="state">${t("waiting")}</div>`;
+  else if(m.state==="searching") body=`<div class="state">${t("searching")} <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span></div>`;
+  else if(m.state==="notfound") body=`<div class="notfound"><b>${L.nfTitle}</b>${L.nfBody}</div>`;
+  else {
+    let left=m.state==="done"?Infinity:m.words;
+    for(const [text,cites] of (m.paras||[])){
+      if(left<=0) break;
+      const w=text.split(" "); const full=left>=w.length; body+=`<p>${esc(w.slice(0,left).join(" "))}${full?cites.map(n=>citeBtn(m,n)).join(""):""}</p>`; left-=w.length;
+    }
+    if(m.state==="stopped") body+=`<p class="stoppednote">${L.stopped}</p>`;
+    if(m.state==="done"){
+      const srcs=m.srcIds.map(id=>SOURCES[id]);
+      const figs=srcs.map((s,i)=>({s,n:i+1})).filter(x=>x.s.fig);
+      if(db.settings.citeMode==="always"){   /* 直接放進對話：被引用的每一塊列在回答下方，內容的畫法和側邊面板相同 */
+        body+=`<div class="srccards"><h3>${t("fromManual")}</h3>${srcs.map((s,i)=>`<div class="srccard" id="sc${m.id}-${i+1}"><div class="cap"><b>${i+1}</b>${kindBadge(s.kind)}<span>${esc(s.doc)}${s.kind==="img"?"":` <span class="where">${t("section")} ${esc(s.sec)}, ${t("page").toLowerCase()} ${s.page}</span>`}</span><span class="grow"></span>${s.kind==="img"?"":`<button class="linkbtn" data-act="open" data-m="${m.id}" data-n="${i+1}">${t("viewFull")}</button>`}</div>${s.kind==="img"?photoHTML(s):`<div class="sheet mini">${s.html}</div>`}</div>`).join("")}</div>`;
+      } else {
+      if(figs.length) body+=`<div class="figs">${figs.map(({s,n})=>`<button class="fig" data-act="open" data-m="${m.id}" data-n="${n}" aria-label="${t("openSrc")} ${n}">${FIG[s.fig]}<span><b>${n}</b> ${esc(s.kind==="img"?s.cap.split(". ")[0]+".":`${t("figure")} ${s.figNo}. ${s.cap}`)}</span></button>`).join("")}</div>`;
+      body+=`<div class="srcs"><h3>${t("sources")}</h3><ol>${srcs.map((s,i)=>`<li><button data-act="open" data-m="${m.id}" data-n="${i+1}" aria-pressed="${isOpen(m,i+1)}"><span class="n">${i+1}</span>${kindBadge(s.kind)}<span>${esc(s.doc)}${s.kind==="img"?"":` <span class="where">${t("section")} ${esc(s.sec)}, ${t("page").toLowerCase()} ${s.page}</span>`}</span></button></li>`).join("")}</ol></div>`;
+      }
+    }
+  }
+  let acts="";
+  if(["done","notfound","stopped"].includes(m.state)){
+    acts=`<div class="mact">${shownText(m)?`<button data-act="copy" data-m="${m.id}">${t("copy")}</button>`:""}<button data-act="regen" data-m="${m.id}">${t("regen")}</button>${m.state==="stopped"?"":`<span class="sep" aria-hidden="true"></span><button data-act="fb" data-m="${m.id}" data-v="up" aria-pressed="${m.fb==="up"}">${t("helpful")}</button><button data-act="fb" data-m="${m.id}" data-v="down" aria-pressed="${m.fb==="down"}">${t("notHelpful")}</button>`}</div>`;
+  }
+  return `<div class="msg bot" id="m${m.id}"><div class="body">${body}</div>${acts}</div>`;
+}
+const isOpen = (m,n) => !!(S.open && S.open.m===m.id && S.open.n===n);
+const citeBtn = (m,n) => `<button class="cite" data-act="${db.settings.citeMode==="always"?"jump":"open"}" data-m="${m.id}" data-n="${n}" aria-pressed="${isOpen(m,n)}" aria-label="${t("openSrc")} ${n}">${n}</button>`;
+
+const photoHTML = s => `<div class="photo">${FIG[s.fig]}<p><b>${t("caption")}</b><br>${esc(s.cap)}</p></div>`;
+const sheetHTML = (doc,page,inner) => `<div class="sheet"><div class="run"><span>${esc(doc)}</span><span>${page}</span></div>${inner}<div class="pageno">${page}</div></div>`;
+function srcHTML(){
+  const m=findMsg(S.open.m); const ids=m.srcIds; const n=S.open.n; const s=SOURCES[ids[n-1]];
+  const inner = s.kind==="img" ? `${photoHTML(s)}<p class="only">${t("onlyImg")}</p>` : `${sheetHTML(s.doc,s.page,s.html)}<p class="only">${t("onlyCited")}</p>`;
+  return `<aside class="src" aria-label="${t("sources")}">
+    <header>
+      <h2>${kindBadge(s.kind)} ${esc(s.doc)}</h2>
+      <button class="btn small" data-act="closesrc">${t("close")}</button>
+      ${s.kind==="img"?"":`<div class="loc"><span>${t("section")} <b>${esc(s.sec)}</b></span><span>${t("page")} <b>${s.page}</b></span></div>`}
+      <div class="nav"><button class="btn small" data-act="open" data-m="${m.id}" data-n="${n-1}" ${n<=1?"disabled":""}>${t("prev")}</button><button class="btn small" data-act="open" data-m="${m.id}" data-n="${n+1}" ${n>=ids.length?"disabled":""}>${t("next")}</button><span>${t("srcOf")(n,ids.length)}</span></div>
+    </header>
+    <div class="scroll" id="srcscroll">${inner}</div>
+  </aside>`;
+}
+
+function scrollThread(force){ const el=document.getElementById("thread"); if(!el) return; if(force || el.scrollHeight-el.scrollTop-el.clientHeight<160) el.scrollTop=el.scrollHeight; }
+function updateMsg(m){ const el=document.getElementById("m"+m.id); if(!el) return; el.outerHTML=msgHTML(m); scrollThread(false); }
+
+function ask(text){
+  text=text.trim(); if(!text) return;
+  const c=ensureConv(); const first=c.msgs.length===0;
+  const um={id:++S.seq, role:"user", text};
+  const bot={id:++S.seq, role:"bot", user:S.user.u, q:text, state:"waiting", lang:S.lang, scope:S.scope, words:0};
+  c.msgs.push(um,bot); if(!c.title) c.title=text; c.updated=now();
+  api.log(S.user.u,"q",{text}); S.draft="";
+  QUEUE.push(bot);
+  if(first) render(); else { document.getElementById("thread-inner").insertAdjacentHTML("beforeend", msgHTML(um)+msgHTML(bot)); scrollThread(true); }
+  pump();
+}
+function pump(){
+  if(RUN.m){ syncComposer(); return; }
+  const m=QUEUE.shift(); if(!m){ syncComposer(); return; }
+  RUN.m=m; m.state="searching"; updateMsg(m); syncComposer();
+  RUN.to=setTimeout(()=>{
+    if(!resolve(m)){ m.state="notfound"; finish(m); return; }
+    m.state="streaming"; const total=totalWords(m);
+    RUN.timer=setInterval(()=>{ m.words++; if(m.words>=total){ m.state="done"; finish(m); } else updateMsg(m); }, 95);
+  }, 900);
+}
+function finish(m){ clearTimeout(RUN.to); clearInterval(RUN.timer); RUN.m=null; updateMsg(m); pump(); }
+function stopRun(){ const m=RUN.m; if(!m) return; m.state="stopped"; finish(m); }
+function regen(id){
+  const m=findMsg(id); if(!m||m===RUN.m||QUEUE.includes(m)) return;
+  const wasOpen=S.open&&S.open.m===m.id;
+  Object.assign(m,{state:"waiting",words:0,paras:null,srcIds:null,fb:null});
+  api.log(S.user.u,"q",{text:m.q}); QUEUE.push(m);
+  if(wasOpen){ S.open=null; render(); } else updateMsg(m);
+  pump();
+}
+function copyText(text,btn){
+  const done=ok=>{ btn.textContent=t(ok?"copied":"copyFail"); setTimeout(()=>{ if(btn.isConnected) btn.textContent=t("copy"); },1500); };
+  const fallback=()=>{ try{ const ta=document.createElement("textarea"); ta.value=text; ta.style.position="fixed"; ta.style.opacity="0"; document.body.appendChild(ta); ta.select(); const ok=document.execCommand("copy"); ta.remove(); done(ok); }catch(e){ done(false); } };
+  if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(()=>done(true),fallback); else fallback();
+}
+
+/* ---------- 管理：使用者 ---------- */
+function viewUsers(){
+  return `<h1>${t("tabUsers")}</h1><p class="lead">${t("usersLead")}</p>
+  <div class="bar"><span class="grow"></span><button class="btn primary" data-act="modal" data-m="addUser">${t("addUser")}</button></div>
+  <div class="tablewrap"><table class="grid"><thead><tr><th>${t("username")}</th><th>${t("name")}</th><th>${t("role")}</th><th>${t("status")}</th><th>${t("lastIn")}</th><th><span class="sr">${t("actions")}</span></th></tr></thead><tbody>
+  ${db.users.map(x=>{ const me=x.u===S.user.u; return `<tr class="${x.active?"":"off"}">
+    <td class="mono">${esc(x.u)}${me?` (${t("you")})`:""}</td><td>${esc(x.name)}</td>
+    <td><select data-change="role" data-u="${esc(x.u)}" aria-label="${t("role")} ${esc(x.u)}" ${me?"disabled":""}><option value="admin" ${x.role==="admin"?"selected":""}>${t("roleAdmin")}</option><option value="user" ${x.role==="user"?"selected":""}>${t("roleUser")}</option></select></td>
+    <td><span class="badge ${x.active?"ok":"off"}">${x.active?t("active"):t("disabled")}</span></td>
+    <td>${x.last||t("never")}</td>
+    <td class="acts"><button class="btn small" data-act="modal" data-m="resetPw" data-u="${esc(x.u)}">${t("resetPw")}</button><button class="btn small ${x.active?"danger":""}" data-act="toggleUser" data-u="${esc(x.u)}" ${me?"disabled":""}>${x.active?t("disable"):t("enable")}</button></td></tr>`; }).join("")}
+  </tbody></table></div>`;
+}
+
+/* ---------- 管理：存取權限（逐人勾選） ---------- */
+function viewAccess(){
+  if(!S.accUser || !db.users.some(x=>x.u===S.accUser)) S.accUser=(db.users.find(x=>x.role!=="admin")||db.users[0]).u;
+  const who=db.users.find(x=>x.u===S.accUser); const isAdmin=who.role==="admin"; const al=allowed(who.u); const c=seenCount(who.u);
+  const others=db.users.filter(x=>x.role!=="admin"&&x.u!==who.u);
+  return `<h1>${t("tabAccess")}</h1><p class="lead">${t("accessLead")}</p>
+  <div class="accgrid">
+    <ul class="acclist">${db.users.map(x=>{ const n=seenCount(x.u); return `<li><button data-act="accuser" data-u="${esc(x.u)}" aria-pressed="${x.u===who.u}"><b>${esc(x.name)}</b><small>${esc(x.u)}, ${x.role==="admin"?t("roleAdmin"):t("roleUser")}${x.active?"":", "+t("disabled")}</small><small>${t("filesSections")(n.files,n.units)}</small></button></li>`; }).join("")}</ul>
+    <div>
+      <div class="accsum"><b>${esc(who.name)}</b><span>${isAdmin?t("seesAll"):t("canSee")(c.files,db.manuals.length,c.units,allUnits().length)}</span></div>
+      ${isAdmin||!others.length?"":`<div class="bar"><label class="acccopy"><span>${t("copyFrom")}</span><select id="accfrom">${others.map(x=>`<option value="${esc(x.u)}">${esc(x.name)}</option>`).join("")}</select></label><button class="btn small" data-act="acccopy">${t("apply")}</button></div>`}
+      <ul class="acctree">${db.manuals.map(x=>{ const ks=unitsOf(x); const n=ks.filter(k=>al.has(k)).length; const has=x.ch&&x.ch.length; const open=S.accOpen.has(x.id);
+        return `<li><div class="accdoc">${has?`<button class="tw" data-act="acctw" data-id="${x.id}" aria-expanded="${open}" aria-label="${esc(x.name)}">${open?"▼":"▶"}</button>`:`<span class="tw"></span>`}
+          <label class="ck"><input type="checkbox" data-change="accdoc" data-id="${x.id}" ${n===ks.length?"checked":""} data-ind="${n>0&&n<ks.length}" ${isAdmin?"disabled":""}><span>${esc(x.name)}</span></label>${kindBadge(x.kind)}
+          <span class="acccount">${has?t("chCount")(n,ks.length):t("wholeFile")}</span></div>
+          ${has&&open?`<ul class="accch">${ks.map((k,i)=>`<li><label class="ck"><input type="checkbox" data-change="acckey" data-k="${k}" ${al.has(k)?"checked":""} ${isAdmin?"disabled":""}><span>${esc(x.ch[i])}</span></label></li>`).join("")}</ul>`:""}</li>`; }).join("")}</ul>
+    </div>
+  </div>`;
+}
+
+/* ---------- 上傳後的分析與建議（示意） ---------- */
+const CUTS=["toc","heading","item","page","fixed"]; const CUTKEY={toc:"cutToc",heading:"cutHeading",item:"cutItem",page:"cutPage",fixed:"cutFixed"};
+function mockAnalyse(kind,size){
+  const pages=Math.max(1,Math.round(size/40000));
+  const a=kind==="pdf" ? (n=>({pages,labels:Math.max(1,pages-1),toc:{n,matched:n>=10?n-1:n},heads:Math.max(3,Math.round(pages*0.6)),wpp:260}))(Math.max(6,Math.round(pages*0.45)))
+                       : {pages,labels:0,toc:null,heads:Math.max(4,Math.round(pages*0.8)),wpp:310};
+  const per=Math.round(a.pages/a.heads*10)/10;
+  if(a.toc&&a.toc.matched/a.toc.n>=0.9){ a.rec="toc"; a.why=t("whyToc")(a.toc.n,a.toc.matched); }
+  else if(a.heads>=3&&a.pages/a.heads<=3){ a.rec="heading"; a.why=t("whyHeading")(a.heads,per); }
+  else if(a.wpp<=500){ a.rec="page"; a.why=t("whyPage")(a.wpp); }
+  else { a.rec="fixed"; a.why=t("whyFixed")(a.wpp); }
+  a.est={toc:a.toc?a.toc.n:0,heading:a.heads,item:a.heads*3,page:a.pages,fixed:Math.max(1,Math.round(a.pages*a.wpp/220))};
+  return a;
+}
+function analyseHTML(M){
+  const a=M.an; const per=Math.round(a.pages/a.heads*10)/10; const yes=`<b style="color:var(--green)">${t("anYes")}</b>`, no=`<b style="color:var(--red)">${t("anNo")}</b>`;
+  return `<h2>${t("anTitle")(esc(M.name))}</h2><p style="margin:0 0 10px">${t("anIntro")}</p>
+  <table class="grid antable"><tbody>
+    <tr><th>${t("anPages")}</th><td>${a.labels?yes+" "+t("anOn")(a.labels,a.pages):no}</td></tr>
+    <tr><th>${t("anToc")}</th><td>${a.toc?yes+" "+t("anTocInfo")(a.toc.n,a.toc.matched):no}</td></tr>
+    <tr><th>${t("anText")}</th><td>${yes}</td></tr>
+    <tr><th>${t("anHeads")}</th><td>${t("anHeadInfo")(a.heads,per)}</td></tr>
+    <tr><th>${t("anWpp")}</th><td>${a.wpp}</td></tr></tbody></table>
+  <div class="cutopts" role="radiogroup">${CUTS.map(c=>{ const dis=c==="toc"&&!a.toc; const n=a.est[c]; const why=c===a.rec?a.why:(dis?t("noToc"):"");
+    return `<label class="cutopt ${M.cut===c?"on":""} ${dis?"dis":""}"><input type="radio" name="cut" value="${c}" data-change="cutpick" ${M.cut===c?"checked":""} ${dis?"disabled":""}><span><b>${t(CUTKEY[c])}</b>${c===a.rec?`<span class="recbadge">${t("recommended")}</span>`:""}${dis?"":`<span class="cutest">${t("est")(n,Math.max(1,Math.round(a.pages*a.wpp/n)))}</span>`}${why?`<small>${esc(why)}</small>`:""}</span></label>`; }).join("")}</div>
+  <p class="hint2">${t("anSample")}</p>
+  <div class="row"><button type="button" class="btn" data-act="anback">${t("back")}</button><button type="button" class="btn primary" data-act="startproc" data-autofocus>${t("startProc")}</button></div>`;
+}
+function finalizeUpload(info){   /* 新增或替換文件的唯一入口 */
+  let x;
+  if(info.id){ x=db.manuals.find(a=>a.id===info.id); x.ver++; x.kind=info.kind; x.updated=today(); x.prog=0; if(info.kind==="img"){ x.cap=info.cap; delete x.cut; } else { delete x.cap; x.cut=info.cut; } api.log(S.user.u,"man",{key:"dReplaced",arg:x.name}); }
+  else { x={id:Math.max(0,...db.manuals.map(a=>a.id))+1,name:info.name,kind:info.kind,ver:1,pages:info.kind==="img"?null:Math.max(1,Math.round(info.size/40000)),updated:today(),prog:0}; if(info.kind==="img") x.cap=info.cap; else x.cut=info.cut; db.manuals.push(x); api.log(S.user.u,"man",{key:"dAdded",arg:x.name}); }
+  S.modal=null; render(); process(x);
+}
+
+/* ---------- 管理：手冊 ---------- */
+const plain = s => s.kind==="img" ? s.cap : s.html.replace(/<[^>]+>/g," ").replace(/\s+/g," ").trim();
+const chunksOf = mid => Object.keys(SOURCES).filter(k=>SOURCES[k].mid===mid).sort((a,b)=>(SOURCES[a].page||0)-(SOURCES[b].page||0));
+function pvListHTML(x,ids){
+  const f=S.pvFind.trim().toLowerCase(); const shown=ids.filter(k=>!f||plain(SOURCES[k]).toLowerCase().includes(f));
+  if(!shown.length) return `<li class="none">${t("noMatch")}</li>`;
+  return shown.map(k=>{ const s=SOURCES[k]; const n=ids.indexOf(k)+1; const txt=plain(s);
+    return `<li class="${S.pvSel===k?"on":""} ${s.off?"isoff":""}" id="li-${k}"><button class="pvitem" data-act="pvpick" data-s="${k}">
+      <span class="pvn">${n}</span><span class="pvmain"><b>${esc(s.kind==="img"?t("image"):s.sec)}</b>
+      <small>${s.kind==="img"?"":`${esc(x.ch[s.chi-1])}, ${t("page").toLowerCase()} ${s.page}, `}${t("words")(txt.split(" ").length)}</small>
+      <span class="pvtxt">${esc(txt.slice(0,110))}${txt.length>110?"…":""}</span></span>${s.fig&&s.kind!=="img"?`<span class="pvthumb">${FIG[s.fig]}</span>`:""}</button>
+      <div class="pvmeta">${S.pvHits&&S.pvHits.has(k)?`<span class="badge hit">${t("wouldFind")}</span>`:""}${s.off?`<span class="badge off">${t("off")}</span>`:""}<span class="grow"></span><button class="btn small" data-act="pvtoggle" data-s="${k}">${s.off?t("turnOn"):t("turnOff")}</button></div></li>`; }).join("");
+}
+function viewPreview(){
+  const x=db.manuals.find(a=>a.id===S.preview); const ids=chunksOf(x.id); const offN=ids.filter(k=>SOURCES[k].off).length;
+  const frame=(k,inner)=>`<div class="chk ${S.pvSel===k?"on":""} ${SOURCES[k].off?"isoff":""} ${S.pvHits&&S.pvHits.has(k)?"hit":""}" id="chk-${k}" data-act="pvpick" data-s="${k}"><span class="chktag">${ids.indexOf(k)+1}</span>${inner}</div>`;
+  let doc;
+  if(!ids.length) doc=`<p class="only">${t("noSample")}</p>`;
+  else if(x.kind==="img") doc=ids.map(k=>frame(k,photoHTML(SOURCES[k]))).join("");
+  else { const pages=[...new Set(ids.map(k=>SOURCES[k].page))]; doc=`<p class="only" style="margin:0 auto 12px">${t("sampleOnly")}</p>`+pages.map(pg=>sheetHTML(x.name,pg,ids.filter(k=>SOURCES[k].page===pg).map(k=>frame(k,SOURCES[k].html)).join(""))).join(""); }
+  const hits=S.pvHits?[...S.pvHits].length:null;
+  return `<div class="bar"><button class="btn small" data-act="pvclose">${t("backManuals")}</button><span class="grow"></span></div>
+  <h1>${esc(x.name)} ${kindBadge(x.kind)}</h1><p class="lead">${t("pvLead")} ${t("offHelp")}</p>
+  <div class="pvw">
+    <div class="pvdoc" id="pvdoc">${doc}</div>
+    <div class="pvside">
+      <div class="pvbox" data-form="pvtest"><label for="pvq"><b>${t("testQ")}</b></label><div class="pvrow"><input id="pvq" name="q" value="${esc(S.pvQ)}" autocomplete="off"><button type="button" class="btn small primary" data-act="submit">${t("test")}</button>${S.pvHits?`<button type="button" class="btn small" data-act="pvclear">${t("clear")}</button>`:""}</div>
+        <small>${hits===null?t("testHelp"):hits?t("testHits")(hits):t("testNone")}</small></div>
+      <div class="pvhead"><b>${t("pvCount")(ids.length,offN)}</b><label class="sr" for="pvfind">${t("findChunk")}</label><input id="pvfind" placeholder="${t("findChunk")}" value="${esc(S.pvFind)}" autocomplete="off"></div>
+      <ul class="pvlist" id="pvlist">${pvListHTML(x,ids)}</ul>
+    </div>
+  </div>`;
+}
+function pvScroll(){   /* 只捲動文件區與清單區自己，不帶動整個頁面 */
+  const into=(el,box)=>{ if(!el||!box) return; if(box.scrollHeight>box.clientHeight+1){ const r=el.getBoundingClientRect(), b=box.getBoundingClientRect(); if(r.top<b.top||r.bottom>b.bottom) box.scrollTop+=r.top-b.top-Math.max(0,(b.height-r.height)/2); } };
+  into(document.getElementById("chk-"+S.pvSel),document.getElementById("pvdoc")); into(document.getElementById("li-"+S.pvSel),document.getElementById("pvlist"));
+}
+function viewManuals(){
+  if(S.preview && db.manuals.some(a=>a.id===S.preview)) return viewPreview();
+  return `<h1>${t("tabManuals")}</h1><p class="lead">${t("manualsLead")}</p>
+  <div class="bar"><span class="grow"></span><button class="btn primary" data-act="modal" data-m="upload">${t("upload")}</button></div>
+  <div class="tablewrap"><table class="grid"><thead><tr><th>${t("file")}</th><th>${t("type")}</th><th>${t("cutBy")}</th><th>${t("version")}</th><th>${t("pages")}</th><th>${t("updated")}</th><th>${t("status")}</th><th><span class="sr">${t("actions")}</span></th></tr></thead><tbody id="manrows">
+  ${db.manuals.map(manualRow).join("")}
+  </tbody></table></div>`;
+}
+function manualRow(x){
+  return `<tr id="man${x.id}"><td>${esc(x.name)}${x.cap?`<br><small style="color:var(--muted)">${esc(x.cap)}</small>`:""}</td><td>${kindBadge(x.kind)}</td><td>${x.cut?t(CUTKEY[x.cut]):""}</td><td>${x.ver}</td><td>${x.pages??""}</td><td>${x.updated}</td>
+  <td>${x.prog>=100?`<span class="badge ok">${t("ready")}</span>`:`<span class="prog" role="progressbar" aria-valuenow="${x.prog}" aria-valuemin="0" aria-valuemax="100"><i style="width:${x.prog}%"></i></span><span class="badge busy">${t("processing")} ${x.prog}%</span>`}</td>
+  <td class="acts"><button class="btn small" data-act="pvopen" data-id="${x.id}" ${x.prog<100?"disabled":""}>${t("preview")}</button><button class="btn small" data-act="modal" data-m="upload" data-id="${x.id}" ${x.prog<100?"disabled":""}>${t("replace")}</button></td></tr>`;
+}
+function process(x){
+  const tick=()=>{ x.prog=Math.min(100,x.prog+ (8+Math.round(Math.random()*10))); const row=document.getElementById("man"+x.id); if(row) row.outerHTML=manualRow(x); if(x.prog<100) setTimeout(tick,420); };
+  setTimeout(tick,420);
+}
+
+/* ---------- 管理：紀錄 ---------- */
+function viewLogs(){
+  const kinds={in:"logIn",man:"logManual",q:"logQ",fb:"logFb",set:"logSet"};
+  const rows=db.logs.filter(l=>S.logFilter==="all"||l.k===S.logFilter);
+  const det=l=> l.d.text!=null ? esc(l.d.text) : esc(l.d.arg!=null ? t(l.d.key)(l.d.arg) : t(l.d.key));
+  return `<h1>${t("tabLogs")}</h1><p class="lead">${t("logsLead")}</p>
+  <div class="bar"><div class="seg" role="group" aria-label="${t("kind")}">${[["all","all"],["in","logIn"],["man","logManual"],["q","logQ"],["fb","logFb"],["set","logSet"]].map(([v,k])=>`<button data-act="logfilter" data-v="${v}" aria-pressed="${S.logFilter===v}">${t(k)}</button>`).join("")}</div></div>
+  <div class="tablewrap"><table class="grid"><thead><tr><th>${t("time")}</th><th>${t("user")}</th><th>${t("kind")}</th><th>${t("detail")}</th></tr></thead><tbody>
+  ${rows.length?rows.map(l=>`<tr><td class="mono">${l.t}</td><td class="mono">${esc(l.u)}</td><td>${t(kinds[l.k])}</td><td>${det(l)}</td></tr>`).join(""):`<tr class="emptyrow"><td colspan="4">${t("noLogs")}</td></tr>`}
+  </tbody></table></div>`;
+}
+
+/* ---------- 管理：通行碼 ---------- */
+function viewTokens(){
+  return `<h1>${t("tabTokens")}</h1><p class="lead">${t("tokensLead")}</p>
+  <div class="bar"><span class="grow"></span><button class="btn primary" data-act="modal" data-m="newToken">${t("newToken")}</button></div>
+  <div class="tablewrap"><table class="grid"><thead><tr><th>${t("label")}</th><th>${t("actsAs")}</th><th>${t("tokenSees")}</th><th>${t("created")}</th><th>${t("status")}</th><th><span class="sr">${t("actions")}</span></th></tr></thead><tbody>
+  ${db.tokens.length?db.tokens.map(k=>`<tr class="${k.active?"":"off"}"><td>${esc(k.label)}</td><td class="mono">${esc(k.as)}</td><td>${(n=>t("filesSections")(n.files,n.units))(seenCount(k.as))}</td><td>${k.created}</td><td><span class="badge ${k.active?"ok":"off"}">${k.active?t("active"):t("revoked")}</span></td><td class="acts"><button class="btn small danger" data-act="revoke" data-id="${k.id}" ${k.active?"":"disabled"}>${t("revoke")}</button></td></tr>`).join(""):`<tr class="emptyrow"><td colspan="6">${t("noTokens")}</td></tr>`}
+  </tbody></table></div>`;
+}
+
+/* ---------- 管理：設定 ---------- */
+const SET_DEFAULT={...db.settings};
+const SET_LABEL={chatModel:"setChat",embModel:"setEmb",numCtx:"setCtx",mode:"setMode",topk:"setTopk",fbOn:"setFbShort",fbRounds:"setFbRounds",cutDefault:"setCutDefault",fxSize:"setFx",fxOver:"setOver",maxWords:"setMax",citeMode:"setCite"};
+const SET_RANGE={numCtx:[2048,65536],topk:[1,10],fbRounds:[1,5],fxSize:[40,2000],fxOver:[0,500],maxWords:[100,5000]};
+const setDraft=()=>S.setDraft||(S.setDraft={...db.settings});
+const setChanged=()=>Object.keys(SET_LABEL).filter(k=>setDraft()[k]!==db.settings[k]);
+const setDirty=()=>S.view==="settings"&&!!S.setDraft&&setChanged().length>0;
+function setBad(){ const d=setDraft(); const bad=Object.keys(SET_RANGE).filter(k=>!(Number.isInteger(d[k])&&d[k]>=SET_RANGE[k][0]&&d[k]<=SET_RANGE[k][1])); if(!bad.includes("fxOver")&&!bad.includes("fxSize")&&d.fxOver>=d.fxSize) bad.push("fxOver"); return bad; }
+function setReprocess(){   /* 哪些改動會讓現有文件要重新處理 */
+  const ch=setChanged(); const out=[]; const docs=db.manuals.filter(x=>x.kind!=="img").length;
+  if(ch.includes("embModel")) out.push({why:t("warnEmb")(db.manuals.length),which:()=>db.manuals});
+  if(["fxSize","fxOver","maxWords"].some(k=>ch.includes(k))&&docs) out.push({why:t("warnCut")(docs),which:()=>db.manuals.filter(x=>x.kind!=="img")});
+  return out;
+}
+const setFbHelpHTML=()=>{ const d=setDraft(), ok=k=>Number.isInteger(d[k])&&d[k]>=SET_RANGE[k][0]&&d[k]<=SET_RANGE[k][1]; return d.fbOn&&ok("topk")&&ok("fbRounds")?`<p class="sethelp">${t("setFbHelp")(d.topk,d.fbRounds)}</p>`:""; };
+const setWarnHTML=()=>{ const re=setReprocess(); return re.length?`<div class="setwarn" role="status"><b>${t("setWarn")}</b><ul>${re.map(x=>`<li>${x.why}</li>`).join("")}</ul>${t("warnKeep")}</div>`:""; };
+const setStateText=()=>{ const bad=S.setTried?setBad():[]; return bad.length?t("setErr"):setChanged().length?t("setDirty"):S.setSavedFlash?t("setSaved"):t("setClean"); };
+function syncSettings(){   /* 打字時只更新提示、警告、狀態列與紅框，不動輸入欄位，游標和接下來的點擊才不會被打斷 */
+  const bad=S.setTried?setBad():[]; document.querySelectorAll('.setcard input[type=number]').forEach(i=>i.classList.toggle("bad",bad.includes(i.dataset.k)));
+  const sv=document.getElementById("setSave"), st=document.getElementById("setState"); if(!sv) return;
+  sv.disabled=!setChanged().length; st.textContent=setStateText(); st.className=bad.length?"err":"";
+  document.getElementById("fbHelp").innerHTML=setFbHelpHTML(); document.getElementById("setWarnBox").innerHTML=setWarnHTML();
+}
+function viewSettings(){
+  const d=setDraft(), bad=S.setTried?setBad():[], dirty=setChanged().length>0;
+  const num=(k)=>`<label class="field"><span>${t(SET_LABEL[k])}</span><input type="number" data-change="set" data-k="${k}" value="${d[k]}" min="${SET_RANGE[k][0]}" max="${SET_RANGE[k][1]}" class="${bad.includes(k)?"bad":""}" ${k==="fbRounds"&&!d.fbOn?"disabled":""}><small>${t("range")(SET_RANGE[k][0],SET_RANGE[k][1])}</small></label>`;
+  const sel=(k,opts)=>`<label class="field"><span>${t(SET_LABEL[k])}</span><select data-change="set" data-k="${k}">${opts.map(([v,l])=>`<option value="${esc(v)}" ${d[k]===v?"selected":""}>${esc(l)}</option>`).join("")}</select></label>`;
+  return `<h1>${t("tabSettings")}</h1><p class="lead">${t("setLead")}</p>
+  <div class="setgrid">
+    <section class="setcard"><h2>${t("setModels")}</h2>
+      <p class="conn"><span class="badge ok">${t("setConn")}</span></p>
+      ${sel("chatModel",db.models.chat.map(m=>[m,m]))}${sel("embModel",db.models.emb.map(m=>[m,m]))}${num("numCtx")}<p class="sethelp">${t("setCtxHelp")}</p></section>
+    <section class="setcard"><h2>${t("setFind")}</h2>
+      ${sel("mode",[["kw",t("modeKw")],["emb",t("modeEmb")],["both",t("modeBoth")]])}${num("topk")}
+      <label class="ck setck"><input type="checkbox" data-change="set" data-k="fbOn" ${d.fbOn?"checked":""}><span>${t("setFb")}</span></label>
+      ${num("fbRounds")}<div id="fbHelp">${setFbHelpHTML()}</div></section>
+    <section class="setcard"><h2>${t("setCut")}</h2>
+      ${sel("cutDefault",[["auto",t("cutAuto")]].concat(CUTS.map(c=>[c,t(CUTKEY[c])])))}<p class="sethelp">${t("setCutHelp")}</p>
+      ${num("fxSize")}${num("fxOver")}${num("maxWords")}</section>
+    <section class="setcard"><h2>${t("setCite")}</h2>
+      <div class="cutopts" role="radiogroup" aria-label="${t("setCite")}">${[["side","citeSide","citeSideHelp"],["always","citeAlways","citeAlwaysHelp"]].map(([v,a,b])=>`<label class="cutopt ${d.citeMode===v?"on":""}"><input type="radio" name="citeMode" value="${v}" data-change="set" data-k="citeMode" ${d.citeMode===v?"checked":""}><span><b>${t(a)}</b><small>${t(b)}</small></span></label>`).join("")}</div></section>
+  </div>
+  <div id="setWarnBox">${setWarnHTML()}</div>
+  <div class="setbar"><span id="setState" class="${bad.length?"err":""}" role="status">${setStateText()}</span><span class="grow"></span>
+    <button type="button" class="btn" data-act="setreset">${t("setReset")}</button><button type="button" class="btn primary" id="setSave" data-act="setsave" ${dirty?"":"disabled"}>${t("save")}</button></div>`;
+}
+function saveSettings(){
+  const ch=setChanged(), re=setReprocess(); const touched=new Set(); re.forEach(x=>x.which().forEach(m=>touched.add(m)));
+  api.log(S.user.u,"set",{key:"dSettings",arg:ch.map(k=>t(SET_LABEL[k])).join(", ")});
+  db.settings={...setDraft()}; S.setDraft=null; S.setTried=false; S.setSavedFlash=true; S.modal=null;
+  touched.forEach(m=>{ m.prog=0; }); render(); touched.forEach(m=>process(m));
+}
+function leaveSettings(next){   /* 設定頁有未儲存的改動時，離開前先問 */
+  if(setDirty()){ S.modal={type:"unsaved",next}; render(); return false; } S.setDraft=null; S.setTried=false; S.setSavedFlash=false; return true;
+}
+
+/* ---------- 對話框 ---------- */
+function viewModal(){
+  const M=S.modal; const err = M.err?`<p class="err" role="alert">${t(M.err)}</p>`:""; let h="";
+  const roleOpts=`<option value="user">${t("roleUser")}</option><option value="admin">${t("roleAdmin")}</option>`;
+  if(M.type==="addUser") h=`<h2>${t("addUser")}</h2>${err}<div data-form="addUser">
+    <label class="field"><span>${t("username")}</span><input name="u" data-autofocus></label>
+    <label class="field"><span>${t("name")}</span><input name="name"></label>
+    <label class="field"><span>${t("role")}</span><select name="role">${roleOpts}</select></label>
+    <label class="field"><span>${t("password")}</span><input name="pw" type="password" autocomplete="new-password"><small>${t("newUserHint")}</small></label>
+    <div class="row"><button type="button" class="btn" data-act="closemodal">${t("cancel")}</button><button type="button" class="btn primary" data-act="submit">${t("create")}</button></div></div>`;
+  if(M.type==="resetPw") h=`<h2>${t("pwFor")(esc(M.u))}</h2>${err}<div data-form="resetPw">
+    <label class="field"><span>${t("newPw")}</span><input name="pw" type="password" autocomplete="new-password" data-autofocus></label>
+    <div class="row"><button type="button" class="btn" data-act="closemodal">${t("cancel")}</button><button type="button" class="btn primary" data-act="submit">${t("save")}</button></div></div>`;
+  if(M.type==="upload"){ const x=M.id?db.manuals.find(a=>a.id===M.id):null;
+    h=`<h2>${x?t("replaceOf")(esc(x.name)):t("upload")}</h2>${err}<div data-form="upload">
+    <label class="field"><span>${t("chooseFile")}</span><input name="file" type="file" accept=".pdf,.docx,.png,.jpg,.jpeg" data-change="pickfile"><small>${t("fileHelp")} ${t("sampleNote")}${x?"":" "+t("newFileHint")}</small></label>
+    <label class="field" id="capfield" ${M.isImg?"":"hidden"}><span>${t("captionLabel")}</span><textarea name="cap">${esc(M.cap||"")}</textarea><small>${t("captionHelp")}</small></label>
+    <div class="row"><button type="button" class="btn" data-act="closemodal">${t("cancel")}</button><button type="button" class="btn primary" data-act="submit">${x?t("startReplace"):t("startUpload")}</button></div></div>`; }
+  if(M.type==="analyse") h=analyseHTML(M);
+  if(M.type==="newToken") h=`<h2>${t("newToken")}</h2>${err}<div data-form="newToken">
+    <label class="field"><span>${t("label")}</span><input name="label" data-autofocus></label>
+    <label class="field"><span>${t("actsAs")}</span><select name="as">${db.users.filter(u=>u.active).map(u=>`<option value="${esc(u.u)}">${esc(u.u)} (${u.role==="admin"?t("roleAdmin"):t("roleUser")})</option>`).join("")}</select></label>
+    <div class="row"><button type="button" class="btn" data-act="closemodal">${t("cancel")}</button><button type="button" class="btn primary" data-act="submit">${t("create")}</button></div></div>`;
+  if(M.type==="unsaved") h=`<h2>${t("unsavedTitle")}</h2><p>${t("unsavedBody")}</p><div class="row"><button type="button" class="btn" data-act="closemodal" data-autofocus>${t("stay")}</button><button type="button" class="btn danger" data-act="discardset">${t("discard")}</button></div>`;
+  if(M.type==="setconfirm") h=`<h2>${t("setConfirmTitle")}</h2><ul style="margin:0 0 10px;padding-left:1.2em">${setReprocess().map(x=>`<li>${x.why}</li>`).join("")}</ul><p>${t("warnKeep")}</p><div class="row"><button type="button" class="btn" data-act="closemodal">${t("cancel")}</button><button type="button" class="btn primary" data-act="setsavego" data-autofocus>${t("setConfirmBtn")}</button></div>`;
+  if(M.type==="showToken") h=`<h2>${esc(M.label)}</h2><p>${t("tokenOnce")}</p><div class="tokenbox">${M.value}</div><div class="row"><button class="btn primary" data-act="closemodal" data-autofocus>${t("done")}</button></div>`;
+  return `<div class="modal" data-act="backdrop"><div class="box ${M.type==="analyse"?"wide":""}" role="dialog" aria-modal="true">${h}</div></div>`;
+}
+
+/* =========================================================
+   五、操作
+   ========================================================= */
+document.addEventListener("click", e=>{
+  const el=e.target.closest("[data-act]"); if(!el) return; const a=el.dataset.act;
+  if(a==="backdrop"){ if(e.target===el){ S.modal=null; render(); } return; }
+  if(a==="submit"){ submitForm(el.closest("[data-form]")); return; }
+  if(a==="lang"){ S.lang=el.dataset.l; render(); }
+  else if(a==="view"){ if(S.view==="settings"&&el.dataset.v!=="settings"&&!leaveSettings({act:"view",v:el.dataset.v})) return; S.view=el.dataset.v; S.open=null; S.preview=null; render(); }
+  else if(a==="signout"){ if(S.view==="settings"&&!leaveSettings({act:"signout"})) return; S.user=null; S.conv=null; S.open=null; S.draft=""; S.scope=""; S.view="ask"; S.loginErr=null; render(); }
+  else if(a==="discardset"){ const nx=S.modal.next; S.modal=null; S.setDraft=null; S.setTried=false; S.setSavedFlash=false;
+    if(nx.act==="signout"){ S.user=null; S.conv=null; S.open=null; S.draft=""; S.scope=""; S.view="ask"; S.loginErr=null; } else { S.view=nx.v; S.open=null; S.preview=null; } render(); }
+  else if(a==="setreset"){ S.setDraft={...SET_DEFAULT}; S.setSavedFlash=false; render(); }
+  else if(a==="setsave"){ S.setTried=true; if(setBad().length){ syncSettings(); return; } if(setReprocess().length){ S.modal={type:"setconfirm"}; render(); } else saveSettings(); }
+  else if(a==="setsavego"){ saveSettings(); }
+  else if(a==="jump"){ const c=document.getElementById("sc"+el.dataset.m+"-"+el.dataset.n); if(c){ const th=document.getElementById("thread"); th.scrollTop+=c.getBoundingClientRect().top-th.getBoundingClientRect().top-12; } }
+  else if(a==="pvopen"){ S.preview=+el.dataset.id; S.pvSel=null; S.pvFind=""; S.pvQ=""; S.pvHits=null; render(); }
+  else if(a==="pvclose"){ S.preview=null; render(); }
+  else if(a==="pvpick"){ S.pvSel=el.dataset.s; render(); pvScroll(); }
+  else if(a==="pvtoggle"){ const s=SOURCES[el.dataset.s]; s.off=!s.off; if(S.pvQ) S.pvHits=pvTest(S.pvQ); render(); }
+  else if(a==="pvclear"){ S.pvQ=""; S.pvHits=null; render(); }
+  else if(a==="anback"){ S.modal={type:"upload",id:S.modal.id}; render(); }
+  else if(a==="startproc"){ finalizeUpload(S.modal); }
+  else if(a==="accuser"){ S.accUser=el.dataset.u; render(); }
+  else if(a==="acctw"){ const id=+el.dataset.id; S.accOpen.has(id)?S.accOpen.delete(id):S.accOpen.add(id); render(); }
+  else if(a==="acccopy"){ const from=document.getElementById("accfrom").value; db.access[S.accUser]=new Set(db.access[from]||[]); render(); }
+  else if(a==="toggleSide"){ S.side=!S.side; render(); }
+  else if(a==="newchat"){ S.conv=null; S.open=null; if(window.innerWidth<=860) S.side=false; render(); }
+  else if(a==="openconv"){ S.conv=+el.dataset.id; S.open=null; if(window.innerWidth<=860) S.side=false; render(); }
+  else if(a==="stop"){ stopRun(); }
+  else if(a==="regen"){ regen(+el.dataset.m); }
+  else if(a==="copy"){ copyText(shownText(findMsg(+el.dataset.m)), el); }
+  else if(a==="fb"){ const m=findMsg(+el.dataset.m); const v=el.dataset.v; m.fb = m.fb===v?null:v; if(m.fb) api.log(S.user.u,"fb",{key:v==="up"?"dHelpful":"dNotHelpful",arg:m.q}); updateMsg(m); }
+  else if(a==="suggest"){ ask(el.dataset.q); }
+  else if(a==="open"){ S.open={m:+el.dataset.m,n:+el.dataset.n}; const sc=document.getElementById("thread").scrollTop; render(); document.getElementById("thread").scrollTop=sc; const p=document.getElementById("srcscroll"); const hl=p.querySelector(".hlblock,mark,tr.hl,figure.hl"); if(hl) hl.scrollIntoView({block:"center"}); }
+  else if(a==="closesrc"){ const sc=document.getElementById("thread").scrollTop; S.open=null; render(); document.getElementById("thread").scrollTop=sc; }
+  else if(a==="modal"){ S.modal={type:el.dataset.m,u:el.dataset.u,id:el.dataset.id?+el.dataset.id:null}; render(); }
+  else if(a==="closemodal"){ S.modal=null; render(); }
+  else if(a==="toggleUser"){ const x=db.users.find(u=>u.u===el.dataset.u); x.active=!x.active; render(); }
+  else if(a==="logfilter"){ S.logFilter=el.dataset.v; render(); }
+  else if(a==="revoke"){ db.tokens.find(k=>k.id===+el.dataset.id).active=false; render(); }
+});
+document.addEventListener("change", e=>{
+  const el=e.target.closest("[data-change]"); if(!el) return;
+  if(el.dataset.change==="set"){ if(el.type==="number") return;   /* 數字欄位在打字當下就處理了；這裡若重畫，緊接著按「儲存」的那一下會落空 */
+    setDraft()[el.dataset.k]=el.type==="checkbox"?el.checked:el.value; S.setSavedFlash=false; render(); return; }
+  if(el.dataset.change==="scope"){ S.scope=el.value; }
+  if(el.dataset.change==="cutpick"){ S.modal.cut=el.value; render(); }
+  if(el.dataset.change==="accdoc"||el.dataset.change==="acckey"){
+    const set=db.access[S.accUser]||(db.access[S.accUser]=new Set());
+    if(el.dataset.change==="acckey"){ el.checked?set.add(el.dataset.k):set.delete(el.dataset.k); }
+    else { const ks=unitsOf(db.manuals.find(x=>x.id===+el.dataset.id)); const all=ks.every(k=>set.has(k)); ks.forEach(k=>all?set.delete(k):set.add(k)); }
+    render();
+  }
+  if(el.dataset.change==="role"){ db.users.find(u=>u.u===el.dataset.u).role=el.value; }
+  if(el.dataset.change==="pickfile"){ const f=el.files[0]; const img=!!f && /\.(png|jpe?g)$/i.test(f.name); S.modal.isImg=img; document.getElementById("capfield").hidden=!img; }
+});
+/* 試問：和正式提問走同一個找資料入口，範圍限定在正在預覽的這份文件 */
+function pvTest(q){ const x=db.manuals.find(a=>a.id===S.preview); const r=pickSources(q,S.user.u,x.name); return new Set(r?r.keep.map(k=>k.sid):[]); }
+function submitForm(f){
+  const d={}; f.querySelectorAll("[name]").forEach(el=>{ if(el.type!=="file") d[el.name]=el.value; }); const kind=f.dataset.form;
+  const qEl=f.querySelector("[name=q]"), fileEl=f.querySelector("[name=file]");
+  if(kind==="pvtest"){ S.pvQ=d.q.trim(); S.pvHits=S.pvQ?pvTest(S.pvQ):null; render(); const first=S.pvHits&&[...S.pvHits][0]; if(first){ S.pvSel=first; render(); pvScroll(); } return; }
+  if(kind==="login"){ const r=api.login(d.u,d.pw); if(r.error){ S.loginErr=r.error; } else { S.user=r.user; S.loginErr=null; S.view="ask"; S.conv=null; S.side=window.innerWidth>860; } render(); }
+  else if(kind==="ask"){ const q=qEl.value; if(!q.trim()) return; ask(q); const n=document.getElementById("q"); if(n){ n.value=""; autosize(); syncComposer(); if(window.innerWidth>860) n.focus(); } }
+  else if(kind==="addUser"){ const u=(d.u||"").trim().toLowerCase();
+    if(!u||!d.name.trim()||!d.pw){ S.modal.err="needAll"; }
+    else if(db.users.some(x=>x.u===u)){ S.modal.err="userExists"; }
+    else { db.users.push({u,name:d.name.trim(),role:d.role,active:true,pw:d.pw,last:null}); db.access[u]=new Set(); S.modal=null; }
+    render(); }
+  else if(kind==="resetPw"){ if(!d.pw){ S.modal.err="needAll"; } else { db.users.find(x=>x.u===S.modal.u).pw=d.pw; S.modal=null; } render(); }
+  else if(kind==="upload"){ const file=fileEl.files[0];
+    if(!file){ S.modal.err="needFile"; S.modal.cap=d.cap; render(); return; }
+    const m=/\.(pdf|docx|png|jpe?g)$/i.exec(file.name);
+    if(!m){ S.modal.err="badType"; S.modal.cap=d.cap; render(); return; }
+    const k=/pdf/i.test(m[1])?"pdf":/docx/i.test(m[1])?"docx":"img";
+    if(k==="img"&&!d.cap.trim()){ S.modal.err="needCaption"; S.modal.isImg=true; render(); return; }
+    const info={id:S.modal.id,name:file.name,kind:k,size:file.size,cap:(d.cap||"").trim()};
+    if(k==="img"){ finalizeUpload(info); return; }
+    const an=mockAnalyse(k,file.size); const pref=db.settings.cutDefault; S.modal={type:"analyse",...info,an,cut:(pref!=="auto"&&(pref!=="toc"||an.toc))?pref:an.rec}; render(); }
+  else if(kind==="newToken"){ if(!d.label.trim()){ S.modal.err="needAll"; render(); return; }
+    const id=Math.max(0,...db.tokens.map(k=>k.id))+1; const value="mk_"+Array.from({length:32},()=>"abcdefghijkmnpqrstuvwxyz23456789"[Math.floor(Math.random()*32)]).join("");
+    db.tokens.push({id,label:d.label.trim(),as:d.as,created:today(),active:true}); S.modal={type:"showToken",label:d.label.trim(),value}; render(); }
+}
+document.addEventListener("input", e=>{
+  if(e.target.id==="q"){ S.draft=e.target.value; autosize(); syncComposer(); }
+  if(e.target.id==="pvfind"){ S.pvFind=e.target.value; const x=db.manuals.find(a=>a.id===S.preview); document.getElementById("pvlist").innerHTML=pvListHTML(x,chunksOf(x.id)); }
+  if(e.target.id==="pvq"){ S.pvQ=e.target.value; }
+  if(e.target.dataset.change==="set"&&e.target.type==="number"){ setDraft()[e.target.dataset.k]=e.target.value.trim()===""?NaN:Number(e.target.value); S.setSavedFlash=false; syncSettings(); }
+});
+document.addEventListener("keydown", e=>{
+  if(e.key==="Enter" && !e.isComposing && (e.target.matches("input:not([type=file])") || (e.target.id==="q" && !e.shiftKey))){ const f=e.target.closest("[data-form]"); if(f){ e.preventDefault(); submitForm(f); } return; }
+  if(e.key!=="Escape") return; if(S.modal){ S.modal=null; render(); } else if(S.open){ S.open=null; render(); } });
+
+initSeeds();
+render();
+</script>
+</body>
+</html>

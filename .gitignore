@@ -1,0 +1,7 @@
+# 每台機器自己產生的東西，不放進來
+.venv/
+__pycache__/
+.DS_Store
+正式版/data/
+試驗版/data/*
+!試驗版/data/.gitkeep

@@ -1,0 +1,292 @@
+"""問答：找資料（含記憶與上一輪的段落）、交給模型回答（找不到時往下找）、存進對話紀錄。"""
+import json
+import re
+import threading
+import time
+
+from . import access, db, docs, ollama, search
+
+NOT_FOUND = "Not found in the manual."
+SYSTEM = ("You answer questions about product manuals. Use only the excerpts provided in the latest message. "
+          "After each statement, cite the excerpt it came from as [1], [2]. "
+          "Put every number in its own brackets: write [2][3], never [2, 3] or [2-3]. "
+          f"If the excerpts do not contain the answer, reply with exactly this sentence and nothing else: {NOT_FOUND} "
+          "Earlier messages in the conversation are only context for understanding what the question refers to; never use them as a source for the answer. "
+          "Answer in the same language as the question. Be concise.")
+REWRITE = ("Rewrite the user's latest question as one standalone question that can be understood without the earlier conversation. "
+           "Keep its meaning; do not answer it. Output only the rewritten question on one line.")
+STOP = set()            # 被要求停止的對話
+_stop_lock = threading.Lock()
+
+
+def request_stop(conv_id):
+    with _stop_lock:
+        STOP.add(conv_id)
+
+
+def _stopping(conv_id):
+    with _stop_lock:
+        return conv_id in STOP
+
+
+_CITE_GROUP = re.compile(r"\[\s*(\d+(?:\s*(?:,|，|、|;|；|&|and|-|–|—|to)\s*\d+)+)\s*\]", re.I)
+
+
+def split_cites(text, n):
+    """模型有時把好幾個編號寫在同一個括號裡，例如 [2, 3] 或 [2-4]。統一拆成 [2][3]，畫面才認得出每一個是哪個來源。
+
+    n 是這次交給模型的段落數。括號裡只要有一個數字不在 1 到 n 之間（例如年份、尺寸），就當它不是引用，原樣保留。
+    """
+    def fix(m):
+        nums = []
+        for part in re.split(r"\s*(?:,|，|、|;|；|&|and)\s*", m.group(1), flags=re.I):
+            r = re.split(r"\s*(?:-|–|—|to)\s*", part, flags=re.I)
+            if len(r) == 2 and r[0].isdigit() and r[1].isdigit() and int(r[0]) <= int(r[1]) <= int(r[0]) + 20:
+                nums.extend(range(int(r[0]), int(r[1]) + 1))          # 2-4 → 2、3、4
+            elif len(r) == 1 and r[0].isdigit():
+                nums.append(int(r[0]))
+            else:
+                return m.group(0)
+        if not nums or any(not (1 <= x <= n) for x in nums):
+            return m.group(0)
+        return "".join(f"[{x}]" for x in dict.fromkeys(nums))
+    return _CITE_GROUP.sub(fix, text)
+
+
+def said_not_found(ans):
+    return "not found in the manual" in ans.lower()
+
+
+# ---------------------------------------------------------------- 找資料
+def _fuse(lists):
+    """把多份排名合併（每份排名各自的第 i 名加 1/(60+i)）。"""
+    score, by = {}, {}
+    for arr in lists:
+        for i, c in enumerate(arr):
+            score[c["idx"]] = score.get(c["idx"], 0) + 1 / (60 + i + 1)
+            by[c["idx"]] = c
+    return [by[i] for i in sorted(score, key=lambda k: -score[k])]
+
+
+def _rank_one(pool, query, mode, emb_model):
+    lists = []
+    if mode in ("kw", "both"):
+        lists.append([c for c, _ in search.rank_keyword(pool, query)])
+    if mode in ("emb", "both"):
+        with_vec = [c for c in pool if c["vec"] is not None]
+        if with_vec and emb_model:
+            v, _ = ollama.embed(emb_model, [query], "query")
+            lists.append([c for c, _ in search.rank_embedding(with_vec, [c["vec"] for c in with_vec], search.normalize(v[0]))])
+        elif mode == "emb":
+            raise ollama.OllamaError("The files have not been matched yet. Ask an administrator to check the matching model in Settings and wait for processing to finish.")
+    return lists[0] if len(lists) == 1 else _fuse(lists)
+
+
+def retrieve(user, q, depth, scope=None, prev_q=None, sticky=(), rewritten=None):
+    """回傳排好名次的段落。
+
+    記憶的三個做法都在這裡：
+    - prev_q：把上一個問題和這一題合起來再找一次，兩份排名合併，追問才找得到。
+    - sticky：上一輪引用過的段落也算一份排名。
+    - rewritten：若開了「改寫追問」，直接用改寫後的問題找。
+    """
+    s = db.settings()
+    ix = docs.index()
+    can = access.allowed_docs(user)           # 沒權限的文件在這一步就排除，後面的回答與引用都碰不到
+    pick = can if scope is None else can & set(scope)
+    pool = [c for c in ix["chunks"] if c["doc_id"] in pick]
+    if not pool:
+        return []
+    if rewritten:
+        return _rank_one(pool, rewritten, s["mode"], s["embModel"])[:depth]
+    lists = [_rank_one(pool, q, s["mode"], s["embModel"])]
+    if prev_q:
+        lists.append(_rank_one(pool, prev_q + " " + q, s["mode"], s["embModel"]))
+        keep = [ix["by_id"][cid] for cid in sticky if cid in ix["by_id"] and ix["by_id"][cid] in pool]
+        if keep:
+            lists.append(keep)
+    return (lists[0] if len(lists) == 1 else _fuse(lists))[:depth]
+
+
+def with_neighbors(hits, k, allowed_docs=None):
+    """替每個找到的段落帶上同一份文件裡緊鄰的前後各 k 段，回傳 [(找到的那一段, [要交給模型的段落，照原文順序])]。
+
+    - k 是 0 時就是原本的行為。
+    - 同一段不會出現兩次：已經是別則的內容（不管是被找到的，還是被帶進來的）就不再帶。
+    - 被停用的段落不在索引裡，所以不會被帶進來。
+    """
+    if k <= 0:
+        return [(h, [h]) for h in hits]
+    chunks = docs.index()["chunks"]          # 同一份文件的段落在這份清單裡是連續的，而且照原文順序
+    used = {h["cid"] for h in hits}
+    out = []
+    for h in hits:
+        parts = []
+        for j in range(h["idx"] - k, h["idx"] + k + 1):
+            if j == h["idx"]:
+                parts.append(h)
+            elif 0 <= j < len(chunks) and chunks[j]["doc_id"] == h["doc_id"] and chunks[j]["cid"] not in used:
+                used.add(chunks[j]["cid"])
+                parts.append(chunks[j])
+        out.append((h, parts))
+    return out
+
+
+def build_user(q, groups):
+    """groups 是 with_neighbors 的結果。每一則的編號對應「被找到的那一段」，內容則包含帶進來的前後段。"""
+    def one(i, h, parts):
+        labels = list(dict.fromkeys(l for c in parts for l in c["labels"]))
+        head = f"[{i + 1}] ({h['doc']}" + (f", page {', '.join(labels)}" if h["kind"] == "pdf" else "") + ")" + (f" {h['title']}" if h["title"] and h["kind"] in ("pdf", "docx") else "")
+        return head + "\n" + "\n".join(c["text"] for c in parts)
+    ex = "\n\n".join(one(i, h, parts) for i, (h, parts) in enumerate(groups))
+    return f"Excerpts:\n{ex}\n\nQuestion: {q}"
+
+
+def _where(hits):
+    """這幾段分別在哪幾頁（給等待時的進度顯示用）。圖片檔沒有頁碼，另外算張數。"""
+    pages = []
+    for c in hits:
+        if c["kind"] == "pdf":
+            lab = "–".join(dict.fromkeys([c["labels"][0], c["labels"][-1]])) if c["labels"] else ""
+            if lab and lab not in pages:
+                pages.append(lab)
+    return {"n": len(hits), "pages": pages, "images": sum(1 for c in hits if c["kind"] == "img")}
+
+
+def _maybe_not_found(buf):
+    t = re.sub(r"^[\s\"'“”*_`]+", "", buf).lower()
+    nf = NOT_FOUND.lower()
+    return nf.startswith(t) or t.startswith(nf.rstrip("."))
+
+
+def _norm_rects(c, d):
+    rects = {}
+    for p, r in c["rects"].items():
+        w, h = d["sizes"][p - 1] if d.get("sizes") and p <= len(d["sizes"]) else (1, 1)
+        rects[str(p)] = [r[0] / w, r[1] / h, (r[2] - r[0]) / w, (min(r[3], h) - r[1]) / h]
+    return rects
+
+
+def source_view(c, n, parts=()):
+    """parts 是這一則實際交給模型的段落（含帶進來的前後段）。除了被找到的那一段，其餘的位置記在 near。"""
+    ix = docs.index()
+    d = ix["docs"].get(c["doc_id"], {})
+    rects = _norm_rects(c, d)
+    near = [_norm_rects(x, d) for x in parts if x["cid"] != c["cid"]]
+    return {"n": n, "cid": c["cid"], "doc_id": c["doc_id"], "doc": c["doc"], "kind": c["kind"], "title": c["title"], "pages": c["pages"], "labels": c["labels"], "rects": rects, "near": near, "near_cids": [x["cid"] for x in parts if x["cid"] != c["cid"]],
+            "caption": c["text"] if c["kind"] == "img" else None}
+
+
+# ---------------------------------------------------------------- 一次提問
+def history_for(conv_id, n):
+    """最近 n 則訊息（只帶問題和回答的文字，不帶先前找到的手冊段落）。"""
+    if n <= 0:
+        return [], None, []
+    rows = db.q("SELECT role, text, state, sources FROM messages WHERE conv_id = ? ORDER BY id DESC LIMIT ?", (conv_id, n))[::-1]
+    hist = [{"role": "user" if r["role"] == "user" else "assistant", "content": (r["text"] or "")[:600]} for r in rows if r["text"]]
+    prev_q = next((r["text"] for r in reversed(rows) if r["role"] == "user"), None)
+    last_bot = next((r for r in reversed(rows) if r["role"] == "bot" and r["sources"]), None)
+    sticky = [s["cid"] for s in json.loads(last_bot["sources"]) if s.get("cited")] if last_bot else []
+    return hist, prev_q, sticky
+
+
+def answer_rounds(q, ranked, s, t0, hist=None, should_stop=None):
+    """把排好名次的段落一輪一輪交給模型回答；這一輪答「找不到」而且後面還有段落，就換下一批再問。
+
+    提問頁和測試頁共用這一段，所以兩邊的行為一定相同。
+    逐一送出 round、token 事件，最後送出一個 _end 事件，帶著結果給呼叫的人整理（不是給畫面的）。
+    """
+    topk, rounds = s["topk"], (s["fbRounds"] if s["fbOn"] else 0)
+    final, hits, groups, log, shown_at, text_shown = None, [], [], [], None, ""
+    for r in range(rounds + 1):
+        hits = ranked[r * topk:(r + 1) * topk]
+        if not hits:
+            break
+        last = r == rounds or not ranked[(r + 1) * topk:(r + 2) * topk]
+        groups = with_neighbors(hits, s["ctxNeighbors"])
+        yield {"type": "round", "round": r + 1, "from": r * topk + 1, "to": r * topk + len(hits), **_where(hits)}
+        buf, shown = "", False
+        for kind, val in ollama.chat_stream(s["chatModel"], SYSTEM, build_user(q, groups), s["numCtx"], history=hist, should_stop=should_stop):
+            if kind == "token":
+                if shown:
+                    text_shown += val
+                    yield {"type": "token", "t": val}
+                    continue
+                buf += val
+                if not _maybe_not_found(buf):       # 確定不是「找不到」，才開始顯示
+                    shown, text_shown = True, buf
+                    shown_at = shown_at if shown_at is not None else time.time() - t0
+                    yield {"type": "token", "t": buf}
+            else:
+                final = val
+        nf = said_not_found(final["answer"]) and not final["stopped"]
+        log.append({"round": r + 1, "not_found": nf})
+        if final["stopped"]:
+            break
+        if not shown:
+            if nf and not last:
+                continue                              # 這一輪落空，往下找
+            shown_at = shown_at if shown_at is not None else time.time() - t0
+            text_shown = final["answer"]
+            yield {"type": "token", "t": final["answer"]}
+        break
+
+    yield {"type": "_end", "final": final, "hits": hits, "groups": groups, "log": log, "shown_at": shown_at, "text_shown": text_shown}
+
+
+def ask(user, conv_id, q, scope=None, scope_label=None):
+    """處理一次提問。逐一送出事件：conv、round、token、done。"""
+    s = db.settings()
+    if not s["chatModel"]:
+        raise ollama.OllamaError("No answer model has been chosen. Ask an administrator to choose one in Settings.")
+    new = conv_id is None
+    if new:
+        conv_id = db.ex("INSERT INTO conversations(user_id, title, updated) VALUES(?, ?, ?)", (user["id"], q[:80], db.now()))
+    hist, prev_q, sticky = history_for(conv_id, s["memN"])
+    db.ex("INSERT INTO messages(conv_id, role, text, state, created, meta) VALUES(?, 'user', ?, 'done', ?, ?)", (conv_id, q, db.now(), json.dumps({"scope": scope_label})))
+    db.ex("UPDATE conversations SET updated = ?, scope = ? WHERE id = ?", (db.now(), json.dumps(scope), conv_id))
+    yield {"type": "conv", "conv_id": conv_id, "title": q[:80] if new else None}
+    with _stop_lock:
+        STOP.discard(conv_id)
+
+    t0 = time.time()
+    topk, rounds = s["topk"], (s["fbRounds"] if s["fbOn"] else 0)
+    rewritten = None
+    if s["memRewrite"] and hist:      # 先請模型把追問改寫成完整的問題（多問一次模型）
+        yield {"type": "stage", "k": "rewrite"}
+        rewritten = (ollama.chat(s["chatModel"], REWRITE, "\n".join(f"{m['role']}: {m['content']}" for m in hist[-4:]) + f"\nuser: {q}", s["numCtx"], 0) or "").strip().splitlines()[0:1]
+        rewritten = rewritten[0][:300] if rewritten else None
+    yield {"type": "stage", "k": "search"}
+    ranked = retrieve(user, q, topk * (1 + rounds), scope, prev_q, sticky, rewritten)
+    yield {"type": "found", **_where(ranked[:topk])}
+
+    end = None
+    for ev in answer_rounds(q, ranked, s, t0, hist, lambda: _stopping(conv_id)):
+        if ev["type"] == "_end":
+            end = ev
+        else:
+            yield ev
+    final, hits, groups, log, shown_at, text_shown = (end[k] for k in ("final", "hits", "groups", "log", "shown_at", "text_shown"))
+
+    if final is None:       # 完全沒有可用的段落
+        answer, state, sources, stats = NOT_FOUND, "notfound", [], {"rounds_used": 0, "ttft": None}
+        yield {"type": "token", "t": answer}
+    else:
+        answer = split_cites(final["answer"] if not final["stopped"] else text_shown, len(hits))
+        nf = said_not_found(answer)
+        state = "stopped" if final["stopped"] else ("notfound" if nf else "done")
+        cited = {int(n) for n in re.findall(r"\[(\d+)\]", answer)}
+        sources = [] if state == "notfound" else [dict(source_view(c, i + 1, parts), cited=(i + 1) in cited) for i, (c, parts) in enumerate(groups)]
+        if sources and not any(x["cited"] for x in sources) and state == "done":
+            for x in sources:      # 模型作答了卻沒有標出處：把交給它的段落都列出來
+                x["cited"] = True
+        stats = {"rounds_used": len(log), "ttft": round(shown_at, 2) if shown_at is not None else None, "total": round(time.time() - t0, 2),
+                 "words_per_s": final.get("words_per_s"), "prompt_tokens": final.get("prompt_tokens"), "truncated": final.get("truncated"), "rewritten": rewritten,
+                 "memory": len(hist), "neighbors": s["ctxNeighbors"]}
+    if not db.one("SELECT id FROM conversations WHERE id = ?", (conv_id,)):     # 回答途中這則對話被刪掉了：不再存回去
+        yield {"type": "done", "message": {"id": None, "role": "bot", "text": answer, "state": "stopped", "sources": [], "stats": stats}}
+        return
+    mid = db.ex("INSERT INTO messages(conv_id, role, text, state, sources, stats, created) VALUES(?, 'bot', ?, ?, ?, ?, ?)", (conv_id, answer, state, json.dumps(sources), json.dumps(stats), db.now()))
+    db.many("INSERT INTO msg_sources(message_id, chunk_id, user_id) VALUES(?, ?, ?)", [(mid, x["cid"], user["id"]) for x in sources])
+    db.ex("UPDATE conversations SET updated = ? WHERE id = ?", (db.now(), conv_id))
+    yield {"type": "done", "message": {"id": mid, "role": "bot", "text": answer, "state": state, "sources": sources, "stats": stats}}

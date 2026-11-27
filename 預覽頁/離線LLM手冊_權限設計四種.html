@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>誰能看哪些文件與章節：四種權限設計</title>
+<style>
+:root{
+  --steel:#e9ecee; --panel:#fff; --ink:#17212b; --muted:#5a6672; --line:#cfd5da;
+  --blue:#1e4f8f; --blue-soft:#e4ecf6; --marker:#ffd84d; --red:#b3261e; --green:#2f7d57; --green-soft:#e3f1ea; --grey-soft:#f1f3f4;
+  --ui:"Avenir Next","Segoe UI","PingFang TC","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;
+  --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+[hidden]{display:none !important}
+body{margin:0;background:var(--steel);color:var(--ink);font-family:var(--ui);font-size:16px;line-height:1.7}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.wrap{max-width:1120px;margin:0 auto;padding:28px 20px 60px}
+h1{font-size:1.9rem;line-height:1.3;margin:0 0 8px}
+.lead{margin:0 0 18px;max-width:46em;color:var(--muted)}
+.tabs{position:sticky;top:0;z-index:5;background:var(--steel);display:flex;gap:6px;flex-wrap:wrap;padding:10px 0;border-bottom:2px solid var(--ink);margin-bottom:22px}
+.tabs button{background:var(--panel);border:1.5px solid var(--ink);border-radius:6px;padding:6px 14px;font-weight:600}
+.tabs button[aria-selected="true"]{background:var(--ink);color:#fff}
+h2{font-size:1.45rem;margin:0 0 4px}
+.one{font-size:1.05rem;margin:0 0 4px;max-width:46em}
+.ref{margin:0 0 16px;color:var(--muted);font-size:.92rem}
+h3{font-size:1.05rem;margin:26px 0 8px}
+
+/* 示意畫面 */
+.mock{background:var(--panel);border:1.5px solid var(--ink);border-radius:8px;overflow:hidden}
+.mockbar{background:var(--ink);color:#fff;padding:7px 14px;font-size:.88rem;display:flex;justify-content:space-between;gap:10px}
+.mockbar span:last-child{color:#c9d2da}
+.cols{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}
+.cfg{padding:16px;border-right:1.5px solid var(--ink);min-width:0}
+.pv{padding:16px;background:var(--grey-soft);min-width:0}
+.mock h4{margin:0 0 8px;font-size:.98rem}
+.mock .hint{font-size:.84rem;color:var(--muted);margin:-4px 0 10px;line-height:1.5}
+.split{display:grid;grid-template-columns:200px minmax(0,1fr);gap:14px}
+.list{list-style:none;margin:0;padding:0;display:grid;gap:4px;align-content:start}
+.list button{width:100%;text-align:left;background:none;border:1.5px solid transparent;border-radius:6px;padding:6px 8px;line-height:1.35}
+.list button:hover{background:var(--grey-soft)}
+.list button[aria-pressed="true"]{border-color:var(--blue);background:var(--blue-soft)}
+.list small{display:block;color:var(--muted);font-size:.8rem}
+.tree{list-style:none;margin:0;padding:0}
+.tree > li{border:1.5px solid var(--line);border-radius:6px;margin-bottom:6px;background:#fff}
+.docrow{display:flex;align-items:center;gap:8px;padding:6px 8px;flex-wrap:wrap}
+.docrow .nm{font-weight:600;flex:1;min-width:8em}
+.tw{background:none;border:none;width:22px;height:22px;padding:0;color:var(--muted);font-size:.8rem}
+.chs{list-style:none;margin:0;padding:0 8px 8px 38px;display:grid;gap:2px}
+.chs li{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:.94rem;padding:2px 4px;border-radius:4px}
+.chs .nm{flex:1;min-width:8em}
+label.ck{display:flex;align-items:center;gap:8px;cursor:pointer}
+input[type=checkbox]{width:17px;height:17px;accent-color:var(--blue);margin:0;flex:none}
+.badge{font-size:.72rem;font-weight:700;border:1.5px solid currentColor;border-radius:4px;padding:0 6px;line-height:1.6;white-space:nowrap}
+.badge.PDF{color:#9b2c1f}.badge.DOCX{color:var(--blue)}.badge.IMG{color:#6a4a8c}
+.chip{font-size:.76rem;border-radius:10px;padding:0 8px;line-height:1.7;white-space:nowrap;background:var(--blue-soft);color:var(--blue);border:1px solid #b9cbe4}
+.chip.inh{background:var(--grey-soft);color:var(--muted);border-color:var(--line)}
+.chip.lv1{background:var(--green-soft);color:var(--green);border-color:#b5d9c5}
+.chip.lv2{background:#fff3cf;color:#8a5a00;border-color:#e6cf8a}
+.chip.lv3{background:#fbe6e3;color:var(--red);border-color:#eab8b2}
+.seg{display:inline-flex;border:1.5px solid var(--ink);border-radius:6px;overflow:hidden}
+.seg button{background:#fff;border:none;border-right:1.5px solid var(--ink);padding:0 9px;font-size:.84rem;line-height:1.7}
+.seg button:last-child{border-right:none}
+.seg button[aria-pressed="true"]{background:var(--ink);color:#fff}
+.seg button:disabled{color:#aab3bb;cursor:not-allowed;background:var(--grey-soft)}
+.pick{border:1.5px solid var(--blue) !important;background:var(--blue-soft)}
+.sel{background:none;border:none;text-align:left;padding:0;flex:1;min-width:8em;font-weight:inherit}
+.sel:hover{text-decoration:underline}
+.boxed{border:1.5px solid var(--line);border-radius:6px;padding:10px 12px;background:#fff;margin-top:10px}
+.boxed h5{margin:0 0 6px;font-size:.9rem}
+.cks{display:flex;flex-wrap:wrap;gap:6px 16px}
+table.mini{border-collapse:collapse;width:100%;font-size:.92rem}
+.mini th{font-size:.8rem;color:var(--muted);font-weight:600;text-align:left;padding:4px 6px;border-bottom:1.5px solid var(--ink)}
+.mini td{padding:6px;border-bottom:1px solid var(--line);vertical-align:middle}
+.mini td.c{text-align:center}
+.mini small{color:var(--muted);display:block;font-size:.8rem}
+
+/* 預覽 */
+.pv select{border:1.5px solid var(--ink);border-radius:6px;padding:5px 8px;background:#fff;width:100%;margin-bottom:10px}
+.sum{font-size:.9rem;margin:0 0 10px;font-weight:600}
+.pvtree{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.pvtree > li{background:#fff;border:1.5px solid var(--line);border-radius:6px;padding:7px 10px}
+.pvtree > li.no{background:transparent;border-style:dashed;color:#8a949e}
+.pvtree .dn{font-weight:600;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.pvtree ul{list-style:none;margin:4px 0 0;padding:0;font-size:.9rem;display:grid;gap:1px}
+.pvtree ul li{display:flex;justify-content:space-between;gap:8px}
+.pvtree ul li.no{color:#8a949e}
+.pvtree ul li.no span:first-child{text-decoration:line-through}
+.pvtree .why{font-size:.76rem;color:var(--muted);text-decoration:none;white-space:nowrap}
+.pvnote{font-size:.82rem;color:var(--muted);margin:10px 0 0;line-height:1.5}
+
+/* 說明格 */
+.four{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:18px}
+.four > div{background:var(--panel);border:1.5px solid var(--ink);border-radius:8px;padding:12px 14px}
+.four h4{margin:0 0 4px;font-size:.98rem}
+.four ul{margin:0;padding-left:1.1em;font-size:.93rem}
+.four .good h4{color:var(--green)}.four .bad h4{color:var(--red)}
+
+/* 比較表、共通 */
+.tablewrap{overflow-x:auto;background:var(--panel);border:1.5px solid var(--ink);border-radius:8px}
+table.cmp{border-collapse:collapse;width:100%;min-width:720px;font-size:.95rem}
+.cmp th,.cmp td{padding:9px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.cmp thead th{background:var(--ink);color:#fff;white-space:nowrap}
+.cmp tbody th{background:var(--grey-soft);white-space:nowrap;font-weight:600}
+.cmp tr:last-child th,.cmp tr:last-child td{border-bottom:none}
+.cmp .y{color:var(--green);font-weight:600}.cmp .n{color:var(--red);font-weight:600}
+.flow{display:grid;grid-template-columns:repeat(5,1fr);margin:14px 0}
+.flow > div{background:var(--panel);border:1.5px solid var(--ink);border-right:none;padding:10px 12px;font-size:.92rem;position:relative}
+.flow > div:last-child{border-right:1.5px solid var(--ink)}
+.flow > div.key{background:var(--marker)}
+.flow b{display:block}
+.rules{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.rules > div{background:var(--panel);border:1.5px solid var(--ink);border-radius:8px;padding:12px 14px}
+.rules h4{margin:0 0 4px}
+.rules p{margin:0;font-size:.95rem}
+.note{font-size:.88rem;color:var(--muted);max-width:46em}
+
+@media (max-width:900px){
+  .cols{grid-template-columns:1fr}
+  .cfg{border-right:none;border-bottom:1.5px solid var(--ink)}
+  .four{grid-template-columns:1fr 1fr}
+  .rules{grid-template-columns:1fr}
+  .flow{grid-template-columns:1fr}
+  .flow > div{border-right:1.5px solid var(--ink);border-bottom:none}
+  .flow > div:last-child{border-bottom:1.5px solid var(--ink)}
+}
+@media (max-width:600px){
+  .split{grid-template-columns:1fr}
+  .four{grid-template-columns:1fr}
+  h1{font-size:1.5rem}
+  .chs{padding-left:14px}
+}
+@media print{
+  body{background:#fff}.tabs{display:none}
+  [role=tabpanel]{display:block !important;break-before:page}
+  [role=tabpanel]:first-of-type{break-before:auto}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>誰能看哪些文件與章節：四種權限設計</h1>
+  <p class="lead">四種都能控制到「哪一份文件」和「文件裡的哪些章節」，差別在管理員要設定的對象不同。每一種下方都有可以實際點的示意畫面，資料是假的；右側可切換成某個人，看他實際看得到什麼。</p>
+
+  <div class="tabs" role="tablist" id="tabs"></div>
+  <div id="panels"></div>
+</div>
+
+<script>
+/* ============ 假資料 ============ */
+const DOCS=[
+  {id:"d1",name:"P200 User Manual",kind:"PDF",ch:["Safety","Installation","Operation","Routine maintenance","Repair procedures","Error codes"]},
+  {id:"d2",name:"P200 Maintenance Schedule",kind:"DOCX",ch:["Daily checks","Every 500 hours","Annual overhaul"]},
+  {id:"d3",name:"P200 Service Price List",kind:"PDF",ch:["Parts prices","Labour rates","Dealer discounts"]},
+  {id:"d4",name:"seal-order.jpg",kind:"IMG",ch:[]}
+];
+const USERS=[
+  {id:"daniel",name:"Daniel Lim",job:"Technician"},
+  {id:"farid",name:"Farid Hassan",job:"Sales"},
+  {id:"mei",name:"Mei Tan",job:"Contractor"},
+  {id:"aisha",name:"Aisha Rahman",job:"Supervisor"}
+];
+const keysOf=d=>d.ch.length?d.ch.map((_,i)=>`${d.id}.${i+1}`):[`${d.id}.0`];
+const ALL=DOCS.flatMap(keysOf);
+const chName=k=>{const [d,i]=k.split(".");return i==="0"?"":DOCS.find(x=>x.id===d).ch[i-1];};
+const set=(...a)=>new Set(a.flatMap(x=>x.includes(".")?[x]:keysOf(DOCS.find(d=>d.id===x))));
+
+const S={
+  tab:"a", pv:"daniel", open:new Set(["d1","d2","d3"]),
+  /* 一：逐人勾選 */
+  a:{user:"daniel", acl:{daniel:set("d1","d2","d4"), farid:set("d1.1","d1.3","d1.6","d3"), mei:set("d1.1","d1.4","d1.5","d2.1","d2.2","d4"), aisha:new Set(ALL)}},
+  /* 二：群組 */
+  b:{group:"tech", groups:[{id:"tech",name:"Technicians"},{id:"sales",name:"Sales"},{id:"ext",name:"Contractors"}],
+     perm:{tech:set("d1","d2","d4"), sales:set("d1.1","d1.3","d1.6","d3"), ext:set("d1.1","d1.4","d1.5","d2.1","d2.2","d4")},
+     member:{daniel:new Set(["tech"]), farid:new Set(["sales"]), mei:new Set(["ext"]), aisha:new Set(["tech","sales"])}},
+  /* 三：標籤 */
+  c:{item:"d1", labels:["General","Service","Pricing","Internal only"],
+     tags:{d1:new Set(["General"]), d2:new Set(["Service"]), d3:new Set(["Pricing"]), d4:new Set(["Service"]), "d1.5":new Set(["Service"]), "d2.3":new Set(["Internal only"]), "d3.3":new Set(["Internal only"])},
+     user:{daniel:new Set(["General","Service","Internal only"]), farid:new Set(["General","Pricing"]), mei:new Set(["General","Service"]), aisha:new Set(["General","Service","Pricing","Internal only"])}},
+  /* 四：等級 */
+  d:{names:{1:"General",2:"Staff",3:"Restricted"}, doc:{d1:1,d2:2,d3:2,d4:1}, ch:{"d1.5":2,"d2.3":3,"d3.3":3}, user:{daniel:2,farid:2,mei:1,aisha:3}}
+};
+
+/* ============ 四種規則：某人看得到哪些章節 ============ */
+const tagsOf=k=>{const d=k.split(".")[0]; return new Set([...(S.c.tags[d]||[]),...(S.c.tags[k]||[])]);};
+const levelOf=k=>Math.max(S.d.doc[k.split(".")[0]], S.d.ch[k]||0);
+const RULE={
+  a:u=>new Set(S.a.acl[u]),
+  b:u=>{const r=new Set(); S.b.member[u].forEach(g=>S.b.perm[g].forEach(k=>r.add(k))); return r;},
+  c:u=>new Set(ALL.filter(k=>[...tagsOf(k)].every(t=>S.c.user[u].has(t)))),
+  d:u=>new Set(ALL.filter(k=>levelOf(k)<=S.d.user[u]))
+};
+const WHY={
+  a:(u,k,ok)=>"",
+  b:(u,k,ok)=>ok?"via "+S.b.groups.filter(g=>S.b.member[u].has(g.id)&&S.b.perm[g.id].has(k)).map(g=>g.name).join(", "):"",
+  c:(u,k,ok)=>ok?"":"needs "+[...tagsOf(k)].filter(t=>!S.c.user[u].has(t)).join(", "),
+  d:(u,k,ok)=>ok?"":"level "+levelOf(k)
+};
+
+/* ============ 共用畫面零件 ============ */
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const badge=d=>`<span class="badge ${d.kind}">${d.kind==="IMG"?"Image":d.kind}</span>`;
+const tw=d=>d.ch.length?`<button class="tw" data-act="tw" data-d="${d.id}" aria-expanded="${S.open.has(d.id)}" aria-label="Show or hide chapters">${S.open.has(d.id)?"▼":"▶"}</button>`:`<span class="tw"></span>`;
+
+function checkTree(has,who){   /* 設計一、二共用：可勾選的文件與章節 */
+  return `<ul class="tree">${DOCS.map(d=>{ const ks=keysOf(d); const n=ks.filter(has).length;
+    return `<li><div class="docrow">${tw(d)}<label class="ck" style="flex:1"><input type="checkbox" data-ch="doc" data-d="${d.id}" ${n===ks.length?"checked":""} data-ind="${n>0&&n<ks.length}"><span class="nm">${esc(d.name)}</span></label>${badge(d)}${d.ch.length?`<span class="chip inh">${n} of ${ks.length} chapters</span>`:""}</div>
+    ${d.ch.length&&S.open.has(d.id)?`<ul class="chs">${ks.map(k=>`<li><label class="ck"><input type="checkbox" data-ch="key" data-k="${k}" ${has(k)?"checked":""}><span class="nm">${esc(chName(k))}</span></label></li>`).join("")}</ul>`:""}</li>`; }).join("")}</ul>`;
+}
+function preview(){
+  const ok=RULE[S.tab](S.pv); const u=USERS.find(x=>x.id===S.pv);
+  const docsSeen=DOCS.filter(d=>keysOf(d).some(k=>ok.has(k))).length;
+  return `<h4>What this person can see</h4>
+  <select data-ch="pv" aria-label="Person">${USERS.map(x=>`<option value="${x.id}" ${x.id===S.pv?"selected":""}>${esc(x.name)} (${x.job})</option>`).join("")}</select>
+  <p class="sum">${esc(u.name)} can see ${docsSeen} of ${DOCS.length} files and ${[...ok].length} of ${ALL.length} sections.</p>
+  <ul class="pvtree">${DOCS.map(d=>{ const ks=keysOf(d); const vis=ks.filter(k=>ok.has(k));
+    if(!vis.length) return `<li class="no"><div class="dn">${esc(d.name)} ${badge(d)}<span class="why">hidden ${WHY[S.tab](S.pv,ks[0],false)}</span></div></li>`;
+    return `<li><div class="dn">${esc(d.name)} ${badge(d)}${d.ch.length?"":`<span class="why">${WHY[S.tab](S.pv,ks[0],true)}</span>`}</div>${d.ch.length?`<ul>${ks.map(k=>{const y=ok.has(k); return `<li class="${y?"":"no"}"><span>${esc(chName(k))}</span><span class="why">${y?WHY[S.tab](S.pv,k,true):"hidden "+WHY[S.tab](S.pv,k,false)}</span></li>`;}).join("")}</ul>`:""}</li>`; }).join("")}</ul>
+  <p class="pvnote">Hidden files do not appear anywhere for this person. Questions about hidden content get “Not found in the manuals.”</p>`;
+}
+const userList=(cur,sub)=>`<ul class="list">${USERS.map(u=>`<li><button data-act="pickuser" data-u="${u.id}" aria-pressed="${u.id===cur}">${esc(u.name)}<small>${sub(u)}</small></button></li>`).join("")}</ul>`;
+
+/* ============ 四種設定畫面 ============ */
+const CFG={
+  a(){ const acl=S.a.acl[S.a.user]; const u=USERS.find(x=>x.id===S.a.user);
+    return `<h4>Access per person</h4><p class="hint">Pick a person, then tick the files and chapters they may use.</p>
+    <div class="split">${userList(S.a.user,u=>`${u.job}, ${S.a.acl[u.id].size} sections`)}
+    <div><h4>${esc(u.name)}</h4>${checkTree(k=>acl.has(k))}</div></div>`; },
+  b(){ const g=S.b.groups.find(x=>x.id===S.b.group); const perm=S.b.perm[g.id];
+    return `<h4>Access per group</h4><p class="hint">Pick a group, tick what the group may use, and choose who belongs to it. A person in several groups sees everything those groups allow.</p>
+    <div class="split"><ul class="list">${S.b.groups.map(x=>`<li><button data-act="pickgroup" data-g="${x.id}" aria-pressed="${x.id===g.id}">${x.name}<small>${USERS.filter(u=>S.b.member[u.id].has(x.id)).length} people, ${S.b.perm[x.id].size} sections</small></button></li>`).join("")}</ul>
+    <div><h4>${g.name}</h4>${checkTree(k=>perm.has(k))}
+      <div class="boxed"><h5>People in ${g.name}</h5><div class="cks">${USERS.map(u=>`<label class="ck"><input type="checkbox" data-ch="member" data-u="${u.id}" ${S.b.member[u.id].has(g.id)?"checked":""}>${esc(u.name)}</label>`).join("")}</div></div>
+    </div></div>`; },
+  c(){ const it=S.c.item; const isCh=it.includes("."); const d=DOCS.find(x=>x.id===it.split(".")[0]);
+    const chips=(k,inh)=>[...(S.c.tags[k]||[])].map(t=>`<span class="chip ${inh?"inh":""}">${t}</span>`).join("");
+    return `<h4>Labels on content</h4><p class="hint">Click a file or chapter to set its labels. A chapter also carries its file's labels. A person sees a section only when they hold every label on it.</p>
+    <ul class="tree">${DOCS.map(x=>`<li class="${it===x.id?"pick":""}"><div class="docrow">${tw(x)}<button class="sel nm" data-act="pickitem" data-k="${x.id}">${esc(x.name)}</button>${badge(x)}${chips(x.id)}</div>
+      ${x.ch.length&&S.open.has(x.id)?`<ul class="chs">${keysOf(x).map(k=>`<li class="${it===k?"pick":""}"><button class="sel" data-act="pickitem" data-k="${k}">${esc(chName(k))}</button>${chips(x.id,true)}${chips(k)}</li>`).join("")}</ul>`:""}</li>`).join("")}</ul>
+    <div class="boxed"><h5>Labels on: ${esc(isCh?d.name+" / "+chName(it):d.name)}</h5><div class="cks">${S.c.labels.map(t=>{ const inh=isCh&&(S.c.tags[d.id]||new Set()).has(t); return `<label class="ck"><input type="checkbox" data-ch="tag" data-t="${t}" ${inh||(S.c.tags[it]||new Set()).has(t)?"checked":""} ${inh?"disabled":""}>${t}${inh?" (from file)":""}</label>`; }).join("")}</div></div>
+    <div class="boxed"><h5>Labels each person holds</h5><table class="mini"><thead><tr><th>Person</th>${S.c.labels.map(t=>`<th>${t}</th>`).join("")}</tr></thead><tbody>${USERS.map(u=>`<tr><td>${esc(u.name)}<small>${u.job}</small></td>${S.c.labels.map(t=>`<td class="c"><input type="checkbox" data-ch="ulabel" data-u="${u.id}" data-t="${t}" aria-label="${esc(u.name)} holds ${t}" ${S.c.user[u.id].has(t)?"checked":""}></td>`).join("")}</tr>`).join("")}</tbody></table></div>`; },
+  d(){ const seg=(kind,id,cur,min)=>`<span class="seg" role="group">${[1,2,3].map(n=>`<button data-act="level" data-kind="${kind}" data-id="${id}" data-n="${n}" aria-pressed="${cur===n}" ${n<min?"disabled":""} title="${S.d.names[n]}">${n}</button>`).join("")}</span>`;
+    return `<h4>Levels</h4><p class="hint">1 General, 2 Staff, 3 Restricted. Set a level on each file; a chapter can be set higher than its file. A person sees everything at or below their own level.</p>
+    <ul class="tree">${DOCS.map(x=>`<li><div class="docrow">${tw(x)}<span class="nm">${esc(x.name)}</span>${badge(x)}${seg("doc",x.id,S.d.doc[x.id],1)}</div>
+      ${x.ch.length&&S.open.has(x.id)?`<ul class="chs">${keysOf(x).map(k=>`<li><span class="nm">${esc(chName(k))}</span>${seg("ch",k,levelOf(k),S.d.doc[x.id])}</li>`).join("")}</ul>`:""}</li>`).join("")}</ul>
+    <div class="boxed"><h5>Level of each person</h5><table class="mini"><tbody>${USERS.map(u=>`<tr><td>${esc(u.name)}<small>${u.job}</small></td><td style="text-align:right">${seg("user",u.id,S.d.user[u.id],1)} <span class="chip lv${S.d.user[u.id]}">${S.d.names[S.d.user[u.id]]}</span></td></tr>`).join("")}</tbody></table></div>`; }
+};
+
+/* ============ 每種設計的中文說明 ============ */
+const INFO={
+  a:{tab:"一、逐人勾選", title:"設計一：逐人勾選", one:"直接替每一個人勾選他能看的文件和章節。", ref:"參考：雲端硬碟把檔案「分享給某個人」的做法。",
+     fit:["使用者大約十人以內","文件數量不多","每個人能看的範圍都不太一樣"],
+     good:["最直覺，看一個人的清單就知道他能看什麼","不需要事先規劃群組或標籤","個別例外最好處理"],
+     bad:["要勾的格子數是「人數乘以章節數」，人或文件一多就吃力","新增一份文件，要回頭替每個人決定","兩個人應該一樣卻勾得不一樣時，不容易發現"],
+     daily:["新人進來：把整張清單勾一遍","新文件進來：逐人決定誰能看","有人調職：整張清單重新檢查"]},
+  b:{tab:"二、群組", title:"設計二：群組", one:"權限給群組，人放進群組。一個人可以屬於多個群組，看得到的範圍是這些群組加起來。", ref:"參考：公司電腦常見的群組權限，也是多數企業系統採用的做法。",
+     fit:["使用者可以依職務分成幾類","同一類的人能看的範圍相同","人數會增加"],
+     good:["新人只要放進群組就完成","改一次群組，整組的人一起生效","要查「誰能看這一章」時，看群組就知道"],
+     bad:["要先想好分成哪幾組","只有某個人要多看一章時，得為他另開一個群組","例外一多，群組會越開越多"],
+     daily:["新人進來：選他屬於哪些群組","新文件進來：決定哪些群組能看","有人調職：換群組"]},
+  c:{tab:"三、標籤", title:"設計三：標籤", one:"替文件或章節貼標籤，再設定每個人持有哪些標籤。一段內容身上的標籤，這個人必須全部都持有，才看得到。", ref:"參考：文件管理系統的分類標籤與敏感度標籤。",
+     fit:["文件會持續增加","內容可以依性質分類，例如產品線、對內或對外","同一份文件裡只有少數章節要另外管制"],
+     good:["新文件貼好標籤就自動生效，不用動使用者的設定","標籤可以組合，例如「維修」加「內部限定」","文件再多，使用者那邊的設定也不會變多"],
+     bad:["規則比較抽象，管理員要理解「全部都要持有」","標籤貼錯或漏貼，會直接變成權限錯誤","一定要搭配預覽，否則難以確認結果"],
+     daily:["新人進來：勾他持有的標籤","新文件進來：貼標籤","要新增一種管制：新增一個標籤"]},
+  d:{tab:"四、等級", title:"設計四：等級", one:"替文件或章節標上等級，每個人也有一個等級，只能看不高於自己等級的內容。", ref:"參考：機密分級的做法。",
+     fit:["只需要區分「越資深看得越多」","不需要區分部門","希望設定越少越好"],
+     good:["最容易懂","設定最少，新文件只要選一個等級","不容易設錯"],
+     bad:["只有高低之分，無法表達「維修看維修的、業務看業務的」","示意資料中，技師看得到價目表、業務看得到維修步驟，就是這個限制","個別例外無法處理"],
+     daily:["新人進來：選一個等級","新文件進來：選一個等級","個別章節較敏感：把那一章調高"]}
+};
+const li=a=>a.map(x=>`<li>${x}</li>`).join("");
+
+/* ============ 整頁 ============ */
+const TABS=["a","b","c","d","cmp","base"];
+function render(){
+  document.getElementById("tabs").innerHTML=TABS.map(k=>`<button role="tab" id="tab-${k}" aria-selected="${S.tab===k}" aria-controls="panel" data-act="tab" data-t="${k}">${k==="cmp"?"四種比較":k==="base"?"共通的三條底線":INFO[k].tab}</button>`).join("");
+  let h="";
+  if(INFO[S.tab]){ const I=INFO[S.tab];
+    h=`<h2>${I.title}</h2><p class="one">${I.one}</p><p class="ref">${I.ref}</p>
+    <div class="mock"><div class="mockbar"><span>Administrator, Access</span><span>示意畫面，可以點</span></div>
+      <div class="cols"><div class="cfg">${CFG[S.tab]()}</div><div class="pv">${preview()}</div></div></div>
+    <div class="four"><div><h4>適合的情況</h4><ul>${li(I.fit)}</ul></div><div class="good"><h4>優點</h4><ul>${li(I.good)}</ul></div><div class="bad"><h4>缺點</h4><ul>${li(I.bad)}</ul></div><div><h4>管理員平常要做的事</h4><ul>${li(I.daily)}</ul></div></div>`;
+  } else if(S.tab==="cmp"){
+    h=`<h2>四種比較</h2><p class="one">同一件事，在四種設計下各要做什麼。</p>
+    <div class="tablewrap" style="margin-top:14px"><table class="cmp"><thead><tr><th>比較項目</th><th>一、逐人勾選</th><th>二、群組</th><th>三、標籤</th><th>四、等級</th></tr></thead><tbody>
+      <tr><th>設定的對象</th><td>每一個人</td><td>每一個群組</td><td>每一個標籤</td><td>每一個等級</td></tr>
+      <tr><th>新增一個人</th><td>整張清單勾一遍</td><td>選群組</td><td>勾他持有的標籤</td><td>選一個等級</td></tr>
+      <tr><th>新增一份文件</th><td>逐人決定</td><td>逐群組決定</td><td>貼標籤即可</td><td>選等級即可</td></tr>
+      <tr><th>人數多的時候</th><td class="n">吃力</td><td class="y">輕鬆</td><td class="y">輕鬆</td><td class="y">輕鬆</td></tr>
+      <tr><th>文件多的時候</th><td class="n">吃力</td><td>普通</td><td class="y">輕鬆</td><td class="y">輕鬆</td></tr>
+      <tr><th>能否區分部門</th><td class="y">可以</td><td class="y">可以</td><td class="y">可以</td><td class="n">不行</td></tr>
+      <tr><th>個別例外</th><td class="y">最容易</td><td>要另開群組</td><td>要另開標籤</td><td class="n">做不到</td></tr>
+      <tr><th>管理員理解的難度</th><td>低</td><td>低</td><td>中</td><td>最低</td></tr>
+      <tr><th>最容易出錯的地方</th><td>漏勾，或兩人設定不一致</td><td>群組越開越多</td><td>標籤貼錯或漏貼</td><td>分得太粗</td></tr>
+      <tr><th>控制到章節</th><td>展開文件逐章勾選</td><td>展開文件逐章勾選</td><td>在章節上加貼標籤</td><td>把章節的等級調高</td></tr>
+    </tbody></table></div>
+    <p class="note" style="margin-top:12px">四種示意畫面用的是同一批文件和同一批人，可以回到各分頁切換同一個人，比較他在不同設計下看得到的範圍。</p>`;
+  } else {
+    h=`<h2>共通的三條底線</h2><p class="one">不論選哪一種設計，下面三件事都一樣。它們決定的是權限「在哪裡生效」，和管理員怎麼設定無關。</p>
+    <h3>一次提問的經過</h3>
+    <div class="flow"><div><b>使用者提問</b>從網頁或接口進來</div><div class="key"><b>查這個人的權限</b>算出他能看的章節</div><div class="key"><b>只在這些章節裡找</b>其他章節不參與比對</div><div><b>交給 AI</b>AI 只拿到找出來的內容</div><div><b>回答並附出處</b>出處一定在他能看的範圍內</div></div>
+    <div class="rules">
+      <div><h4>一、擋在 AI 之前</h4><p>沒權限的內容，在「找資料」那一步就排除，AI 根本拿不到。如果讓 AI 讀到內容再要求它不要說，用話術就可能套出來。</p></div>
+      <div><h4>二、不透露存在</h4><p>問到沒權限的內容時，回答和手冊真的沒寫時一樣，都是「找不到」。不回「你沒有權限」，以免讓人知道有這份文件。</p></div>
+      <div><h4>三、通行碼照人算</h4><p>其他程式用的接口通行碼綁定一個使用者，權限就是那個使用者的權限，不另外設定一套。</p></div>
+    </div>
+    <p class="note" style="margin-top:14px">手冊本來就是照章節切開存放的，所以控制到章節不需要額外處理，四種設計都做得到。單張圖片沒有章節，以整個檔案為單位。</p>`;
+  }
+  document.getElementById("panels").innerHTML=`<div role="tabpanel" id="panel" aria-labelledby="tab-${S.tab}">${h}</div>`;
+  document.querySelectorAll('[data-ind="true"]').forEach(e=>e.indeterminate=true);
+}
+
+/* ============ 操作 ============ */
+const target=()=>S.tab==="a"?S.a.acl[S.a.user]:S.b.perm[S.b.group];
+document.addEventListener("click",e=>{
+  const el=e.target.closest("[data-act]"); if(!el) return; const a=el.dataset.act;
+  if(a==="tab"){ S.tab=el.dataset.t; render(); window.scrollTo({top:0}); document.getElementById("tab-"+S.tab).focus(); return; }
+  if(a==="tw"){ const d=el.dataset.d; S.open.has(d)?S.open.delete(d):S.open.add(d); }
+  else if(a==="pickuser"){ S.a.user=el.dataset.u; S.pv=el.dataset.u; }
+  else if(a==="pickgroup"){ S.b.group=el.dataset.g; }
+  else if(a==="pickitem"){ S.c.item=el.dataset.k; }
+  else if(a==="level"){ const n=+el.dataset.n, id=el.dataset.id, kind=el.dataset.kind;
+    if(kind==="user") S.d.user[id]=n;
+    else if(kind==="doc"){ S.d.doc[id]=n; keysOf(DOCS.find(x=>x.id===id)).forEach(k=>{ if((S.d.ch[k]||0)<=n) delete S.d.ch[k]; }); }
+    else { if(n<=S.d.doc[id.split(".")[0]]) delete S.d.ch[id]; else S.d.ch[id]=n; } }
+  render();
+});
+document.addEventListener("change",e=>{
+  const el=e.target.closest("[data-ch]"); if(!el) return; const c=el.dataset.ch;
+  if(c==="pv"){ S.pv=el.value; }
+  else if(c==="doc"){ const ks=keysOf(DOCS.find(x=>x.id===el.dataset.d)); const t=target(); const all=ks.every(k=>t.has(k)); ks.forEach(k=>all?t.delete(k):t.add(k)); }
+  else if(c==="key"){ const t=target(); el.checked?t.add(el.dataset.k):t.delete(el.dataset.k); }
+  else if(c==="member"){ const m=S.b.member[el.dataset.u]; el.checked?m.add(S.b.group):m.delete(S.b.group); }
+  else if(c==="tag"){ const s=S.c.tags[S.c.item]||(S.c.tags[S.c.item]=new Set()); el.checked?s.add(el.dataset.t):s.delete(el.dataset.t);
+    if(!S.c.item.includes(".")&&el.checked) keysOf(DOCS.find(x=>x.id===S.c.item)).forEach(k=>S.c.tags[k]&&S.c.tags[k].delete(el.dataset.t)); }
+  else if(c==="ulabel"){ const s=S.c.user[el.dataset.u]; el.checked?s.add(el.dataset.t):s.delete(el.dataset.t); }
+  render();
+});
+render();
+</script>
+</body>
+</html>

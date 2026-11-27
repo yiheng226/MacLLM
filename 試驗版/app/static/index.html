@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>試驗版：本機模型問答測試</title>
+<style>
+:root{--steel:#e9ecee;--panel:#fff;--ink:#17212b;--muted:#5a6672;--line:#cfd5da;--blue:#1e4f8f;--blue-soft:#e4ecf6;--marker:#ffd84d;--red:#b3261e;--green:#2f7d57;--green-soft:#e3f1ea;--amber-soft:#fff3cf;
+  --ui:"Avenir Next","Segoe UI","PingFang TC","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;--mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+*{box-sizing:border-box}
+[hidden]{display:none !important}
+body{margin:0;background:var(--steel);color:var(--ink);font-family:var(--ui);font-size:15.5px;line-height:1.65}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.wrap{max-width:1500px;margin:0 auto;padding:20px 18px 60px}
+h1{font-size:1.55rem;margin:0 0 4px}
+.lead{margin:0 0 14px;color:var(--muted);max-width:60em}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,480px);gap:16px;align-items:start}
+.card{background:var(--panel);border:1.5px solid var(--ink);border-radius:8px;padding:14px 16px;margin-bottom:14px}
+.card h2{font-size:1.08rem;margin:0 0 8px;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.card h2 .n{background:var(--ink);color:#fff;border-radius:4px;padding:0 8px;font-size:.9rem}
+.card h2 small,h3 small{font-weight:400;color:var(--muted);font-size:.86rem}
+h3{font-size:.95rem;margin:14px 0 6px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-bottom:8px}
+.f{display:flex;flex-direction:column;gap:2px;min-width:0}
+.f > span{font-size:.82rem;font-weight:600}
+.f input,.f select{border:1.5px solid var(--ink);border-radius:6px;padding:5px 8px;background:#fff;min-width:0}
+.f.grow{flex:1 1 200px}
+.f.num input{width:92px}
+textarea{width:100%;border:1.5px solid var(--ink);border-radius:6px;padding:8px 10px;background:#fff;min-height:120px;resize:vertical;font-family:var(--mono);font-size:.86rem}
+.btn{border:1.5px solid var(--ink);background:#fff;border-radius:6px;padding:5px 14px;font-weight:600;white-space:nowrap}
+.btn:hover{background:#f3f5f6}
+.btn.primary{background:var(--blue);border-color:var(--blue);color:#fff}
+.btn.primary:hover{background:#18427a}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.hint{font-size:.84rem;color:var(--muted);margin:4px 0 0}
+.status{font-size:.9rem;margin:6px 0 0;min-height:1.4em}
+.status.err{color:var(--red);font-weight:600;white-space:pre-wrap}
+.status.ok{color:var(--green);font-weight:600}
+.cmd{font-family:var(--mono);background:#f1f3f4;border:1.5px dashed var(--ink);border-radius:6px;padding:4px 10px;display:inline-block;margin:4px 0;user-select:all}
+.need{background:var(--amber-soft);border:1.5px solid #d9b65a;border-radius:8px;padding:8px 14px;margin:8px 0}
+.cks{display:flex;gap:6px 18px;flex-wrap:wrap;margin-bottom:8px;align-items:center}
+label.ck{display:flex;gap:7px;align-items:center;cursor:pointer}
+input[type=checkbox],input[type=radio]{width:17px;height:17px;accent-color:var(--blue);margin:0;flex:none}
+table{border-collapse:collapse;width:100%;font-size:.9rem}
+th,td{border-bottom:1px solid var(--line);padding:5px 8px;text-align:left;vertical-align:top}
+th{font-size:.8rem;color:var(--muted);font-weight:600;border-bottom:1.5px solid var(--ink);white-space:nowrap}
+.tw{overflow-x:auto}
+#anTable th{width:9.5em;border-bottom:1px solid var(--line);color:var(--ink);font-size:.9rem}
+b.y{color:var(--green)}b.n{color:var(--red)}
+.opt{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;align-items:start;border:1.5px solid var(--line);border-radius:8px;padding:8px 12px;margin-bottom:6px;cursor:pointer}
+.opt:hover{border-color:var(--blue)}
+.opt.on{border-color:var(--blue);background:var(--blue-soft)}
+.opt.dis{cursor:not-allowed;background:#f4f5f6;color:var(--muted)}
+.opt input{margin-top:5px}
+.opt .nm{font-weight:700}
+.opt .rec{display:inline-block;background:var(--green);color:#fff;border-radius:4px;font-size:.76rem;padding:0 7px;margin-left:8px;font-weight:700}
+.opt .est{color:var(--muted);font-size:.86rem;margin-left:8px}
+.opt .why{grid-column:2;font-size:.86rem;color:#3b4652}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;margin-top:10px}
+.col{border:1.5px solid var(--line);border-radius:8px;padding:8px;min-width:0}
+.col.adopt{border-color:var(--blue)}
+.col h3{margin:0 0 6px;font-size:.92rem}
+.hit{display:block;width:100%;text-align:left;background:#fff;border:1.5px solid var(--line);border-radius:6px;padding:6px 8px;margin-bottom:6px;line-height:1.4}
+.hit:hover{border-color:var(--blue)}
+.hit b{font-size:.86rem}
+.hit small{display:block;color:var(--muted);font-size:.78rem}
+.hit span{display:block;font-size:.82rem;color:#3b4652;overflow-wrap:anywhere}
+.answer{border:1.5px solid var(--blue);background:var(--blue-soft);border-radius:8px;padding:10px 14px;margin-top:10px;white-space:pre-wrap;overflow-wrap:anywhere;min-height:2.6em}
+.meter{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.pill{border:1.5px solid var(--line);border-radius:6px;padding:2px 10px;font-size:.86rem;background:#fff}
+.pill.ok{border-color:var(--green);background:var(--green-soft);color:var(--green);font-weight:600}
+.pill.bad{border-color:var(--red);background:#fbe6e3;color:var(--red);font-weight:600}
+.yes{color:var(--green);font-weight:700}.no{color:var(--red);font-weight:700}
+.sum td{font-weight:700;background:var(--green-soft)}
+#batchOut table{min-width:900px}
+#batchOut td:first-child,#batchOut th:first-child{min-width:240px}
+#batchOut td{white-space:nowrap}
+#batchOut td:first-child{white-space:normal}
+.box2{border:1.5px solid var(--line);border-radius:8px;padding:10px 12px;margin-top:10px}
+.box2 h3{margin:0 0 4px}
+.viewer{position:sticky;top:10px}
+.seg{display:flex;border:1.5px solid var(--ink);border-radius:6px;overflow:hidden;flex-wrap:wrap}
+.seg button{background:#fff;border:none;border-right:1.5px solid var(--ink);padding:3px 8px;font-size:.84rem;flex:1}
+.seg button:last-child{border-right:none}
+.seg button[aria-pressed="true"]{background:var(--ink);color:#fff}
+.clist{list-style:none;margin:8px 0;padding:0;max-height:200px;overflow:auto;border:1.5px solid var(--line);border-radius:6px}
+.clist button{display:block;width:100%;text-align:left;background:#fff;border:none;border-bottom:1px solid var(--line);padding:4px 8px;font-size:.84rem;line-height:1.35}
+.clist button:hover{background:#f3f5f6}
+.clist button[aria-current="true"]{background:var(--blue-soft);box-shadow:inset 3px 0 0 var(--blue)}
+.clist small{color:var(--muted)}
+.pgbar{display:flex;gap:8px;align-items:center;margin:6px 0;font-size:.88rem}
+.pgbar .grow{flex:1}
+.pagebox{border:1.5px solid var(--ink);background:#fff;max-height:calc(100vh - 380px);min-height:240px;overflow-y:auto}
+.pageinner{position:relative}
+.pageinner img{display:block;width:100%;height:auto}
+.fr{position:absolute;border:2px dashed #7f9cc6;border-radius:2px;cursor:pointer;background:transparent;padding:0}
+.fr:hover{border-color:var(--blue)}
+.fr.on{border:3px solid var(--blue);background:rgba(30,79,143,.10)}
+.fr i{position:absolute;top:-1px;right:-1px;background:var(--blue);color:#fff;font-style:normal;font-size:.68rem;font-weight:700;padding:0 5px;border-radius:0 0 0 6px;line-height:1.5}
+.txt{border:1.5px solid var(--line);border-radius:6px;padding:8px 10px;margin-top:8px;font-size:.84rem;white-space:pre-wrap;max-height:150px;overflow:auto;overflow-wrap:anywhere;background:#fafbfc}
+@media (max-width:1000px){.grid{grid-template-columns:1fr}.viewer{position:static}.pagebox{max-height:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>試驗版：本機模型問答測試</h1>
+  <p class="lead">這一頁只在你的電腦上運作，模型由 Ollama 提供，不會把文件送到外面。目的是驗證三件事：本機的比對模型找得準不準、本機的回答模型會不會亂編、帶著手冊內容回答時速度夠不夠。</p>
+
+  <div class="grid">
+    <div>
+      <section class="card">
+        <h2><span class="n">1</span>模型 <small>由 Ollama 提供</small></h2>
+        <p class="status" id="stMsg">檢查中…</p>
+        <div id="stNeed"></div>
+        <div class="row">
+          <label class="f grow"><span>回答用的模型</span><select id="chatModel"></select></label>
+          <label class="f grow"><span>比對用的模型</span><select id="embModel"></select></label>
+          <label class="f num"><span>一次可讀的長度</span><input id="numCtx" type="number" value="8192" min="2048" step="1024"></label>
+          <button class="btn" id="recheck">重新檢查</button>
+        </div>
+        <p class="hint">「一次可讀的長度」是模型一次能讀進多少內容（單位是 token）。設得太小，找到的段落會被截掉而答錯；設得越大越吃記憶體。</p>
+      </section>
+
+      <section class="card">
+        <h2><span class="n">2</span>放入 PDF</h2>
+        <div class="row"><input type="file" id="file" accept="application/pdf,.pdf"></div>
+        <p class="status" id="pdfMsg"></p>
+        <div id="advice" hidden>
+          <label class="ck" style="margin:4px 0"><input type="checkbox" id="useLabel" checked><span id="useLabelText">頁碼用紙上印的</span></label>
+          <h3>分析結果</h3><div class="tw"><table id="anTable"></table></div>
+          <h3>切法選擇 <small>已依分析結果預選，可以改。回答會用你選的這一種。</small></h3><div id="opts" role="radiogroup" aria-label="切法選擇"></div>
+          <details style="margin-top:8px"><summary style="cursor:pointer;font-weight:600">調整切段的數字</summary>
+            <div class="row" style="margin-top:8px">
+              <label class="f num"><span>定長度：每段字數</span><input id="fxSize" type="number" value="220" min="40"></label>
+              <label class="f num"><span>前後重疊字數</span><input id="fxOver" type="number" value="40" min="0"></label>
+              <label class="f num"><span>單段上限字數</span><input id="maxWords" type="number" value="600" min="100"></label>
+              <button class="btn" id="recut">重新切段</button>
+            </div><p class="hint">重新切段後，比對資料要重建。</p></details>
+          <details id="tocBox" hidden style="margin-top:8px"><summary id="tocSum" style="cursor:pointer;font-weight:600"></summary><div class="tw" id="tocTable" style="max-height:300px;overflow:auto;margin-top:6px"></div></details>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2><span class="n">3</span>找資料的方式</h2>
+        <div class="cks">
+          <label class="ck"><input type="radio" name="mode" value="kw">關鍵字</label>
+          <label class="ck"><input type="radio" name="mode" value="emb">比對（embedding）</label>
+          <label class="ck"><input type="radio" name="mode" value="both" checked>兩種一起</label>
+          <label class="f num" style="flex-direction:row;align-items:center;gap:8px"><span>每次取前幾段</span><input id="topk" type="number" value="3" min="1" max="10" style="width:60px"></label>
+        </div>
+        <div class="cks">
+          <label class="ck"><input type="checkbox" id="fbOn" checked>模型回答「找不到」時，往下再找一批</label>
+          <label class="f num" style="flex-direction:row;align-items:center;gap:8px"><span>最多往下找幾輪</span><input id="fbRounds" type="number" value="1" min="1" max="5" style="width:60px"></label>
+        </div>
+        <p class="hint" style="margin:-4px 0 8px">例如每次取 3 段、往下找 1 輪：前 3 段答不出來，就改拿第 4 到 6 名再問一次。前面落空的「找不到」不會顯示。</p>
+        <div class="cks">
+          <label class="f num" style="flex-direction:row;align-items:center;gap:8px"><span>找到的段落，前後各多帶幾段給模型</span><input id="nb" type="number" value="0" min="0" max="2" style="width:60px"></label>
+        </div>
+        <p class="hint" style="margin:-4px 0 8px">0 是不帶。設成 1：每個找到的段落，連同它前一段和後一段一起交給模型，避免步驟或表格被切斷。找資料的名次不受影響，只影響模型讀到的內容；會讓第一個字變慢。</p>
+        <div class="row"><label class="f"><span>要替哪些切法建立比對資料</span><select id="embScope"><option value="adopt">只做目前選的切法（快）</option><option value="all">全部切法（要比較各切法時用）</option></select></label>
+          <button class="btn primary" id="embed" disabled>建立比對資料</button></div>
+        <p class="status" id="embMsg"></p>
+        <p class="hint">比對資料算過一次會存在 data/cache 資料夾，同一份文件下次不用重算。只用「關鍵字」時不需要這一步。</p>
+      </section>
+
+      <section class="card">
+        <h2><span class="n">4</span>單題測試</h2>
+        <div class="row">
+          <label class="f grow"><span>問題</span><input id="q" autocomplete="off"></label>
+          <label class="ck" style="padding-bottom:6px"><input type="checkbox" id="wantAns" checked>也請模型回答</label>
+          <button class="btn primary" id="ask" disabled>送出</button>
+        </div>
+        <p class="status" id="askMsg"></p>
+        <div class="cols" id="results"></div>
+        <div class="answer" id="answerBox" hidden></div>
+        <div class="meter" id="meter"></div>
+      </section>
+
+      <section class="card">
+        <h2><span class="n">5</span>批次測試</h2>
+        <div class="box2" style="margin:0 0 10px">
+          <h3>自動出題 <small>讓 Ollama 裡較大的模型依這份 PDF 隨機出題，放進下面的格子</small></h3>
+          <div class="row" style="margin-top:6px">
+            <label class="f grow"><span>出題用的模型</span><select id="genModel"></select></label>
+            <label class="f num"><span>出幾題</span><input id="genN" type="number" value="20" min="0" max="200"></label>
+            <label class="f num"><span>另加幾題手冊沒有的</span><input id="genNone" type="number" value="5" min="0" max="50"></label>
+            <label class="f"><span>放進格子的方式</span><select id="genHow"><option value="replace">取代原有題目</option><option value="append">接在原有題目後面</option></select></label>
+            <button class="btn" id="genBtn" disabled>出題</button>
+          </div>
+          <p class="status" id="genMsg"></p>
+          <p class="hint">隨機抽頁，每頁出一題，正確頁碼就是那一頁。出好後請先看一遍再執行，尤其是標「無」的題目：模型只知道章節名稱，它出的題目可能剛好在手冊某處有寫。</p>
+        </div>
+        <p class="hint" style="margin:0 0 6px" id="batchHint"></p>
+        <textarea id="batch" placeholder="How do I adjust the output tray angle? | 14&#10;What should I do if the ADF does not detect the originals? | 13&#10;What is the warranty period? | 無"></textarea>
+        <div class="row" style="margin-top:8px"><label class="ck"><input type="checkbox" id="batchAns" checked>也請模型回答（會檢查「找不到」並量速度，比較花時間）</label><button class="btn primary" id="runBatch" disabled>執行批次測試</button></div>
+        <p class="status" id="batchMsg"></p>
+        <div class="tw" id="batchOut"></div>
+        <div id="batchSum"></div>
+      </section>
+    </div>
+
+    <aside class="card viewer">
+      <h2>檢視 <small>段落清單與它在頁面上的位置</small></h2>
+      <div class="seg" id="mtabs" role="group" aria-label="切法"></div>
+      <ul class="clist" id="clist"><li style="padding:6px 8px;color:var(--muted);font-size:.86rem">放入 PDF 後會列在這裡。</li></ul>
+      <div class="pgbar"><button class="btn" id="prevPg" disabled>上一頁</button><span id="pgLabel">尚未放入 PDF</span><span class="grow"></span><button class="btn" id="nextPg" disabled>下一頁</button></div>
+      <div class="pagebox"><div class="pageinner" id="pageinner"></div></div>
+      <div class="txt" id="ctext" hidden></div>
+    </aside>
+  </div>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const ST={st:null,doc:null,adopt:null,method:null,sel:null,pg:1,chunks:{},pageSize:{},vecs:{},busy:false};
+const setMsg=(id,msg,kind)=>{const e=$(id); e.textContent=msg||""; e.className="status"+(kind?" "+kind:"");};
+const mode=()=>document.querySelector('input[name=mode]:checked').value;
+const useLabel=()=>$("useLabel").checked?1:0;
+
+/* 和後端溝通的唯一入口。stream 為真時，一行一行處理回來的資料 */
+async function call(path,body,onLine,raw){
+  let r;
+  try{ r=await fetch(path,raw?{method:"POST",headers:raw.headers,body:raw.body}:body?{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)}:undefined); }
+  catch(e){ throw new Error("連不上試驗版的後端。終端機裡的程式可能已經停止，請重新執行 python run.py。"); }
+  if(!r.ok){ let m="後端回報錯誤 "+r.status; try{ m=(await r.json()).error||m; }catch(_){ } throw new Error(m); }
+  if(!onLine) return r.json();
+  const rd=r.body.getReader(); const dec=new TextDecoder(); let buf="";
+  for(;;){ const {done,value}=await rd.read(); if(done) break; buf+=dec.decode(value,{stream:true}); let i;
+    while((i=buf.indexOf("\n"))>=0){ const line=buf.slice(0,i).trim(); buf=buf.slice(i+1); if(line){ const o=JSON.parse(line); if(o.type==="error") throw new Error(o.message); onLine(o); } } }
+}
+
+/* ---------- 1 模型 ---------- */
+async function checkStatus(){
+  setMsg("stMsg","檢查中…"); $("stNeed").innerHTML="";
+  try{ const s=ST.st=await call("/api/status"); ST.vecs=s.vecs||{};
+    const keepC=$("chatModel").value, keepE=$("embModel").value;
+    $("chatModel").innerHTML=s.models.map(m=>`<option>${esc(m)}</option>`).join(""); $("embModel").innerHTML=s.embed_models.map(m=>`<option>${esc(m)}</option>`).join("");
+    if(s.models.includes(keepC)) $("chatModel").value=keepC; if(s.embed_models.includes(keepE)) $("embModel").value=keepE;
+    const keepG=$("genModel").value, sz=s.sizes||{}, big=s.models.slice().sort((a,b)=>(sz[b]||0)-(sz[a]||0));   /* 出題用：由大到小排，預選最大的 */
+    $("genModel").innerHTML=big.map(m=>`<option value="${esc(m)}">${esc(m)}${sz[m]?"（"+(sz[m]/1e9).toFixed(1)+" GB）":""}</option>`).join(""); if(s.models.includes(keepG)) $("genModel").value=keepG;
+    if(!s.ok){ setMsg("stMsg",s.error,"err"); $("stNeed").innerHTML=`<div class="need"><b>Ollama 沒有在執行。</b><br>請打開 Ollama 應用程式，或在另一個終端機執行：<br><span class="cmd">ollama serve</span><br>然後按「重新檢查」。</div>`; }
+    else { let need="";
+      if(!s.models.length) need+=`<div class="need"><b>還沒有回答用的模型。</b><br>請在終端機下載一個，例如：<br><span class="cmd">ollama pull gemma3:4b</span></div>`;
+      if(!s.embed_models.length) need+=`<div class="need"><b>還沒有比對用的模型。</b><br>請在終端機執行這一行下載（約 300MB），完成後按「重新檢查」：<br><span class="cmd">ollama pull nomic-embed-text</span><br>沒有比對模型時，仍可用「關鍵字」找資料。</div>`;
+      $("stNeed").innerHTML=need;
+      setMsg("stMsg",`Ollama ${s.version} 已連線。回答模型 ${s.models.length} 個，比對模型 ${s.embed_models.length} 個。`,(s.models.length?"ok":"")); }
+    if(!s.embed_models.length&&mode()!=="kw") document.querySelector('input[name=mode][value=kw]').checked=true;
+    if(s.doc&&!ST.doc){ ST.doc=s.doc; ST.adopt=ST.method=s.doc.rec; renderDoc(); }
+  }catch(e){ setMsg("stMsg",e.message,"err"); }
+  refresh();
+}
+$("recheck").onclick=checkStatus;
+
+/* ---------- 2 文件 ---------- */
+$("file").onchange=async e=>{
+  const f=e.target.files[0]; if(!f) return; setMsg("pdfMsg","讀取與分析中…"); $("advice").hidden=true; clearResults();
+  try{ ST.doc=await call("/api/pdf",null,null,{headers:{"Content-Type":"application/pdf","X-Filename":encodeURIComponent(f.name)},body:f});
+    ST.vecs={}; ST.adopt=ST.method=ST.doc.rec; ST.sel=null; ST.pg=1; ST.chunks={}; renderDoc();
+  }catch(err){ ST.doc=null; setMsg("pdfMsg",err.message,"err"); }
+  refresh();
+};
+function renderDoc(){
+  const d=ST.doc, a=d.analysis; $("advice").hidden=false;
+  setMsg("pdfMsg",a.text_ok?`${d.name}：${d.pages} 頁，已分析並切好。`:`${d.name}：取不出文字，無法處理。`,a.text_ok?"ok":"err");
+  $("useLabel").disabled=!a.lab_ok; if(!a.lab_ok) $("useLabel").checked=false;
+  $("useLabelText").textContent=a.lab_ok?`頁碼用紙上印的（${a.pages} 頁中有 ${a.n_lab} 頁讀到印的頁碼）`:"頁碼用紙上印的（這份 PDF 沒讀到足夠的印刷頁碼）";
+  const yn=(ok,t)=>`<b class="${ok?"y":"n"}">${ok?"有":"沒有"}</b>${t?"　"+t:""}`; const per=a.n_h?Math.round(a.cp/a.n_h*10)/10:0;
+  $("anTable").innerHTML=`<tr><th>印的頁碼</th><td>${yn(a.lab_ok,a.n_lab?`${a.pages} 頁中有 ${a.n_lab} 頁讀到`:"")}</td></tr>
+    <tr><th>目錄</th><td>${a.toc?yn(true,`${a.toc.source==="outline"?"來源是 PDF 書籤":"來源是印出來的目錄"}，${a.toc.n} 條，${a.toc.matched} 條對得回頁面`):yn(false,"")}</td></tr>
+    <tr><th>可取出文字</th><td>${a.text_ok?yn(true,`${a.lines} 行內文`):`<b class="n">取不出來</b>　這份 PDF 可能是掃描的圖片，目前無法處理。`}</td></tr>
+    <tr><th>標題</th><td>認出 ${a.n_h} 個${a.n_h?`，平均每 ${per} 頁一個`:""}${a.n_h>=3&&a.dense.short>=0.3?`　<b class="n">很密</b>：${Math.round(a.dense.short*100)}% 的小節少於 20 字`:""}</td></tr>
+    <tr><th>每頁平均字數</th><td>${a.wpp}${a.cp<a.pages?`　<small style="color:var(--muted)">不計 ${a.pages-a.cp} 頁目錄</small>`:""}</td></tr>`;
+  $("opts").innerHTML=a.text_ok?d.options.map(o=>`<label class="opt ${ST.adopt===o.m?"on":""} ${o.disabled?"dis":""}"><input type="radio" name="adopt" value="${o.m}" ${ST.adopt===o.m?"checked":""} ${o.disabled?"disabled":""}><span><span class="nm">${o.name}</span>${o.rec?'<span class="rec">建議</span>':""}${o.disabled?"":`<span class="est">切成 ${o.n} 段，平均 ${o.avg} 字</span>`}${ST.vecs[o.m]?'<span class="est">已有比對資料</span>':""}</span>${o.why?`<span class="why">${esc(o.why)}</span>`:""}</label>`).join(""):"";
+  $("fxSize").value=d.params.fx_size; $("fxOver").value=d.params.fx_over; $("maxWords").value=d.params.max_words;
+  $("tocBox").hidden=!d.toc; if(d.toc){ const s=d.toc.status; $("tocSum").textContent=`目錄對照：來源是${d.toc.source==="outline"?" PDF 書籤":"印出來的目錄"}，共 ${d.toc.n} 條。對上 ${(s.ok||0)+(s.next||0)} 條，${s.top||0} 條只對到頁，${s.miss||0} 條對不上。（展開看每一條）`; $("tocTable").innerHTML=""; }
+  $("batchHint").textContent=`一行一題，格式是「問題 | 正確頁碼」。頁碼請填${useLabel()?"紙上印的頁碼":" PDF 的第幾頁"}，可寫 12、12,13 或 12-14。手冊裡沒有答案的題目，頁碼的位置寫「無」。`;
+  loadChunks();
+}
+$("tocBox").addEventListener("toggle",async()=>{ if(!$("tocBox").open||$("tocTable").innerHTML) return; const t=await call("/api/toc");
+  $("tocTable").innerHTML=`<table><thead><tr><th>層</th><th>目錄標題</th>${t.source==="printed"?"<th>目錄寫的頁碼</th>":""}<th>PDF 第幾頁</th><th>結果</th></tr></thead><tbody>${t.entries.map(e=>`<tr style="${e.status==="miss"?"color:var(--red)":e.status==="ok"?"":"color:#8a5a00"}"><td>${e.level}</td><td style="padding-left:${8+(e.level-1)*14}px">${esc(e.title)}</td>${t.source==="printed"?`<td>${esc(e.label||"")}</td>`:""}<td>${e.page||""}</td><td>${e.word}</td></tr>`).join("")}</tbody></table>`; });
+$("opts").onchange=e=>{ if(e.target.name!=="adopt") return; ST.adopt=ST.method=e.target.value; ST.sel=null; renderDoc(); refresh(); };
+$("useLabel").onchange=()=>{ ST.chunks={}; clearResults(); renderDoc(); };
+$("recut").onclick=async()=>{ try{ ST.doc=await call("/api/recut",{fx_size:+$("fxSize").value,fx_over:+$("fxOver").value,max_words:+$("maxWords").value}); ST.vecs={}; ST.chunks={}; ST.sel=null; clearResults(); renderDoc(); setMsg("embMsg","已重新切段，比對資料需要重建。"); }catch(e){ setMsg("pdfMsg",e.message,"err"); } refresh(); };
+function clearResults(){ $("results").innerHTML=""; $("answerBox").hidden=true; $("meter").innerHTML=""; $("batchOut").innerHTML=""; $("batchSum").innerHTML=""; setMsg("askMsg",""); setMsg("batchMsg",""); }
+
+/* ---------- 3 比對資料 ---------- */
+$("embed").onclick=async()=>{
+  const methods=$("embScope").value==="all"?ST.doc.options.filter(o=>!o.disabled).map(o=>o.m):[ST.adopt]; lock(true); const done=[];
+  try{ await call("/api/embed",{model:$("embModel").value,methods},o=>{
+      if(o.type==="progress") setMsg("embMsg",`正在處理「${o.name}」：${o.done} / ${o.n} 段…`);
+      if(o.type==="method") done.push(`${o.name} ${o.n} 段（${o.cached?"用先前存好的":o.seconds+" 秒"}）`);
+      if(o.type==="done"){ ST.vecs=o.vecs; setMsg("embMsg","比對資料已就緒："+done.join("、")+"。","ok"); } });
+  }catch(e){ setMsg("embMsg",e.message,"err"); }
+  lock(false); renderDoc();
+};
+
+/* ---------- 4 單題 ---------- */
+const common=()=>({neighbors:Math.max(0,Math.min(2,+$("nb").value||0)),fallback:$("fbOn").checked?Math.max(1,+$("fbRounds").value||1):0,mode:mode(),topk:+$("topk").value||3,adopt:ST.adopt,chat_model:$("chatModel").value,emb_model:$("embModel").value,num_ctx:+$("numCtx").value||8192,use_label:!!useLabel()});
+function speedPills(s,lim){
+  if(s.skipped) return `<span class="pill">沒有找到任何段落，未送給模型</span>`;
+  const p=[]; p.push(`<span class="pill ${s.ttft_ok?"ok":"bad"}">第一個字 ${s.ttft} 秒（標準 ${lim.ttft} 秒內）</span>`);
+  p.push(s.words<12?`<span class="pill">回答只有 ${s.words} 字，速度不具參考性</span>`:`<span class="pill ${s.wps_ok?"ok":"bad"}">每秒 ${s.words_per_s} 字（標準至少 ${lim.wps} 字）</span>`);
+  p.push(`<span class="pill">讀入 ${s.prompt_tokens??"?"} token，花 ${s.read_s} 秒</span>`);
+  if(s.load_s>1) p.push(`<span class="pill">模型載入花了 ${s.load_s} 秒（剛啟動的第一題才會有）</span>`);
+  if(s.truncated) p.push(`<span class="pill bad">內容可能被截斷：請把「一次可讀的長度」調大</span>`);
+  if(s.thinking) p.push(`<span class="pill">這個模型會先思考再回答，第一個字會比較慢</span>`);
+  if(s.neighbors) p.push(`<span class="pill">前後各帶了 ${s.neighbors} 段</span>`);
+  if(s.rounds_used>1) p.push(`<span class="pill">往下找了 ${s.rounds_used-1} 輪，最後依第 ${s.used_from} 到 ${s.used_to} 名回答</span>`);
+  p.push(`<span class="pill ${s.not_found?"":"ok"}">${s.not_found?(s.rounds_used>1?"找完仍然：找不到":"模型回答：找不到"):"模型有作答"}</span>`); return p.join("");
+}
+$("ask").onclick=async()=>{
+  const q=$("q").value.trim(); if(!q) return; lock(true); setMsg("askMsg","找資料中…"); $("results").innerHTML=""; $("answerBox").hidden=true; $("answerBox").textContent=""; $("meter").innerHTML="";
+  try{ await call("/api/ask",{...common(),q,answer:$("wantAns").checked},o=>{
+      if(o.type==="hits"){ $("results").innerHTML=Object.keys(o.by).map(m=>`<div class="col ${m===o.adopt?"adopt":""}"><h3>${esc(ST.doc.options.find(x=>x.m===m).name)}${m===o.adopt?"　<small>回答用這一種</small>":""}</h3>${o.by[m].length?o.by[m].map((x,i)=>`${i>0&&i%o.topk===0?`<p class="hint" style="margin:8px 0 4px">以下是往下找第 ${i/o.topk} 輪才會用到的</p>`:""}<button class="hit" data-m="${m}" data-i="${x.idx}" data-rank="${i+1}"><b>第 ${i+1} 名　第 ${x.pages.join("、")} 頁</b><small>${esc(x.title||"（無標題）")}　${x.words} 字　分數 ${x.score}</small><span>${esc(x.preview.slice(0,130))}…</span></button>`).join(""):'<p class="hint">沒有找到任何段落。</p>'}</div>`).join("");
+        setMsg("askMsg",$("wantAns").checked?"等待模型回答…":"完成。",$("wantAns").checked?"":"ok"); if($("wantAns").checked) $("answerBox").hidden=false; }
+      if(o.type==="round"){ setMsg("askMsg",o.round===1?"等待模型回答…":`前面的段落答不出來，往下找第 ${o.round-1} 輪（第 ${o.from} 到 ${o.to} 名）…`); }
+      if(o.type==="token"){ $("answerBox").textContent+=o.t; }
+      if(o.type==="done"){ $("answerBox").hidden=false; if(o.stats.skipped) $("answerBox").textContent=o.stats.answer; $("meter").innerHTML=speedPills(o.stats,ST.st.limits); setMsg("askMsg","完成。","ok"); } });
+  }catch(e){ setMsg("askMsg",e.message,"err"); }
+  lock(false);
+};
+$("q").addEventListener("keydown",e=>{ if(e.key==="Enter"&&!e.isComposing&&!$("ask").disabled) $("ask").click(); });
+$("results").onclick=e=>{ const b=e.target.closest(".hit"); if(b) pick(b.dataset.m,+b.dataset.i); };
+
+/* ---------- 5 批次 ---------- */
+$("runBatch").onclick=async()=>{
+  lock(true); setMsg("batchMsg","執行中…"); $("batchOut").innerHTML=""; $("batchSum").innerHTML=""; let meta=null, n=0; const want=$("batchAns").checked;
+  try{ await call("/api/batch",{...common(),text:$("batch").value,answer:want},o=>{
+      if(o.type==="start"){ meta=o; $("batchOut").innerHTML=`<table><thead><tr><th>問題</th><th>正確頁</th>${o.methods.map(m=>`<th>${m.name}${m.m===o.adopt?"＊":""}</th>`).join("")}${want?"<th>找不到的判斷</th><th>用了幾輪</th><th>第一個字</th><th>每秒字數</th>":""}</tr></thead><tbody id="bRows"></tbody></table>`; }
+      if(o.type==="row"){ n++; setMsg("batchMsg",`執行中… ${n} / ${meta.n}`); const a=o.ans;
+        $("bRows").insertAdjacentHTML("beforeend",`<tr><td>${esc(o.q)}</td><td>${o.pages?o.pages.join("、"):"手冊沒有"}</td>${meta.methods.map(m=>o.pages?`<td class="${o.ranks[m.m]?"yes":"no"}">${o.ranks[m.m]?"第 "+o.ranks[m.m]+" 名":"沒找到"}</td>`:"<td></td>").join("")}${want?`<td class="${a.ok?"yes":"no"}" title="${esc(a.answer||"")}">${a.expect_nf?(a.not_found?"正確答找不到":(a.made_up_later?"往下找後才編出答案":"不該作答卻作答")):(a.not_found?"該作答卻答找不到":(a.rescued?"往下找後救回":"有作答"))}</td><td>${a.rounds_used||""}</td><td class="${a.ttft==null?"":a.ttft_ok?"yes":"no"}">${a.ttft??""}</td><td class="${a.words<12||a.ttft==null?"":a.wps_ok?"yes":"no"}">${a.ttft==null?"":a.words<12?"（太短）":a.words_per_s}</td>`:""}</tr>`); }
+      if(o.type==="summary"){ const pct=(x,t)=>t?Math.round(x/t*100)+"%":"";
+        $("bRows").insertAdjacentHTML("beforeend",`<tr class="sum"><td colspan="2">第 1 名就找對（共 ${o.n_answerable} 題有答案）</td>${meta.methods.map(m=>`<td>${o.methods[m.m].top1}（${pct(o.methods[m.m].top1,o.n_answerable)}）</td>`).join("")}${want?"<td></td><td></td><td></td><td></td>":""}</tr><tr class="sum"><td colspan="2">前 ${o.topk} 名內找對</td>${meta.methods.map(m=>`<td>${o.methods[m.m].topk}（${pct(o.methods[m.m].topk,o.n_answerable)}）</td>`).join("")}${want?"<td></td><td></td><td></td><td></td>":""}</tr>${o.rounds?`<tr class="sum"><td colspan="2">前 ${o.depth} 名內找對（往下找的範圍）</td>${meta.methods.map(m=>`<td>${o.methods[m.m].deep}（${pct(o.methods[m.m].deep,o.n_answerable)}）</td>`).join("")}<td></td><td></td><td></td><td></td></tr>`:""}`);
+        let h=""; const A=o.answer;
+        if(A){ const L=A.limits; h+=`<div class="box2"><h3>回答與速度（用「＊」那一種切法找到的段落來回答）</h3><div class="meter">
+          <span class="pill ${A.nf_expected&&A.nf_correct===A.nf_expected?"ok":A.nf_expected?"bad":""}">手冊沒有答案的 ${A.nf_expected} 題：${A.nf_correct} 題正確答「找不到」</span>
+          <span class="pill ${A.false_nf?"bad":"ok"}">有答案的 ${A.n_answerable} 題：${A.false_nf} 題被誤答成「找不到」</span>
+          <span class="pill ${A.ttft_median!=null&&A.ttft_median<=L.ttft?"ok":"bad"}">第一個字：中位數 ${A.ttft_median??"—"} 秒，最慢 ${A.ttft_max??"—"} 秒，${A.ttft_over} 題超過 ${L.ttft} 秒</span>
+          <span class="pill ${A.wps_median!=null&&A.wps_median>=L.wps?"ok":A.wps_median==null?"":"bad"}">每秒字數：中位數 ${A.wps_median??"—"}，${A.wps_under} 題低於 ${L.wps}（只計 ${A.n_long} 題夠長的回答）</span>
+          ${A.fallback_rounds?`<span class="pill">往下找：${A.n_fallback} 題用到（最多 ${A.fallback_rounds} 輪）</span><span class="pill ${A.rescued?"ok":""}">救回 ${A.rescued} 題（有答案、第一輪答不出、往下找後作答）</span><span class="pill ${A.made_up_later?"bad":"ok"}">多編 ${A.made_up_later} 題（手冊沒有、第一輪正確答找不到、往下找後卻作答）</span>`:""}
+          ${A.truncated?`<span class="pill bad">${A.truncated} 題的內容可能被截斷，請調大「一次可讀的長度」</span>`:""}</div>
+          <p class="hint">滑鼠停在「找不到的判斷」那一格上，可以看到模型實際的回答。「第一個字」是從送出到真正顯示第一個字的時間，包含前面落空的那幾輪。速度是一個人使用時的數字。</p></div>`; }
+        h+=`<p class="hint">結果已存成檔案：<span class="cmd">${esc(o.csv)}</span>（可用試算表軟體打開）</p>`; $("batchSum").innerHTML=h; setMsg("batchMsg",`完成，共 ${o.n} 題。`,"ok"); } });
+  }catch(e){ setMsg("batchMsg",e.message,"err"); }
+  lock(false);
+};
+
+/* ---------- 自動出題 ---------- */
+$("genBtn").onclick=async()=>{
+  lock(true); setMsg("genMsg","出題中…"); let st=null;
+  try{ await call("/api/genq",{model:$("genModel").value,n:+$("genN").value||0,n_none:+$("genNone").value||0,use_label:!!useLabel(),num_ctx:+$("numCtx").value||8192},o=>{
+      if(o.type==="start") st=o;
+      if(o.type==="progress") setMsg("genMsg",`出題中… ${o.done} / ${o.n}`);
+      if(o.type==="done"){ const cur=$("batch").value.trim(); $("batch").value=$("genHow").value==="append"&&cur?cur+"\n"+o.text:o.text;
+        setMsg("genMsg",`出好了：有答案的 ${o.made} 題、手冊沒有的 ${o.made_none} 題，已放進下面的格子，並存成 ${o.file}。`+(st&&st.asked>st.n?`這份文件只有 ${st.eligible} 頁有足夠的內容，所以有答案的題目最多出 ${st.n} 題。`:"")+(o.made<(st?st.n:0)?"有幾頁模型沒有給出可用的問題，已略過。":""),"ok"); } });
+  }catch(e){ setMsg("genMsg",e.message,"err"); }
+  lock(false);
+};
+
+/* ---------- 檢視 ---------- */
+async function loadChunks(){
+  const d=ST.doc; const ms=d.options.filter(o=>!o.disabled); if(!ms.length){ $("mtabs").innerHTML=""; $("clist").innerHTML=""; return; }
+  if(!ms.some(o=>o.m===ST.method)) ST.method=ms[0].m;
+  $("mtabs").innerHTML=ms.map(o=>`<button data-m="${o.m}" aria-pressed="${o.m===ST.method}">${o.name}（${o.n}）</button>`).join("");
+  if(!ST.chunks[ST.method]){ const r=await call(`/api/chunks?method=${ST.method}&use_label=${useLabel()}`); ST.chunks[ST.method]=r.chunks; ST.pageSize=r.page_size; }
+  const list=ST.chunks[ST.method];
+  $("clist").innerHTML=list.map(c=>`<li><button data-i="${c.idx}" aria-current="${ST.sel===c.idx}"><b>${c.idx+1}</b>　<small>第 ${c.pages.join("、")} 頁　${c.words} 字</small>　${esc((c.title||c.preview).slice(0,60))}</button></li>`).join("");
+  renderPage();
+}
+$("mtabs").onclick=e=>{ const b=e.target.closest("button"); if(!b) return; ST.method=b.dataset.m; ST.sel=null; $("ctext").hidden=true; loadChunks(); };
+$("clist").onclick=e=>{ const b=e.target.closest("button"); if(b) pick(ST.method,+b.dataset.i); };
+async function pick(m,i){ ST.method=m; ST.sel=i; await loadChunks(); const c=await call(`/api/chunk?method=${m}&idx=${i}&use_label=${useLabel()}`); ST.pg=c.pdf_pages[0]; ST.selRects=c.rects;
+  $("ctext").hidden=false; $("ctext").textContent=(c.title?"【"+c.title+"】\n":"")+c.text; renderPage(true); const cur=$("clist").querySelector('[aria-current="true"]'); if(cur) cur.scrollIntoView({block:"nearest"}); }
+async function renderPage(scroll){
+  const d=ST.doc; if(!d) return; const n=d.pages; ST.pg=Math.min(n,Math.max(1,ST.pg)); const lab=d.labels[ST.pg-1];
+  $("pgLabel").textContent=`PDF 第 ${ST.pg} / ${n} 頁`+(lab!=null?`（紙上第 ${lab} 頁）`:""); $("prevPg").disabled=ST.pg<=1; $("nextPg").disabled=ST.pg>=n;
+  const inner=$("pageinner"); const img=new Image(); img.alt=`第 ${ST.pg} 頁`; const pg=ST.pg;
+  img.onload=async()=>{ if(pg!==ST.pg) return; inner.innerHTML=""; inner.appendChild(img); const ps=ST.pageSize[pg]; if(!ps) return; const sc=img.clientWidth/ps[0];
+    const list=(ST.chunks[ST.method]||[]).filter(c=>c.pdf_pages.includes(pg));
+    for(const c of list){ let r; if(c.idx===ST.sel&&ST.selRects) r=ST.selRects[pg]; if(!r){ const full=c._r||(c._r=(await call(`/api/chunk?method=${ST.method}&idx=${c.idx}&use_label=${useLabel()}`)).rects); r=full[pg]; } if(!r||pg!==ST.pg) continue;
+      const b=document.createElement("button"); b.className="fr"+(c.idx===ST.sel?" on":""); b.title=`第 ${c.idx+1} 段`; b.dataset.i=c.idx; b.style.cssText=`left:${r[0]*sc}px;top:${r[1]*sc}px;width:${(r[2]-r[0])*sc}px;height:${(r[3]-r[1])*sc}px`; b.innerHTML=`<i>${c.idx+1}</i>`; inner.appendChild(b); }
+    if(scroll){ const on=inner.querySelector(".fr.on"); if(on) inner.parentElement.scrollTop=Math.max(0,on.offsetTop-20); } };
+  img.src=`/api/page/${ST.pg}.png`;
+}
+$("pageinner").onclick=e=>{ const b=e.target.closest(".fr"); if(b) pick(ST.method,+b.dataset.i); };
+$("prevPg").onclick=()=>{ ST.pg--; renderPage(); }; $("nextPg").onclick=()=>{ ST.pg++; renderPage(); };
+
+function lock(b){ ST.busy=b; refresh(); }
+function refresh(){
+  const ok=ST.doc&&ST.doc.analysis.text_ok, s=ST.st||{models:[],embed_models:[]};
+  $("genBtn").disabled=ST.busy||!ok||!s.models.length; $("embed").disabled=ST.busy||!ok||!s.embed_models.length; $("ask").disabled=ST.busy||!ok; $("runBatch").disabled=ST.busy||!ok;
+  $("wantAns").disabled=!s.models.length; if(!s.models.length) $("wantAns").checked=false; $("batchAns").disabled=!s.models.length; if(!s.models.length) $("batchAns").checked=false;
+}
+checkStatus();
+</script>
+</body>
+</html>

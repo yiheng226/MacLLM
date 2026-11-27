@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>聊天時選擇要查哪些文件：三種方式</title>
+<style>
+:root{--steel:#e9ecee;--panel:#fff;--ink:#17212b;--muted:#5a6672;--line:#cfd5da;--blue:#1e4f8f;--blue-soft:#e4ecf6;--red:#b3261e;--green:#2f7d57;--amber-soft:#fff3cf;
+  --ui:"Avenir Next","Segoe UI","PingFang TC","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif}
+*{box-sizing:border-box}
+[hidden]{display:none !important}
+body{margin:0;background:#d5dadd;color:var(--ink);font-family:var(--ui);font-size:16px;line-height:1.55}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.wrap{max-width:1320px;margin:0 auto;padding:20px 18px 50px}
+h1{font-size:1.5rem;margin:0 0 4px}
+.lead{margin:0 0 14px;color:var(--muted);max-width:60em}
+.switch{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.switch button{background:#fff;border:1.5px solid var(--ink);border-radius:8px;padding:6px 14px;text-align:left;line-height:1.35}
+.switch button b{display:block}.switch button small{color:var(--muted)}
+.switch button[aria-pressed="true"]{background:var(--ink);color:#fff}
+.switch button[aria-pressed="true"] small{color:#c9d2da}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px;align-items:start}
+.note{background:#fff;border:1.5px solid var(--ink);border-radius:8px;padding:14px 16px}
+.note h2{font-size:1.05rem;margin:0 0 2px}.note .ref{font-size:.84rem;color:var(--muted);margin:0 0 10px}
+.note h3{font-size:.92rem;margin:12px 0 2px}.note h3.g{color:var(--green)}.note h3.r{color:var(--red)}
+.note ul{margin:0;padding-left:1.1em;font-size:.92rem}
+.note .try{background:var(--amber-soft);border:1.5px solid #d9b65a;border-radius:6px;padding:6px 10px;font-size:.9rem;margin-top:12px}
+
+/* 產品畫面：沿用正式版問答頁的樣式 */
+.app{background:var(--steel);border:1.5px solid var(--ink);border-radius:10px;overflow:hidden;display:flex;flex-direction:column;height:680px}
+.top{background:var(--ink);color:#fff;display:flex;align-items:center;gap:18px;padding:0 16px;min-height:46px;flex:none}
+.top b{font-size:1rem}.top span{color:#c9d2da;font-size:.95rem}.top span.cur{color:#fff;box-shadow:inset 0 -3px 0 #ffd84d;padding:11px 0}
+.thread{flex:1;overflow-y:auto;padding:18px 22px 8px}
+.inner{max-width:720px;margin:0 auto}
+.msg{margin:0 0 16px}
+.msg.user{display:flex;flex-direction:column;align-items:flex-end}
+.bubble{background:var(--ink);color:#fff;border-radius:10px 10px 2px 10px;padding:9px 14px;max-width:85%;overflow-wrap:anywhere}
+.scopetag{font-size:.78rem;color:var(--muted);margin-top:3px;max-width:85%;text-align:right}
+.body{background:#fff;border:1.5px solid var(--line);border-radius:2px 10px 10px 10px;padding:12px 16px}
+.body p{margin:0 0 6px}.body p:last-child{margin:0}
+.body ul{margin:4px 0 0;padding-left:1.2em;font-size:.92rem}
+.composer{flex:none;padding:6px 22px 12px;position:relative}
+.cbox{max-width:720px;margin:0 auto;background:#fff;border:1.5px solid #8d98a3;border-radius:14px;padding:10px 10px 8px 14px;display:flex;flex-direction:column;gap:8px;position:relative}
+.cbox:focus-within{border-color:var(--blue);box-shadow:0 0 0 1px var(--blue)}
+.cbox textarea{border:none;outline:none;resize:none;width:100%;height:27px;line-height:27px;background:transparent;padding:0;display:block}
+.crow{display:flex;align-items:center;gap:8px}
+.crow .grow{flex:1}
+.sendbtn{flex:none;width:36px;height:36px;border-radius:10px;border:none;background:var(--blue);color:#fff;display:grid;place-items:center;padding:0}
+.sendbtn:disabled{background:#b9c2cb;cursor:not-allowed}
+.scopebtn{border:1.5px solid var(--line);background:#fff;border-radius:6px;padding:3px 10px;font-size:.88rem;display:flex;gap:6px;align-items:center;max-width:100%;min-width:0}
+.scopebtn:hover,.scopebtn[aria-expanded="true"]{border-color:var(--blue)}
+.scopebtn .lab{color:var(--muted);white-space:nowrap}
+.scopebtn .val{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cnote{max-width:720px;margin:6px auto 0;font-size:.8rem;color:var(--muted);text-align:center}
+.fi{width:18px;height:15px;flex:none}
+.badge{font-size:.68rem;font-weight:700;border:1.5px solid currentColor;border-radius:4px;padding:0 5px;line-height:1.5;white-space:nowrap;flex:none}
+.badge.pdf{color:#9b2c1f}.badge.img{color:#6a4a8c}
+/* 浮出的面板（三種方式共用外框） */
+.pop{position:absolute;left:0;bottom:calc(100% + 8px);width:min(400px,100%);background:#fff;border:1.5px solid var(--ink);border-radius:10px;box-shadow:0 12px 28px -8px rgba(23,33,43,.5);z-index:10;display:flex;flex-direction:column;max-height:380px}
+.pop .ph{padding:8px 10px;border-bottom:1.5px solid var(--line);display:flex;gap:8px;align-items:center}
+.pop .ph input{flex:1;min-width:0;border:1.5px solid var(--ink);border-radius:6px;padding:4px 8px}
+.pop .pl{overflow:auto;padding:4px;list-style:none;margin:0}
+.pop .pf{padding:8px 10px;border-top:1.5px solid var(--line);display:flex;gap:8px;align-items:center}
+.pop .pf .grow{flex:1;font-size:.86rem;color:var(--muted)}
+.btn{border:1.5px solid var(--ink);background:#fff;border-radius:6px;padding:3px 10px;font-weight:600;font-size:.86rem;white-space:nowrap}
+.btn.primary{background:var(--blue);border-color:var(--blue);color:#fff}
+.linkbtn{background:none;border:none;color:var(--blue);text-decoration:underline;padding:0;font-size:.86rem;white-space:nowrap}
+.opt{display:flex;gap:8px;align-items:center;width:100%;text-align:left;background:none;border:none;border-radius:6px;padding:5px 8px;min-width:0}
+.opt:hover,.opt.hl{background:var(--blue-soft)}
+.opt .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.opt.folder .nm{font-weight:600}
+.opt .ck{margin-left:auto;color:var(--blue);font-weight:700;flex:none}
+.opt small{margin-left:auto;color:var(--muted);flex:none;font-size:.8rem}
+.opt[aria-selected="true"]{background:var(--blue-soft);box-shadow:inset 3px 0 0 var(--blue)}
+label.opt{cursor:pointer}
+input[type=checkbox]{width:16px;height:16px;accent-color:var(--blue);margin:0;flex:none}
+.none{color:var(--muted);padding:8px 10px;font-size:.9rem}
+/* 方式三：標籤 */
+.chips{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.chip{display:inline-flex;gap:6px;align-items:center;background:var(--blue-soft);border:1.5px solid var(--blue);border-radius:6px;padding:1px 4px 1px 8px;font-size:.86rem;font-weight:600;max-width:100%;min-width:0}
+.chip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chip button{background:none;border:none;padding:0 4px;font-weight:700;color:var(--blue);line-height:1}
+.chiphint{font-size:.84rem;color:var(--muted)}
+kbd{font:inherit;font-size:.82rem;border:1.5px solid var(--line);border-bottom-width:2.5px;border-radius:4px;padding:0 5px;background:#f6f7f8}
+@media (max-width:1000px){.stage{grid-template-columns:1fr}}
+@media (max-width:700px){.thread{padding:14px 12px 8px}.composer{padding:6px 12px 10px}.top span:not(.cur){display:none}.app{height:620px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>聊天時選擇要查哪些文件：三種方式</h1>
+  <p class="lead">三種方式用同一批示意的資料夾和文件。選好範圍後打一個問題送出，回答的地方會列出「這一題會去查哪幾份」，方便你確認選到的範圍對不對。預設都是查全部。</p>
+  <div class="switch" id="switch"></div>
+  <div class="stage"><div class="app" id="app"></div><aside class="note" id="note"></aside></div>
+</div>
+<script>
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const FOLDER='<svg class="fi" viewBox="0 0 70 58" aria-hidden="true"><path d="M4 12a6 6 0 0 1 6-6h16l7 8h27a6 6 0 0 1 6 6v28a6 6 0 0 1-6 6H10a6 6 0 0 1-6-6z" fill="#f3c969" stroke="#17212b" stroke-width="4" stroke-linejoin="round"/></svg>';
+/* ---------- 示意資料（和資料夾預覽頁相同） ---------- */
+const DB=[
+  {id:1,type:"folder",name:"P200 Pump",parent:null},{id:2,type:"folder",name:"Service",parent:1},{id:3,type:"folder",name:"Scanner",parent:null},
+  {id:4,type:"file",kind:"pdf",name:"P200 User Manual.pdf",parent:1},{id:5,type:"file",kind:"pdf",name:"P200 Maintenance Schedule.pdf",parent:1},
+  {id:6,type:"file",kind:"pdf",name:"P200 Service Manual.pdf",parent:2},{id:7,type:"file",kind:"img",name:"seal-order.png",parent:2},
+  {id:8,type:"file",kind:"pdf",name:"Operating Instructions.pdf",parent:3},{id:9,type:"file",kind:"pdf",name:"ADF Quick Guide.pdf",parent:3},
+  {id:10,type:"file",kind:"pdf",name:"Safety Notice 2026.pdf",parent:null},{id:11,type:"file",kind:"img",name:"warranty-card.jpg",parent:null}
+];
+const get=id=>DB.find(x=>x.id===id);
+const kids=p=>DB.filter(x=>x.parent===p).sort((a,b)=>(a.type===b.type?0:a.type==="folder"?-1:1)||a.name.localeCompare(b.name));
+const filesIn=id=>{ const x=id==null?null:get(id); if(x&&x.type==="file") return [x.id]; return kids(id).flatMap(k=>filesIn(k.id)); };   /* 一個資料夾（或文件）底下所有的文件 */
+const ALL=filesIn(null);
+const flat=(p=null,d=0)=>kids(p).flatMap(x=>[{x,d}].concat(x.type==="folder"?flat(x.id,d+1):[]));
+const pathName=x=>{ const out=[]; for(let p=x.parent;p!=null;p=get(p).parent) out.unshift(get(p).name); return out.join(" › "); };
+const icon=x=>x.type==="folder"?FOLDER:`<span class="badge ${x.kind}">${x.kind==="img"?"IMG":"PDF"}</span>`;
+
+const S={mode:"single",open:false,one:null,many:new Set(ALL),find:"",tags:[],at:null,hl:0,draft:"",msgs:[
+  {role:"user",text:"How do I adjust the angle of the original output tray?",scope:"All manuals"},
+  {role:"bot",html:"<p>(Preview) This question would be searched in all 8 files.</p>"}]};
+const MODES=[
+  {id:"single",name:"方式一",sub:"樹狀選單，一次選一個",ref:"參考：現在的下拉選單，加上資料夾。",good:["最簡單，一看就懂","不會選出奇怪的組合","選一個資料夾就涵蓋它底下全部"],bad:["不能同時查兩個不相關的地方","想排除資料夾裡的某一份做不到"],mobile:"面板會占滿輸入框上方的寬度，操作方式相同。",try:"按輸入框左下的「Look in」，選一個資料夾或一份文件，再送出一個問題。"},
+  {id:"multi",name:"方式二",sub:"勾選面板，可以選很多個",ref:"參考：NotebookLM 勾選來源的做法。",good:["可以任意組合，例如一本手冊加一份公告","勾資料夾等於全選，再取消其中幾份","文件多時可以搜尋"],bad:["步驟比較多，要勾完再按完成","選了一堆之後，按鈕上只能顯示「3 files」這種摘要","容易忘記自己上次取消了哪幾份"],mobile:"面板較高，勾選框夠大，可以用。",try:"按「Look in」，取消幾份文件或整個資料夾，按 Done，再送出一個問題。"},
+  {id:"at",name:"方式三",sub:"在輸入框裡打 @ 來指定",ref:"參考：ChatGPT、Slack 用 @ 指定對象的做法。",good:["全程不用離開鍵盤，熟了最快","選到的範圍以標籤顯示在輸入框上方，一目了然","可以加好幾個，也可以一個一個移除"],bad:["第一次用的人不會知道可以打 @","要記得文件或資料夾名稱的開頭才好找","手機鍵盤打 @ 比較麻煩"],mobile:"可以用，但多半會改按旁邊的「@ Add」按鈕。",try:"在輸入框打 @ 再打 p2 或 scan，用上下鍵選、Enter 確定；或按「@ Add」。"}
+];
+
+/* ---------- 目前的範圍：三種方式各自的選法，最後都換算成「哪幾份文件」 ---------- */
+function scopeFiles(){
+  if(S.mode==="single") return S.one==null?ALL:filesIn(S.one);
+  if(S.mode==="multi") return ALL.filter(id=>S.many.has(id));
+  return S.tags.length?[...new Set(S.tags.flatMap(filesIn))]:ALL;
+}
+function scopeLabel(){
+  if(S.mode==="single") return S.one==null?"All manuals":get(S.one).name;
+  if(S.mode==="at") return S.tags.length?S.tags.map(id=>get(id).name).join(", "):"All manuals";
+  const n=S.many.size; if(n===ALL.length) return "All manuals"; if(!n) return "Nothing selected";
+  const whole=DB.filter(x=>x.type==="folder"&&filesIn(x.id).length&&filesIn(x.id).every(f=>S.many.has(f))&&!(x.parent!=null&&filesIn(x.parent).every(f=>S.many.has(f))));   /* 整個被選到的資料夾（不重複算子資料夾） */
+  const covered=new Set(whole.flatMap(x=>filesIn(x.id))); const rest=[...S.many].filter(f=>!covered.has(f));
+  const parts=whole.map(x=>x.name).concat(rest.length<=2?rest.map(f=>get(f).name):[`${rest.length} files`]);
+  return parts.length<=3?parts.join(", "):`${n} files`;
+}
+
+/* ---------- 三種面板 ---------- */
+function popSingle(){
+  return `<div class="pop" id="pop" role="listbox" aria-label="Look in"><ul class="pl">
+    <li><button class="opt folder" role="option" aria-selected="${S.one==null}" data-act="pickone" data-id="">${FOLDER}<span class="nm">All manuals</span><small>${ALL.length} files</small></button></li>
+    ${flat().map(({x,d})=>`<li><button class="opt ${x.type}" role="option" aria-selected="${S.one===x.id}" data-act="pickone" data-id="${x.id}" style="padding-left:${8+(d+1)*18}px">${icon(x)}<span class="nm">${esc(x.name)}</span>${x.type==="folder"?`<small>${filesIn(x.id).length} files</small>`:""}</button></li>`).join("")}</ul></div>`;
+}
+function multiRows(){
+  const f=S.find.trim().toLowerCase();
+  if(f){ const hit=DB.filter(x=>x.type==="file"&&x.name.toLowerCase().includes(f)); return hit.length?hit.map(x=>`<li><label class="opt file"><input type="checkbox" data-ch="file" data-id="${x.id}" ${S.many.has(x.id)?"checked":""}>${icon(x)}<span class="nm">${esc(x.name)}</span><small>${esc(pathName(x))}</small></label></li>`).join(""):`<li class="none">No file matches.</li>`; }
+  return flat().map(({x,d})=>{ if(x.type==="file") return `<li><label class="opt file" style="padding-left:${8+d*20}px"><input type="checkbox" data-ch="file" data-id="${x.id}" ${S.many.has(x.id)?"checked":""}>${icon(x)}<span class="nm">${esc(x.name)}</span></label></li>`;
+    const fs=filesIn(x.id), n=fs.filter(i=>S.many.has(i)).length; return `<li><label class="opt folder" style="padding-left:${8+d*20}px"><input type="checkbox" data-ch="folder" data-id="${x.id}" ${n===fs.length&&n?"checked":""} data-ind="${n>0&&n<fs.length}">${FOLDER}<span class="nm">${esc(x.name)}</span><small>${n} of ${fs.length}</small></label></li>`; }).join("");
+}
+const popMulti=()=>`<div class="pop" id="pop" role="dialog" aria-label="Look in"><div class="ph"><input id="mfind" placeholder="Find a file" value="${esc(S.find)}" autocomplete="off" aria-label="Find a file"><button class="linkbtn" data-act="mall">Select all</button><button class="linkbtn" data-act="mnone">Clear</button></div>
+  <ul class="pl" id="mrows">${multiRows()}</ul><div class="pf"><span class="grow" id="mcount">${S.many.size} of ${ALL.length} files selected</span><button class="btn primary" data-act="closepop">Done</button></div></div>`;
+function atList(){ const q=(S.at?S.at.q:"").toLowerCase(); return DB.filter(x=>!S.tags.includes(x.id)&&(!q||x.name.toLowerCase().includes(q))).sort((a,b)=>(a.type===b.type?0:a.type==="folder"?-1:1)||a.name.localeCompare(b.name)).slice(0,8); }
+function popAt(){ const list=atList(); S.hl=Math.min(S.hl,Math.max(0,list.length-1));
+  return `<div class="pop" id="pop" role="listbox" aria-label="Folders and files"><ul class="pl">${list.length?list.map((x,i)=>`<li><button class="opt ${x.type} ${i===S.hl?"hl":""}" role="option" aria-selected="${i===S.hl}" data-act="picktag" data-id="${x.id}">${icon(x)}<span class="nm">${esc(x.name)}</span><small>${x.type==="folder"?filesIn(x.id).length+" files":esc(pathName(x))}</small></button></li>`).join(""):`<li class="none">Nothing matches “${esc(S.at.q)}”.</li>`}</ul>
+    <div class="pf"><span class="grow"><kbd>↑</kbd> <kbd>↓</kbd> to move, <kbd>Enter</kbd> to choose, <kbd>Esc</kbd> to close</span></div></div>`; }
+
+function composer(){
+  const n=scopeFiles().length; let row="", above="";
+  if(S.mode==="single") row=`<button class="scopebtn" data-act="toggle" aria-haspopup="listbox" aria-expanded="${S.open}"><span class="lab">Look in</span><span class="val">${esc(scopeLabel())}</span><span aria-hidden="true">▾</span></button>`;
+  if(S.mode==="multi") row=`<button class="scopebtn" data-act="toggle" aria-haspopup="dialog" aria-expanded="${S.open}"><span class="lab">Look in</span><span class="val">${esc(scopeLabel())}</span><span class="lab">(${n} of ${ALL.length})</span><span aria-hidden="true">▾</span></button>`;
+  if(S.mode==="at"){ above=`<div class="chips">${S.tags.length?S.tags.map(id=>{const x=get(id); return `<span class="chip">${icon(x)}<span>${esc(x.name)}</span><button data-act="untag" data-id="${id}" aria-label="Remove ${esc(x.name)}">×</button></span>`;}).join(""):`<span class="chiphint">Searching all manuals. Type <kbd>@</kbd> to choose folders or files.</span>`}</div>`;
+    row=`<button class="scopebtn" data-act="atbtn" aria-haspopup="listbox" aria-expanded="${!!S.at}"><span class="val">@ Add</span></button>`; }
+  const pop=S.mode==="at"?(S.at?popAt():""):(S.open?(S.mode==="single"?popSingle():popMulti()):"");
+  return `<div class="composer"><div class="cbox">${pop}${above}<label class="sr" for="q" hidden>Question</label><textarea id="q" rows="1" placeholder="Type your question">${esc(S.draft)}</textarea>
+    <div class="crow">${row}<span class="grow"></span><button class="sendbtn" data-act="send" aria-label="Send" ${S.draft.trim()&&n?"":"disabled"}><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M9 15V3M4 8l5-5 5 5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div></div>
+    <p class="cnote">${n?"Answers come only from the manuals on this machine.":"Choose at least one file to ask a question."}</p></div>`;
+}
+function render(keepFocus){
+  document.getElementById("switch").innerHTML=MODES.map(m=>`<button data-mode="${m.id}" aria-pressed="${m.id===S.mode}"><b>${m.name}</b><small>${m.sub}</small></button>`).join("");
+  const q=document.getElementById("q"), pos=q?q.selectionStart:null, had=q&&document.activeElement===q, mf=document.activeElement&&document.activeElement.id==="mfind";
+  document.getElementById("app").innerHTML=`<div class="top"><b>Manual Assistant</b><span class="cur">Ask</span><span>Users</span><span>Manuals</span><span>Settings</span></div>
+    <div class="thread" id="thread"><div class="inner">${S.msgs.map(m=>m.role==="user"?`<div class="msg user"><div class="bubble">${esc(m.text)}</div><div class="scopetag">Looked in: ${esc(m.scope)}</div></div>`:`<div class="msg"><div class="body">${m.html}</div></div>`).join("")}</div></div>${composer()}`;
+  document.querySelectorAll('[data-ind="true"]').forEach(e=>e.indeterminate=true);
+  const M=MODES.find(m=>m.id===S.mode);
+  document.getElementById("note").innerHTML=`<h2>${M.name}：${M.sub}</h2><p class="ref">${M.ref}</p><h3 class="g">優點</h3><ul>${M.good.map(x=>`<li>${x}</li>`).join("")}</ul><h3 class="r">缺點</h3><ul>${M.bad.map(x=>`<li>${x}</li>`).join("")}</ul><h3>手機上</h3><ul><li>${M.mobile}</li></ul><div class="try"><b>試試看：</b>${M.try}</div>`;
+  const th=document.getElementById("thread"); th.scrollTop=th.scrollHeight;
+  const nq=document.getElementById("q"); if(mf&&document.getElementById("mfind")){ const f=document.getElementById("mfind"); f.focus(); f.setSelectionRange(f.value.length,f.value.length); } else if(keepFocus||had){ nq.focus(); if(pos!=null) nq.setSelectionRange(Math.min(pos,nq.value.length),Math.min(pos,nq.value.length)); }
+}
+function send(){
+  const text=S.draft.trim(), files=scopeFiles(); if(!text||!files.length) return;
+  S.msgs.push({role:"user",text,scope:scopeLabel()+(files.length===ALL.length||/^\d+ files?$/.test(scopeLabel())?"":` (${files.length} ${files.length===1?"file":"files"})`)});
+  S.msgs.push({role:"bot",html:`<p>(Preview) This question would be searched in ${files.length===ALL.length?"all "+files.length:files.length} ${files.length===1?"file":"files"}:</p><ul>${files.map(id=>`<li>${esc(get(id).name)}</li>`).join("")}</ul>`});
+  S.draft=""; S.open=false; S.at=null; render(true);
+}
+function pickTag(id){ const q=document.getElementById("q"); if(S.at&&S.at.from!=null){ S.draft=S.draft.slice(0,S.at.from)+S.draft.slice(S.at.from+1+S.at.q.length); } S.tags.push(id); S.at=null; S.hl=0; render(true); const nq=document.getElementById("q"); nq.setSelectionRange(nq.value.length,nq.value.length); }
+
+document.addEventListener("click",e=>{
+  const m=e.target.closest("[data-mode]"); if(m){ S.mode=m.dataset.mode; S.open=false; S.at=null; S.find=""; render(); return; }
+  const el=e.target.closest("[data-act]");
+  if(!el){ if((S.open||S.at)&&!e.target.closest("#pop")&&e.target.id!=="q"){ S.open=false; S.at=null; render(); } return; }
+  const a=el.dataset.act, id=el.dataset.id===""||el.dataset.id===undefined?null:+el.dataset.id;
+  if(a==="toggle"){ S.open=!S.open; S.find=""; render(); if(S.open){ const f=document.getElementById("mfind"); if(f) f.focus(); else { const cur=document.querySelector('#pop [aria-selected="true"]'); if(cur) cur.focus(); } } return; }
+  if(a==="pickone"){ S.one=id; S.open=false; render(true); return; }
+  if(a==="mall"){ S.many=new Set(ALL); } else if(a==="mnone"){ S.many=new Set(); } else if(a==="closepop"){ S.open=false; render(true); return; }
+  else if(a==="atbtn"){ S.at=S.at?null:{from:null,q:""}; S.hl=0; render(true); return; }
+  else if(a==="picktag"){ pickTag(id); return; }
+  else if(a==="untag"){ S.tags=S.tags.filter(x=>x!==id); render(true); return; }
+  else if(a==="send"){ send(); return; }
+  render();
+});
+document.addEventListener("change",e=>{
+  const el=e.target.closest("[data-ch]"); if(!el) return; const id=+el.dataset.id;
+  if(el.dataset.ch==="file"){ el.checked?S.many.add(id):S.many.delete(id); } else { const fs=filesIn(id), all=fs.every(f=>S.many.has(f)); fs.forEach(f=>all?S.many.delete(f):S.many.add(f)); }
+  render();
+});
+document.addEventListener("input",e=>{
+  if(e.target.id==="mfind"){ S.find=e.target.value; document.getElementById("mrows").innerHTML=multiRows(); document.querySelectorAll('[data-ind="true"]').forEach(x=>x.indeterminate=true); return; }
+  if(e.target.id!=="q") return; S.draft=e.target.value;
+  if(S.mode==="at"){ const upto=S.draft.slice(0,e.target.selectionStart), m=upto.match(/(^|\s)@([^\s@]*)$/); const was=!!S.at; S.at=m?{from:upto.length-m[2].length-1,q:m[2]}:null; if(S.at) S.hl=0; if(S.at||was){ render(true); return; } }
+  const sb=document.querySelector(".sendbtn"); if(sb) sb.disabled=!(S.draft.trim()&&scopeFiles().length);
+});
+document.addEventListener("keydown",e=>{
+  if(e.key==="Escape"&&(S.open||S.at)){ S.open=false; S.at=null; render(true); return; }
+  if(e.target.id!=="q") return;
+  if(S.mode==="at"&&S.at){ const list=atList();
+    if(e.key==="ArrowDown"||e.key==="ArrowUp"){ e.preventDefault(); if(list.length){ S.hl=(S.hl+(e.key==="ArrowDown"?1:-1)+list.length)%list.length; render(true); } return; }
+    if(e.key==="Enter"||e.key==="Tab"){ e.preventDefault(); if(list[S.hl]) pickTag(list[S.hl].id); return; } }
+  if(e.key==="Backspace"&&S.mode==="at"&&!S.draft&&S.tags.length){ S.tags.pop(); render(true); return; }
+  if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing){ e.preventDefault(); send(); }
+});
+render();
+</script>
+</body>
+</html>

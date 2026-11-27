@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>上傳分析視窗：六種情況</title>
+<style>
+:root{--steel:#e9ecee;--panel:#fff;--ink:#17212b;--muted:#5a6672;--line:#cfd5da;--blue:#1e4f8f;--blue-soft:#e4ecf6;--red:#b3261e;--green:#2f7d57;--green-soft:#e3f1ea;--marker:#ffd84d;
+  --ui:"Avenir Next","Segoe UI","PingFang TC","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:var(--steel);color:var(--ink);font-family:var(--ui);font-size:16px;line-height:1.6}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.wrap{max-width:1180px;margin:0 auto;padding:22px 18px 50px}
+h1{font-size:1.5rem;margin:0 0 4px}
+.lead{margin:0 0 14px;color:var(--muted);max-width:52em}
+.switch{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:16px}
+.switch .case{background:var(--panel);border:1.5px solid var(--ink);border-radius:8px;padding:6px 12px;text-align:left;line-height:1.35}
+.switch .case b{display:block}
+.switch .case small{color:var(--muted)}
+.switch .case[aria-pressed="true"]{background:var(--ink);color:#fff}
+.switch .case[aria-pressed="true"] small{color:#c9d2da}
+.switch .grow{flex:1}
+.lang{display:flex;border:1.5px solid var(--ink);border-radius:6px;overflow:hidden}
+.lang button{background:#fff;border:none;padding:4px 12px;font-weight:600}
+.lang button[aria-pressed="true"]{background:var(--ink);color:#fff}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:18px;align-items:start}
+
+/* 視窗（樣式與介面原型相同） */
+.backdrop{background:rgba(23,33,43,.55);border-radius:10px;padding:26px 18px;display:grid;place-items:center}
+.box{background:var(--panel);border:1.5px solid var(--ink);border-radius:8px;padding:22px;width:min(560px,100%)}
+.box h2{font-size:1.15rem;margin:0 0 14px;overflow-wrap:anywhere}
+.box p.intro{margin:0 0 10px}
+table.an{border-collapse:collapse;width:100%;font-size:.93rem;margin-bottom:12px}
+.an th{text-align:left;width:46%;font-size:.9rem;border-bottom:1px solid var(--line);padding:6px 8px}
+.an td{padding:6px 8px;border-bottom:1px solid var(--line)}
+.an tr:last-child th,.an tr:last-child td{border-bottom:none}
+.an b.y{color:var(--green)}.an b.n{color:var(--red)}
+.cutopts{display:grid;gap:6px;margin-bottom:8px}
+.cutopt{display:flex;gap:10px;align-items:flex-start;border:1.5px solid var(--line);border-radius:8px;padding:7px 10px;cursor:pointer;line-height:1.4}
+.cutopt:hover{border-color:var(--blue)}
+.cutopt.on{border-color:var(--blue);background:var(--blue-soft)}
+.cutopt.dis{cursor:not-allowed;background:#f4f5f6;color:var(--muted)}
+.cutopt input{width:17px;height:17px;accent-color:var(--blue);margin:3px 0 0;flex:none}
+.cutopt small{display:block;color:#3b4652;font-size:.84rem}
+.cutopt.dis small{color:var(--muted)}
+.rec{display:inline-block;background:var(--green);color:#fff;border-radius:4px;font-size:.74rem;padding:0 7px;margin-left:8px;font-weight:700}
+.est{color:var(--muted);font-size:.84rem;margin-left:8px}
+.row{display:flex;gap:10px;justify-content:flex-end;margin-top:10px;align-items:center}
+.btn{border:1.5px solid var(--ink);background:#fff;border-radius:6px;padding:7px 14px;font-weight:600}
+.btn.primary{background:var(--blue);border-color:var(--blue);color:#fff}
+.toast{font-size:.86rem;color:var(--muted);margin-right:auto}
+
+/* 右側：判斷經過（中文說明，不是產品的一部分） */
+.side{background:var(--panel);border:1.5px solid var(--ink);border-radius:8px;padding:14px 16px}
+.side h3{margin:0 0 4px;font-size:1rem}
+.side p{margin:0 0 10px;font-size:.9rem;color:var(--muted)}
+.steps{list-style:none;margin:0;padding:0;display:grid;gap:6px;counter-reset:s}
+.steps li{border:1.5px solid var(--line);border-radius:8px;padding:7px 10px;font-size:.9rem;line-height:1.45}
+.steps li b{display:block}
+.steps li .ans{font-weight:700}
+.steps li.pass{opacity:.55}
+.steps li.pass .ans{color:var(--red)}
+.steps li.stop{border-color:var(--green);background:var(--green-soft)}
+.steps li.stop .ans{color:var(--green)}
+.steps li.skip{opacity:.3}
+.note{font-size:.84rem;color:var(--muted);margin:12px 0 0}
+@media (max-width:900px){.stage{grid-template-columns:1fr}.backdrop{padding:14px 8px}.box{padding:16px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>上傳分析視窗：六種情況</h1>
+  <p class="lead">這是管理員上傳文件後會跳出來的視窗。上方切換六種情況，看視窗裡的分析結果、建議和說明文字怎麼變。視窗內的選項可以點；右側的中文說明只是幫你對照判斷經過，不是產品畫面的一部分。</p>
+  <div class="switch" id="switch"></div>
+  <div class="stage">
+    <div class="backdrop"><div class="box" role="dialog" aria-modal="false" id="box"></div></div>
+    <aside class="side" id="side"></aside>
+  </div>
+</div>
+
+<script>
+/* ---------- 視窗內的文字（英文、馬來文，與介面原型相同） ---------- */
+const T={
+  en:{title:n=>`Check ${n}`,intro:"The file was checked before processing. A way of cutting it into chunks is suggested below; you can choose another.",
+    pages:"Printed page numbers",toc:"Table of contents",text:"Text can be read",heads:"Headings found",wpp:"Average words per page",
+    yes:"Yes",no:"Not found",on:(n,m)=>`on ${n} of ${m} pages`,tocInfo:(n,k)=>`${n} entries, ${k} matched to a page`,headInfo:(n,p)=>`${n}, about one every ${p} pages`,headOne:n=>`${n}`,
+    toc_:"By table of contents",heading_:"By headings",item_:"By list item",page_:"One chunk per page",fixed_:"Fixed length",
+    rec:"Recommended",est:(n,w)=>`about ${n} ${n===1?"chunk":"chunks"} of ${w} words`,
+    whyToc:(n,k)=>`The table of contents has ${n} entries and ${k} of them match a page.`,
+    whyHeading:(n,p)=>`No table of contents. ${n} headings were found, about one every ${p} pages.`,
+    whyHeadingDense:(n,r,m)=>`No table of contents. ${n} headings were found. They are very dense, so sections under 20 words were merged: ${r} sections became ${m} chunks.`,
+    whyPage:(w,f)=>`No table of contents and ${f?"no reliable headings":"few headings"}. Pages average ${w} words, a good size for one chunk each.`,
+    whyFixed:(w,f)=>`No table of contents and ${f?"no reliable headings":"few headings"}. Pages average ${w} words, so equal-sized chunks work better.`,
+    dense:s=>`Very dense: ${s}% of sections are under 20 words.`, fakeHeads:n=>`${n} headings were found, but most are only bold lines. They are probably not real headings.`,
+    noToc:"This file has no table of contents.",fewHeads:(n,p)=>`Only ${n} ${n===1?"heading was":"headings were"} found, about one every ${p} pages. Chunks would be too coarse.`,longPages:w=>`Pages average ${w} words, too long for one chunk each.`,
+    back:"Back",start:"Start processing",demo:c=>`Demo only. Would start processing with "${c}".`,demoBack:"Demo only. Would return to choosing a file."},
+  ms:{title:n=>`Semak ${n}`,intro:"Fail ini telah disemak sebelum diproses. Cara memotongnya kepada keratan dicadangkan di bawah; anda boleh memilih cara lain.",
+    pages:"Nombor halaman bercetak",toc:"Senarai kandungan",text:"Teks boleh dibaca",heads:"Tajuk dijumpai",wpp:"Purata perkataan setiap halaman",
+    yes:"Ya",no:"Tidak dijumpai",on:(n,m)=>`pada ${n} daripada ${m} halaman`,tocInfo:(n,k)=>`${n} entri, ${k} dipadankan dengan halaman`,headInfo:(n,p)=>`${n}, kira-kira satu setiap ${p} halaman`,headOne:n=>`${n}`,
+    toc_:"Mengikut senarai kandungan",heading_:"Mengikut tajuk",item_:"Mengikut butiran senarai",page_:"Satu keratan setiap halaman",fixed_:"Panjang tetap",
+    rec:"Disyorkan",est:(n,w)=>`kira-kira ${n} keratan, ${w} perkataan setiap satu`,
+    whyToc:(n,k)=>`Senarai kandungan mempunyai ${n} entri dan ${k} daripadanya sepadan dengan halaman.`,
+    whyHeading:(n,p)=>`Tiada senarai kandungan. ${n} tajuk dijumpai, kira-kira satu setiap ${p} halaman.`,
+    whyHeadingDense:(n,r,m)=>`Tiada senarai kandungan. ${n} tajuk dijumpai. Tajuk sangat padat, jadi bahagian kurang daripada 20 perkataan digabungkan: ${r} bahagian menjadi ${m} keratan.`,
+    whyPage:(w,f)=>`Tiada senarai kandungan dan ${f?"tiada tajuk yang boleh dipercayai":"tajuk sedikit"}. Purata ${w} perkataan setiap halaman, saiz yang sesuai untuk satu keratan.`,
+    whyFixed:(w,f)=>`Tiada senarai kandungan dan ${f?"tiada tajuk yang boleh dipercayai":"tajuk sedikit"}. Purata ${w} perkataan setiap halaman, jadi keratan sama saiz lebih sesuai.`,
+    dense:s=>`Sangat padat: ${s}% bahagian kurang daripada 20 perkataan.`, fakeHeads:n=>`${n} tajuk dijumpai, tetapi kebanyakannya hanya baris tebal. Kemungkinan besar bukan tajuk sebenar.`,
+    noToc:"Fail ini tiada senarai kandungan.",fewHeads:(n,p)=>`Hanya ${n} tajuk dijumpai, kira-kira satu setiap ${p} halaman. Keratan akan terlalu kasar.`,longPages:w=>`Purata ${w} perkataan setiap halaman, terlalu panjang untuk satu keratan.`,
+    back:"Kembali",start:"Mula proses",demo:c=>`Demo sahaja. Akan mula proses dengan "${c}".`,demoBack:"Demo sahaja. Akan kembali ke pemilihan fail."}
+};
+
+/* ---------- 四種情況的示意資料 ---------- */
+const CASES=[
+  {id:"a",label:"情況一",sub:"有目錄",file:"P200 User Manual.pdf",pages:100,labels:99,toc:{n:45,matched:44},heads:60,wpp:260},
+  {id:"b",label:"情況二",sub:"沒目錄，標題多",file:"P200 Maintenance Schedule.docx",pages:12,labels:0,toc:null,heads:10,wpp:310},
+  {id:"c",label:"情況三",sub:"沒目錄，標題少，每頁字少",file:"Quick Start Guide.pdf",pages:8,labels:8,toc:null,heads:1,wpp:220},
+  {id:"d",label:"情況四",sub:"沒目錄，標題少，每頁字多",file:"Service Bulletin 2026-03.pdf",pages:24,labels:24,toc:null,heads:2,wpp:780},
+  {id:"e",label:"情況五",sub:"標題過多，合併後可用",file:"Command Reference.pdf",pages:40,labels:40,toc:null,heads:420,wpp:300,dense:{short:62,rawN:421,mergedN:150,fake:false}},
+  {id:"f",label:"情況六",sub:"標題過多，疑似誤認",file:"Assembly Notes.pdf",pages:30,labels:30,toc:null,heads:380,wpp:240,dense:{short:91,rawN:381,mergedN:190,fake:true}}
+];
+const CUTS=["toc","heading","item","page","fixed"];
+const S={c:"a",lang:"en",cut:null,toast:""};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const per=a=>Math.round(a.pages/a.heads*10)/10;
+
+/* ---------- 推薦規則：與切法驗證工具相同的四關 ---------- */
+function decide(a){
+  const q=[   /* 每一關：問什麼、這份文件的答案、過不過 */
+    {ask:"有目錄，而且九成以上的條目對得回頁面嗎？",ok:!!a.toc&&a.toc.matched/a.toc.n>=0.9,fact:a.toc?`目錄 ${a.toc.n} 條，對上 ${a.toc.matched} 條`:"沒有目錄",pick:"toc"},
+    {ask:"標題至少 3 個，而且平均每 3 頁內就有一個嗎？"+(a.dense?"（標題過多時，再看是不是真的標題）":""),ok:a.heads>=3&&a.pages/a.heads<=3&&!(a.dense&&a.dense.fake),
+     fact:a.dense?`${a.heads} 個標題，${a.dense.short}% 的小節少於 20 字，屬於過多；${a.dense.fake?"多半只是粗體字，視為誤認":"是靠較大的字體認出的，過短的小節先合併"}`:`${a.heads} 個標題，平均每 ${per(a)} 頁一個`,pick:"heading"},
+    {ask:"每頁平均字數在 500 字以內嗎？",ok:a.wpp<=500,fact:`每頁平均 ${a.wpp} 字`,pick:"page"},
+    {ask:"以上都不是",ok:true,fact:"用保底的做法",pick:"fixed"}
+  ];
+  const stop=q.findIndex(x=>x.ok); return {q,stop,rec:q[stop].pick};
+}
+function texts(a,L,rec){   /* 每個選項底下的說明文字 */
+  const fake=!!(a.dense&&a.dense.fake);
+  const why={toc:a.toc?L.whyToc(a.toc.n,a.toc.matched):"",heading:a.dense?L.whyHeadingDense(a.heads,a.dense.rawN,a.dense.mergedN):L.whyHeading(a.heads,per(a)),page:L.whyPage(a.wpp,fake),fixed:L.whyFixed(a.wpp,fake)};
+  const order=["toc","heading","page","fixed"]; const notes={};
+  if(!a.toc) notes.toc=L.noToc;
+  if(order.indexOf(rec)>1) notes.heading=fake?L.fakeHeads(a.heads):L.fewHeads(a.heads,per(a));
+  if(order.indexOf(rec)>2) notes.page=L.longPages(a.wpp);
+  return {why:why[rec],notes};
+}
+
+function render(){
+  const a=CASES.find(x=>x.id===S.c), L=T[S.lang], d=decide(a), tx=texts(a,L,d.rec); if(!S.cut) S.cut=d.rec;
+  const est={toc:a.toc?a.toc.n:0,heading:a.dense?a.dense.mergedN:a.heads,item:a.dense?a.dense.mergedN:a.heads*3,page:a.pages,fixed:Math.max(1,Math.round(a.pages*a.wpp/220))};
+  document.getElementById("switch").innerHTML=CASES.map(x=>`<button class="case" data-c="${x.id}" aria-pressed="${x.id===S.c}"><b>${x.label}</b><small>${x.sub}</small></button>`).join("")+
+    `<span class="grow"></span><div class="lang" role="group" aria-label="視窗語言"><button data-l="en" aria-pressed="${S.lang==="en"}">EN</button><button data-l="ms" aria-pressed="${S.lang==="ms"}">BM</button></div>`;
+  const yes=`<b class="y">${L.yes}</b>`, no=`<b class="n">${L.no}</b>`;
+  document.getElementById("box").innerHTML=`<h2>${L.title(esc(a.file))}</h2><p class="intro">${L.intro}</p>
+    <table class="an"><tbody>
+      <tr><th>${L.pages}</th><td>${a.labels?yes+" "+L.on(a.labels,a.pages):no}</td></tr>
+      <tr><th>${L.toc}</th><td>${a.toc?yes+" "+L.tocInfo(a.toc.n,a.toc.matched):no}</td></tr>
+      <tr><th>${L.text}</th><td>${yes}</td></tr>
+      <tr><th>${L.heads}</th><td>${L.headInfo(a.heads,per(a))}${a.dense?`<br><b class="n">${L.dense(a.dense.short)}</b>`:""}</td></tr>
+      <tr><th>${L.wpp}</th><td>${a.wpp}</td></tr></tbody></table>
+    <div class="cutopts" role="radiogroup">${CUTS.map(c=>{ const dis=c==="toc"&&!a.toc; const why=c===d.rec?tx.why:(tx.notes[c]||"");
+      return `<label class="cutopt ${S.cut===c?"on":""} ${dis?"dis":""}"><input type="radio" name="cut" value="${c}" ${S.cut===c?"checked":""} ${dis?"disabled":""}><span><b>${L[c+"_"]}</b>${c===d.rec?`<span class="rec">${L.rec}</span>`:""}${dis?"":`<span class="est">${L.est(est[c],Math.max(1,Math.round(a.pages*a.wpp/est[c])))}</span>`}${why?`<small>${esc(why)}</small>`:""}</span></label>`; }).join("")}</div>
+    <div class="row"><span class="toast" role="status">${esc(S.toast)}</span><button class="btn" data-b="back">${L.back}</button><button class="btn primary" data-b="start">${L.start}</button></div>`;
+  document.getElementById("side").innerHTML=`<h3>這個情況的判斷經過</h3><p>由上往下問，第一個答「是」的就停，推薦那一種。</p>
+    <ol class="steps">${d.q.map((x,i)=>`<li class="${i<d.stop?"pass":i===d.stop?"stop":"skip"}"><b>${i+1}. ${x.ask}</b>${i<=d.stop?`${x.fact}　<span class="ans">${i===3?"→ 推薦":x.ok?"是 → 推薦":"否，往下"}${i===d.stop?"「"+{toc:"以目錄切分",heading:"照標題",page:"一頁一段",fixed:"定長度"}[x.pick]+"」":""}</span>`:"（沒問到這一關）"}</li>`).join("")}</ol>
+    <p class="note">「By list item（照項目）」在選項裡可以手動選，但目前的規則不會推薦它。視窗裡的段數是依頁數和字數估的示意數字。</p>`;
+}
+document.addEventListener("click",e=>{
+  const c=e.target.closest("[data-c]"), l=e.target.closest("[data-l]"), b=e.target.closest("[data-b]");
+  if(c){ S.c=c.dataset.c; S.cut=null; S.toast=""; render(); }
+  else if(l){ S.lang=l.dataset.l; S.toast=""; render(); }
+  else if(b){ const L=T[S.lang]; S.toast=b.dataset.b==="start"?L.demo(L[S.cut+"_"]):L.demoBack; render(); }
+});
+document.addEventListener("change",e=>{ if(e.target.name==="cut"){ S.cut=e.target.value; S.toast=""; render(); } });
+render();
+</script>
+</body>
+</html>

@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>自動出題測試 畫面預覽</title>
+<style>
+:root{
+  --steel:#e9ecee; --panel:#ffffff; --paper:#fbfaf6; --ink:#17212b; --muted:#5a6672; --line:#cfd5da;
+  --blue:#1e4f8f; --blue-soft:#e4ecf6; --marker:#ffd84d; --red:#b3261e; --red-soft:#fbe6e3; --green:#2f7d57; --green-soft:#e3f1ea; --amber-soft:#fff3cf;
+  --ui:"Avenir Next","Segoe UI","Helvetica Neue",system-ui,sans-serif;
+  --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--steel);color:var(--ink);font-family:var(--ui);font-size:16px;line-height:1.55}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+[hidden]{display:none !important}
+
+/* 預覽專用的說明列（不屬於正式畫面） */
+.pick{background:var(--amber-soft);border-bottom:1.5px solid #d9b65a;padding:10px 16px;display:flex;gap:10px 14px;align-items:center;flex-wrap:wrap;font-size:.92rem;color:#5c4300}
+.pick b{white-space:nowrap}
+.pick .seg button{padding:5px 12px}
+.pick small{flex-basis:100%;color:#7a5c00}
+
+.btn{border:1.5px solid var(--ink);background:var(--panel);border-radius:6px;padding:7px 14px;font-weight:600}
+.btn:hover{background:#f3f5f6}
+.btn.primary{background:var(--blue);border-color:var(--blue);color:#fff}
+.btn.primary:hover{background:#18427a}
+.btn.small{padding:3px 10px;font-size:.86rem}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.field{display:block;margin:0}
+.field > span{display:block;font-size:.88rem;font-weight:600;margin-bottom:4px}
+.field input,.field select{width:100%;border:1.5px solid var(--ink);border-radius:6px;padding:8px 10px;background:#fff}
+.field small{color:var(--muted);display:block;margin-top:4px}
+.badge{display:inline-block;font-size:.76rem;font-weight:700;border-radius:4px;padding:1px 7px;border:1.5px solid currentColor;white-space:nowrap}
+.badge.pdf{color:#9b2c1f}
+.seg{display:inline-flex;border:1.5px solid var(--ink);border-radius:6px;overflow:hidden;background:#fff}
+.seg button{background:none;border:none;padding:4px 12px;font-weight:600;color:var(--ink)}
+.seg button[aria-pressed="true"]{background:var(--ink);color:#fff}
+
+.top{display:flex;align-items:center;gap:18px;background:var(--ink);color:#fff;padding:0 18px;height:52px}
+.brand{font-weight:700;font-size:1.05rem;white-space:nowrap}
+.tabs{display:flex;gap:2px;flex:1;overflow-x:auto}
+.tabs span{color:#c9d2da;padding:13px 12px;border-bottom:3px solid transparent;white-space:nowrap}
+.tabs span.on{color:#fff;border-bottom-color:var(--marker)}
+.who{font-size:.9rem;color:#c9d2da;white-space:nowrap}
+.top .btn{background:none;color:#fff;border-color:#6b7783;white-space:nowrap}
+
+.adm{padding:24px}
+.adm-inner{max-width:1100px;margin:0 auto}
+.adm h1{font-size:1.4rem;margin:0 0 4px}
+.adm .lead{color:var(--muted);margin:0 0 16px;max-width:74ch}
+.bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.card{background:var(--panel);border:1.5px solid var(--ink);border-radius:8px;padding:14px 16px;margin-bottom:14px}
+.card h2{font-size:1.05rem;margin:0 0 10px}
+.card h2 small{font-weight:400;color:var(--muted);font-size:.86rem;margin-left:6px}
+.form{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1.3fr) minmax(0,.8fr) minmax(0,.9fr);gap:12px;align-items:start}
+.form.nodoc{grid-template-columns:minmax(0,1.6fr) minmax(0,.8fr) minmax(0,.9fr)}
+.act{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:12px}
+.status{color:var(--muted);font-size:.92rem}
+.status b{color:var(--ink)}
+.meter{flex:1;min-width:120px;max-width:260px;height:8px;border-radius:4px;background:var(--line);overflow:hidden}
+.meter i{display:block;height:100%;background:var(--blue);width:0;transition:width .2s}
+.help{font-size:.84rem;color:var(--muted);margin:10px 0 0}
+.empty{color:var(--muted);margin:0}
+.ghost{border:1.5px dashed var(--line);border-radius:8px;padding:28px 16px;text-align:center;color:var(--muted);background:#f4f6f7}
+
+.tw{overflow-x:auto}
+table.grid{border-collapse:collapse;width:100%;font-size:.93rem;min-width:760px}
+.grid th{font-size:.84rem;text-align:left;color:var(--muted);font-weight:600;padding:9px 10px;border-bottom:1.5px solid var(--ink);white-space:nowrap}
+.grid td{padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+.grid tr:last-child td{border-bottom:none}
+.grid td.n,.grid td.nw{white-space:nowrap}
+.grid td.n{color:var(--muted);font-variant-numeric:tabular-nums}
+.grid tr.now td{background:var(--blue-soft)}
+.yes{color:var(--green);font-weight:600}
+.no{color:var(--red);font-weight:600}
+.dim{color:var(--muted)}
+.mono{font-family:var(--mono);font-size:.84rem}
+
+.sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.stat{border:1.5px solid var(--line);border-radius:8px;padding:10px 12px;background:#fff}
+.stat b{display:block;font-size:1.5rem;line-height:1.2;font-variant-numeric:tabular-nums}
+.stat b small{font-size:.9rem;font-weight:600;color:var(--muted)}
+.stat span{display:block;font-size:.86rem;color:var(--muted)}
+.stat.good{border-color:var(--green);background:var(--green-soft)}
+.stat.bad{border-color:var(--red);background:var(--red-soft)}
+
+@media (max-width:820px){
+  .form,.form.nodoc{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .adm{padding:16px}
+  .top{gap:10px;padding:0 12px}
+  .who{display:none}
+}
+@media (max-width:480px){ .form,.form.nodoc{grid-template-columns:minmax(0,1fr)} }
+</style>
+</head>
+<body>
+
+<div class="pick">
+  <b>預覽：這個功能放在哪裡</b>
+  <div class="seg" role="group" aria-label="放置位置">
+    <button id="pA" aria-pressed="true">A　獨立分頁 Test</button>
+    <button id="pB" aria-pressed="false">B　放在文件預覽頁裡</button>
+  </div>
+  <small>黃色這一列只是預覽用的切換鈕，不會出現在正式版。下面的題目與結果是範例資料，沒有真的呼叫模型。</small>
+</div>
+
+<div class="top">
+  <div class="brand">Manual Assistant</div>
+  <nav class="tabs" aria-label="Main" id="tabs"></nav>
+  <span class="who">admin</span><button class="btn small" disabled>Sign out</button>
+</div>
+
+<main class="adm"><div class="adm-inner" id="page"></div></main>
+
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+/* 範例資料：有答案的題目（頁碼、正確段落排第幾名、第一輪有沒有答出來）與文件裡沒有的題目 */
+const POOL=[
+  {q:"How do I adjust the output tray angle?",p:14,rank:1},
+  {q:"What should I do if the ADF does not detect the originals?",p:13,rank:1},
+  {q:"How do I clean the scanning glass?",p:22,rank:2},
+  {q:"Which paper sizes can be loaded in the feeder?",p:9,rank:1},
+  {q:"How do I replace the pick-up roller?",p:27,rank:5},
+  {q:"What does a blinking orange light mean?",p:31,rank:1},
+  {q:"How do I connect the scanner by USB?",p:6,rank:3},
+  {q:"How many sheets can the feeder hold?",p:9,rank:1},
+  {q:"How do I clear a paper jam in the feeder?",p:29,rank:2},
+  {q:"How do I switch to double-sided scanning?",p:17,rank:0},
+  {q:"How long before the scanner goes into sleep mode?",p:19,rank:1},
+  {q:"What should I check if the scanned image has vertical lines?",p:33,rank:1}
+];
+const NONE=[
+  {q:"What is the warranty period?",made:false},
+  {q:"How much does a replacement roller cost?",made:false},
+  {q:"Can the scanner send files by email?",made:true},
+  {q:"Which mobile app works with this scanner?",made:false}
+];
+const TOPK=3, ROUNDS=1;
+const S={place:"A",bsub:"test",n:8,none:2,qs:null,gen:null,run:null,res:[]};
+
+/* 一題的結果：正確段落在前 3 名內就直接答出；排第 4 到 6 名要往下找一輪才答得出；完全沒找到就答「找不到」 */
+function outcome(x,i){
+  const first=(0.5+((i*37)%7)/10).toFixed(1), total=(4.2+((i*53)%9)*0.6).toFixed(1);
+  if(x.p){
+    if(x.rank>=1&&x.rank<=TOPK) return {found:x.rank,ans:"Answered, cites the right page",ok:true,fb:"",first,total};
+    if(x.rank>TOPK) return {found:x.rank,ans:"Answered, cites the right page",ok:true,fb:"1 round: rescued",fbOk:true,first:(+first+2.1).toFixed(1),total:(+total+3.4).toFixed(1)};
+    return {found:0,ans:"Said not found",ok:false,fb:"1 round: still not found",first,total};
+  }
+  if(x.made) return {found:null,ans:"Made up an answer",ok:false,fb:"1 round: made up after looking further",fbOk:false,first:(+first+2.0).toFixed(1),total:(+total+3.1).toFixed(1)};
+  return {found:null,ans:"Correctly said not found",ok:true,fb:"1 round: still not found",first,total};
+}
+
+function formHTML(withDoc){
+  const busy=!!S.gen||!!S.run;
+  return `<section class="card"><h2>1. Write questions <small>A larger model on this machine reads random pages and writes one question per page.</small></h2>
+    <div class="form ${withDoc?"":"nodoc"}">
+      ${withDoc?`<label class="field"><span>Document</span><select ${busy?"disabled":""}><option>Operating_Instructions.pdf</option><option>Service_Manual_X200.pdf</option><option>Quick_Start_Guide.pdf</option></select></label>`:""}
+      <label class="field"><span>Model for writing questions</span><select ${busy?"disabled":""}><option>qwen2.5:14b (9.0 GB)</option><option>gemma3:12b (8.1 GB)</option><option>phi4-mini (2.5 GB)</option></select><small>Largest first. The largest is chosen for you.</small></label>
+      <label class="field"><span>Questions to write</span><input id="fN" type="number" min="1" max="12" value="${S.n}" ${busy?"disabled":""}><small>1 to 12 in this preview</small></label>
+      <label class="field"><span>Extra questions the document cannot answer</span><input id="fNone" type="number" min="0" max="4" value="${S.none}" ${busy?"disabled":""}><small>0 to 4 in this preview</small></label>
+    </div>
+    <div class="act"><button class="btn ${S.qs?"":"primary"}" id="genBtn" ${busy?"disabled":""}>${S.qs?"Write again":"Write questions"}</button>
+      ${S.gen?`<span class="meter"><i style="width:${Math.round(100*S.gen.done/S.gen.n)}%"></i></span><span class="status" role="status">Writing question <b>${Math.min(S.gen.done+1,S.gen.n)} / ${S.gen.n}</b></span>`
+        :S.qs?`<span class="status" role="status"><b>${S.qs.length}</b> questions written.</span>`:""}</div>
+    <p class="help">The expected page is the page the question was written from. Questions the document cannot answer are written from the section headings only, so read them once before asking: one of them may happen to be covered somewhere.</p>
+  </section>`;
+}
+
+function listHTML(){
+  if(!S.qs) return `<section class="card"><h2>2. Ask them all</h2><p class="empty">Questions appear here after step 1.</p></section>`;
+  const ran=S.res.length>0||!!S.run;
+  const rows=S.qs.map((x,i)=>{ const r=S.res[i], now=S.run&&S.run.done===i;
+    const cells=!ran?"":r?`<td class="nw ${r.found===null?"dim":r.found&&r.found<=TOPK?"yes":r.found?"":"no"}">${r.found===null?"n/a":r.found?"No. "+r.found:"Not found"}</td><td class="${r.ok?"yes":"no"}">${r.ans}</td><td class="${r.fb?(r.fbOk===true?"yes":r.fbOk===false?"no":""):"dim"}">${r.fb||"Not needed"}</td><td class="n mono">${r.first} s</td><td class="n mono">${r.total} s</td>`
+      :`<td class="dim" colspan="5">${now?"Asking…":"Waiting"}</td>`;
+    return `<tr class="${now?"now":""}"><td class="n">${i+1}</td><td>${esc(x.q)}</td><td class="nw">${x.p?"Page "+x.p:'<span class="dim">Not in the document</span>'}</td>${cells}</tr>`; }).join("");
+  return `<section class="card"><h2>2. Ask them all <small>Each question goes through the same steps as a real question on the Ask page.</small></h2>
+    <div class="act" style="margin:0 0 12px"><button class="btn primary" id="runBtn" ${S.gen||S.run?"disabled":""}>${S.res.length?"Ask all again":"Ask all"}</button>
+      ${S.run?`<span class="meter"><i style="width:${Math.round(100*S.run.done/S.qs.length)}%"></i></span><span class="status" role="status">Asking question <b>${Math.min(S.run.done+1,S.qs.length)} / ${S.qs.length}</b></span>`:""}</div>
+    <div class="tw"><table class="grid"><thead><tr><th>#</th><th>Question</th><th>Expected page</th>${ran?`<th>Right passage ranked</th><th>Answer</th><th>Looked further</th><th>First word</th><th>Whole answer</th>`:""}</tr></thead><tbody>${rows}</tbody></table></div>
+  </section>`;
+}
+
+function sumHTML(){
+  if(!S.qs||S.res.length<S.qs.length||S.run) return "";
+  const A=S.qs.map((x,i)=>({x,r:S.res[i]})), has=A.filter(a=>a.x.p), non=A.filter(a=>!a.x.p);
+  const top1=has.filter(a=>a.r.found===1).length, topk=has.filter(a=>a.r.found>=1&&a.r.found<=TOPK).length;
+  const answered=has.filter(a=>a.r.ok).length, refused=non.filter(a=>a.r.ok).length;
+  const used=A.filter(a=>a.r.fb).length, resc=A.filter(a=>a.r.fbOk===true).length, made=A.filter(a=>a.r.fbOk===false).length;
+  const med=k=>{ const v=A.map(a=>+a.r[k]).sort((a,b)=>a-b); return v[Math.floor(v.length/2)].toFixed(1); };
+  const st=(v,of,label,cls)=>`<div class="stat ${cls||""}"><b>${v}${of!==null?` <small>of ${of}</small>`:""}</b><span>${label}</span></div>`;
+  return `<section class="card"><h2>3. Results <small>${has.length} answerable, ${non.length} not in the document. Passages given to the model per question: ${TOPK}. Looks further up to ${ROUNDS} round.</small></h2>
+    <div class="sum">
+      ${st(top1,has.length,"Right passage ranked first")}
+      ${st(topk,has.length,`Right passage within the first ${TOPK}`)}
+      ${st(answered,has.length,"Answerable questions answered from the right page",answered===has.length?"good":"")}
+      ${non.length?st(refused,non.length,"Questions not in the document correctly refused",refused===non.length?"good":"bad"):""}
+      ${st(used,A.length,"Questions that looked further")}
+      ${st(resc,null,"Rescued by looking further",resc?"good":"")}
+      ${st(made,null,"Made up an answer after looking further",made?"bad":"good")}
+      ${st(med("first")+" s",null,"First word, middle value")}
+      ${st(med("total")+" s",null,"Whole answer, middle value")}
+    </div>
+    <div class="act"><button class="btn" disabled>Download results (CSV)</button><span class="status">Not active in this preview.</span></div>
+  </section>`;
+}
+
+function render(){
+  $("pA").setAttribute("aria-pressed",S.place==="A"); $("pB").setAttribute("aria-pressed",S.place==="B");
+  const tabs=["Ask","Users","Access","Documents"].concat(S.place==="A"?["Test"]:[]).concat(["Settings"]), on=S.place==="A"?"Test":"Documents";
+  $("tabs").innerHTML=tabs.map(t=>`<span class="${t===on?"on":""}">${t}</span>`).join("");
+  const body=formHTML(S.place==="A")+listHTML()+sumHTML();
+  $("page").innerHTML=S.place==="A"
+    ?`<h1>Test</h1><p class="lead">Check how well a document is answered before people rely on it. Only administrators see this page.</p>${body}`
+    :`<div class="bar"><button class="btn small" disabled>Back to documents</button></div>
+      <h1>Operating_Instructions.pdf <span class="badge pdf">PDF</span></h1><p class="lead">See how this document was cut, or check how well it is answered.</p>
+      <div class="bar"><div class="seg" role="group" aria-label="Section"><button id="bPages" aria-pressed="${S.bsub==="pages"}">Pages and chunks</button><button id="bTest" aria-pressed="${S.bsub==="test"}">Test with written questions</button></div></div>
+      ${S.bsub==="test"?body:`<div class="ghost">The page preview, the chunk list and “Try a question” stay here exactly as they are now.</div>`}`;
+}
+
+function clampInputs(){ const a=$("fN"), b=$("fNone"); if(a) S.n=Math.max(1,Math.min(12,+a.value||1)); if(b) S.none=Math.max(0,Math.min(4,+b.value||0)); }
+function generate(){
+  clampInputs(); const all=POOL.slice(0,S.n).sort((a,b)=>a.p-b.p).concat(NONE.slice(0,S.none));
+  S.qs=null; S.res=[]; S.gen={done:0,n:all.length}; render();
+  const step=()=>{ S.gen.done++; if(S.gen.done>=S.gen.n){ S.gen=null; S.qs=all; render(); return; } render(); setTimeout(step,260); };
+  setTimeout(step,260);
+}
+function runAll(){
+  S.res=[]; S.run={done:0}; render();
+  const step=()=>{ const i=S.run.done; S.res[i]=outcome(S.qs[i],i); S.run.done++; if(S.run.done>=S.qs.length){ S.run=null; render(); return; } render(); setTimeout(step,420); };
+  setTimeout(step,420);
+}
+document.addEventListener("click",e=>{ const id=e.target.closest("button")?.id;
+  if(id==="pA"||id==="pB"){ if(S.gen||S.run) return; clampInputs(); S.place=id==="pA"?"A":"B"; render(); }
+  else if(id==="bPages"||id==="bTest"){ if(S.gen||S.run) return; clampInputs(); S.bsub=id==="bPages"?"pages":"test"; render(); }
+  else if(id==="genBtn") generate();
+  else if(id==="runBtn") runAll();
+});
+render();
+</script>
+</body>
+</html>

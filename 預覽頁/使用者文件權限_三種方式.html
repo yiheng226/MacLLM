@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>每個人能看哪些文件：三種設定方式</title>
+<style>
+:root{--steel:#e9ecee;--panel:#fff;--ink:#17212b;--muted:#5a6672;--line:#cfd5da;--blue:#1e4f8f;--blue-soft:#e4ecf6;--red:#b3261e;--green:#2f7d57;--green-soft:#e3f1ea;--amber-soft:#fff3cf;
+  --ui:"Avenir Next","Segoe UI","PingFang TC","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif}
+*{box-sizing:border-box}
+[hidden]{display:none !important}
+body{margin:0;background:#d5dadd;color:var(--ink);font-family:var(--ui);font-size:16px;line-height:1.55}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.wrap{max-width:1420px;margin:0 auto;padding:20px 18px 50px}
+h1{font-size:1.5rem;margin:0 0 4px}
+.lead{margin:0 0 14px;color:var(--muted);max-width:62em}
+.switch{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.switch button{background:#fff;border:1.5px solid var(--ink);border-radius:8px;padding:6px 14px;text-align:left;line-height:1.35}
+.switch button b{display:block}.switch button small{color:var(--muted)}
+.switch button[aria-pressed="true"]{background:var(--ink);color:#fff}
+.switch button[aria-pressed="true"] small{color:#c9d2da}
+.demo{background:var(--amber-soft);border:1.5px solid #d9b65a;border-radius:8px;padding:8px 12px;margin-bottom:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:.94rem}
+.demo select{border:1.5px solid var(--ink);border-radius:6px;padding:3px 8px;background:#fff}
+.demo .out{flex-basis:100%;margin:0}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px;align-items:start}
+.note{background:#fff;border:1.5px solid var(--ink);border-radius:8px;padding:14px 16px}
+.note h2{font-size:1.05rem;margin:0 0 2px}.note .ref{font-size:.84rem;color:var(--muted);margin:0 0 10px}
+.note h3{font-size:.92rem;margin:12px 0 2px}.note h3.g{color:var(--green)}.note h3.r{color:var(--red)}
+.note ul{margin:0;padding-left:1.1em;font-size:.92rem}
+.note .try{background:var(--amber-soft);border:1.5px solid #d9b65a;border-radius:6px;padding:6px 10px;font-size:.9rem;margin-top:12px}
+/* 產品畫面 */
+.app{background:var(--steel);border:1.5px solid var(--ink);border-radius:10px;overflow:hidden;position:relative;min-height:620px}
+.top{background:var(--ink);color:#fff;display:flex;align-items:center;gap:18px;padding:0 16px;min-height:46px}
+.top b{font-size:1rem}.top span{color:#c9d2da;font-size:.95rem}.top span.cur{color:#fff;box-shadow:inset 0 -3px 0 #ffd84d;padding:11px 0}
+.adm{padding:18px 20px}
+.adm h2.title{font-size:1.35rem;margin:0 0 4px}
+.adm p.sub{margin:0 0 12px;color:var(--muted);max-width:56em}
+.btn{border:1.5px solid var(--ink);background:#fff;border-radius:6px;padding:5px 12px;font-weight:600;white-space:nowrap}
+.btn:hover{background:#f3f5f6}
+.btn.primary{background:var(--blue);border-color:var(--blue);color:#fff}
+.btn.small{padding:2px 9px;font-size:.86rem}
+.fi{width:18px;height:15px;flex:none}
+.badge{font-size:.68rem;font-weight:700;border:1.5px solid currentColor;border-radius:4px;padding:0 5px;line-height:1.5;white-space:nowrap;flex:none}
+.badge.pdf{color:#9b2c1f}.badge.img{color:#6a4a8c}
+.tag{font-size:.74rem;font-weight:700;border-radius:4px;padding:0 6px;line-height:1.6;white-space:nowrap;flex:none}
+.tag.whole{background:var(--green-soft);color:var(--green);border:1.5px solid var(--green)}
+.tag.via{background:#f1f3f4;color:var(--muted);border:1.5px solid var(--line)}
+input[type=checkbox]{width:17px;height:17px;accent-color:var(--blue);margin:0;flex:none}
+label.ck{display:flex;gap:8px;align-items:center;cursor:pointer;min-width:0}
+label.ck .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+/* 方式一 */
+.two{display:grid;grid-template-columns:240px minmax(0,1fr);gap:14px;align-items:start}
+.people{list-style:none;margin:0;padding:6px;background:#fff;border:1.5px solid var(--ink);border-radius:8px;display:grid;gap:2px}
+.people button{width:100%;text-align:left;background:none;border:1.5px solid transparent;border-radius:6px;padding:6px 8px;line-height:1.35}
+.people button:hover{background:#f3f5f6}
+.people button[aria-pressed="true"]{border-color:var(--blue);background:var(--blue-soft)}
+.people small{display:block;color:var(--muted);font-size:.8rem}
+.sum{background:#fff;border:1.5px solid var(--ink);border-radius:8px;padding:8px 12px;margin-bottom:10px;display:flex;gap:6px 14px;flex-wrap:wrap;align-items:baseline}
+.sum span{color:var(--muted)}
+.copy{display:flex;gap:8px;align-items:center;font-size:.9rem;margin-bottom:10px;flex-wrap:wrap}
+.copy select{border:1.5px solid var(--ink);border-radius:6px;padding:3px 8px;background:#fff}
+.tree{list-style:none;margin:0;padding:6px 10px;background:#fff;border:1.5px solid var(--ink);border-radius:8px}
+.tree li{display:flex;gap:8px;align-items:center;padding:4px 0;border-bottom:1px solid #eef0f2;min-width:0}
+.tree li:last-child{border-bottom:none}
+.tree li.folder .nm{font-weight:700}
+.tree .grow{flex:1}
+/* 方式二 */
+.nav{background:#fff;border:1.5px solid var(--ink);border-radius:8px;padding:8px;font-size:.93rem}
+.nav ul{list-style:none;margin:0;padding:0 0 0 16px}.nav > ul{padding:0}
+.nav button{width:100%;background:none;border:1.5px solid transparent;border-radius:5px;padding:3px 6px;text-align:left;display:flex;gap:6px;align-items:center}
+.nav button:hover{background:#f3f5f6}
+.nav button[aria-current="true"]{background:var(--blue-soft);border-color:var(--blue);font-weight:700}
+.crumbs{font-size:.95rem;margin-bottom:8px;color:var(--muted)}
+.crumbs b{color:var(--ink)}
+.tablewrap{background:#fff;border:1.5px solid var(--ink);border-radius:8px;overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.92rem}
+th{font-size:.8rem;color:var(--muted);text-align:left;padding:8px 10px;border-bottom:1.5px solid var(--ink);white-space:nowrap}
+td{padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
+tr:last-child td{border-bottom:none}
+td .nmrow{display:flex;gap:8px;align-items:center;font-weight:600;min-width:0}
+td .who{color:var(--muted);font-size:.86rem}
+td.r{text-align:right;white-space:nowrap}
+.gobtn{background:none;border:none;padding:0;font-weight:600;text-align:left;display:flex;gap:8px;align-items:center}
+.gobtn:hover span{text-decoration:underline}
+.modal{position:absolute;inset:0;background:rgba(23,33,43,.55);z-index:30;display:grid;place-items:center;padding:16px}
+.box{background:#fff;border:1.5px solid var(--ink);border-radius:8px;padding:20px;width:min(460px,100%);max-height:100%;overflow:auto}
+.box h2{font-size:1.1rem;margin:0 0 4px;overflow-wrap:anywhere}
+.box p{margin:0 0 10px;color:var(--muted);font-size:.92rem}
+.plist{list-style:none;margin:0 0 12px;padding:0;border:1.5px solid var(--line);border-radius:6px}
+.plist li{display:flex;gap:8px;align-items:center;padding:7px 10px;border-bottom:1px solid var(--line)}
+.plist li:last-child{border-bottom:none}
+.plist .grow{flex:1}.plist small{color:var(--muted)}
+.box .row{display:flex;justify-content:flex-end}
+/* 方式三 */
+.matrix th.u{text-align:center;min-width:92px;white-space:normal;line-height:1.25}
+.matrix th.u small{display:block;font-weight:400}
+.matrix td.c{text-align:center}
+.matrix td.c input{vertical-align:middle}
+.matrix td:first-child,.matrix th:first-child{position:sticky;left:0;background:#fff;z-index:1;min-width:230px}
+.matrix tr.folder td:first-child{font-weight:700}
+.matrix tr.folder td{background:#f8f9fa}
+.matrix tr.folder td:first-child{background:#f8f9fa}
+.legend{font-size:.86rem;color:var(--muted);margin:8px 0 0;display:flex;gap:6px 18px;flex-wrap:wrap;align-items:center}
+.legend span{display:inline-flex;gap:6px;align-items:center}
+@media (max-width:1050px){.stage{grid-template-columns:1fr}}
+@media (max-width:820px){.two{grid-template-columns:1fr}.top span:not(.cur){display:none}.adm{padding:14px 12px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>每個人能看哪些文件：三種設定方式</h1>
+  <p class="lead">三種方式改的是同一份設定，所以在一種裡面勾選，切到另一種會看到同樣的結果。規則只有一條要記：<b>勾了整個資料夾，之後放進去的新文件自動看得到；只勾個別文件，新文件預設看不到。</b>下方的黃色列可以實際放一份新文件進去，看這條規則的效果。</p>
+  <div class="switch" id="switch"></div>
+  <div class="demo"><span><b>示範：</b>在</span><select id="demoFolder" aria-label="資料夾"></select><span>放進一份新文件</span><button class="btn small" id="demoAdd">放進去</button><p class="out" id="demoOut"></p></div>
+  <div class="stage"><div class="app" id="app"></div><aside class="note" id="note"></aside></div>
+</div>
+<script>
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const FOLDER='<svg class="fi" viewBox="0 0 70 58" aria-hidden="true"><path d="M4 12a6 6 0 0 1 6-6h16l7 8h27a6 6 0 0 1 6 6v28a6 6 0 0 1-6 6H10a6 6 0 0 1-6-6z" fill="#f3c969" stroke="#17212b" stroke-width="4" stroke-linejoin="round"/></svg>';
+/* ---------- 示意資料。0 代表最上層（全部文件） ---------- */
+let SEQ=30;
+const DB=[
+  {id:1,type:"folder",name:"P200 Pump",parent:0},{id:2,type:"folder",name:"Service",parent:1},{id:3,type:"folder",name:"Scanner",parent:0},
+  {id:4,type:"file",kind:"pdf",name:"P200 User Manual.pdf",parent:1},{id:5,type:"file",kind:"pdf",name:"P200 Maintenance Schedule.pdf",parent:1},
+  {id:6,type:"file",kind:"pdf",name:"P200 Service Manual.pdf",parent:2},{id:7,type:"file",kind:"img",name:"seal-order.png",parent:2},
+  {id:8,type:"file",kind:"pdf",name:"Operating Instructions.pdf",parent:3},{id:9,type:"file",kind:"pdf",name:"ADF Quick Guide.pdf",parent:3},
+  {id:10,type:"file",kind:"pdf",name:"Safety Notice 2026.pdf",parent:0},{id:11,type:"file",kind:"img",name:"warranty-card.jpg",parent:0}
+];
+const ROOT={id:0,type:"folder",name:"All manuals",parent:null};
+const USERS=[{u:"aisha",name:"Aisha Rahman",role:"admin"},{u:"daniel",name:"Daniel Lim",role:"user"},{u:"farid",name:"Farid Hassan",role:"user"},{u:"mei",name:"Mei Tan",role:"user"},{u:"siti",name:"Siti Noor",role:"user"}];
+/* 每個人被勾選的項目（資料夾或文件的編號）。勾資料夾代表「整個資料夾，含之後的新文件」。 */
+const G={daniel:new Set([1,10]),farid:new Set([4,10,3]),mei:new Set([8]),siti:new Set()};
+const get=id=>id===0?ROOT:DB.find(x=>x.id===id);
+const kids=p=>DB.filter(x=>x.parent===p).sort((a,b)=>(a.type===b.type?0:a.type==="folder"?-1:1)||a.name.localeCompare(b.name));
+const chain=id=>{ const out=[]; for(let x=get(id);x;x=x.parent==null?null:get(x.parent)) out.unshift(x.id); return out; };       /* 從最上層一路到這個項目 */
+const filesIn=id=>get(id).type==="file"?[id]:kids(id).flatMap(k=>filesIn(k.id));
+const inside=id=>get(id).type==="file"?[]:kids(id).flatMap(k=>[k.id].concat(inside(k.id)));
+const flat=(p=0,d=0)=>kids(p).flatMap(x=>[{x,d}].concat(x.type==="folder"?flat(x.id,d+1):[]));
+const isAdmin=u=>USERS.find(x=>x.u===u).role==="admin";
+const ALLF=()=>filesIn(0);
+/* ---------- 權限的規則（三種方式共用這幾個函式） ---------- */
+const via=(u,id)=>isAdmin(u)?0:(chain(id).find(a=>G[u].has(a))??null);               /* 這個項目是透過哪一個被勾選的項目看得到的；沒有就是 null */
+const canSee=(u,fileId)=>via(u,fileId)!=null;
+function state(u,id){ if(via(u,id)!=null) return "yes"; if(get(id).type==="file") return "no"; return filesIn(id).some(f=>canSee(u,f))?"some":"no"; }
+function grant(u,id){ inside(id).forEach(x=>G[u].delete(x)); G[u].add(id); }
+function revoke(u,id){   /* 取消一個項目。如果它是透過上層資料夾看得到的，就把上層拆開：改成個別勾選其餘的項目 */
+  const path=chain(id), gi=path.findIndex(a=>G[u].has(a)); if(gi<0) return;
+  G[u].delete(path[gi]);
+  for(let i=gi;i<path.length-1;i++) kids(path[i]).forEach(k=>{ if(k.id!==path[i+1]) G[u].add(k.id); });
+}
+const toggle=(u,id)=>{ if(isAdmin(u)) return; state(u,id)==="yes"?revoke(u,id):grant(u,id); };
+const countFor=u=>ALLF().filter(f=>canSee(u,f)).length;
+const seers=id=>USERS.filter(x=>state(x.u,id)!=="no");
+
+const S={mode:"person",user:"daniel",cur:0,modal:null,from:"farid"};
+const MODES=[
+  {id:"person",name:"方式一",sub:"從「人」出發",ref:"參考：你之前選的逐人勾選，加上資料夾。",good:["一次看完一個人的全部權限","新來一個人時最順手，可以套用別人的設定","和「一個人一張清單」的想法一致"],bad:["看不出「這份文件有誰能看」","新放一份文件要給好幾個人時，得一個一個人點進去"],mobile:"人的清單排在上方，選了人再往下勾。",try:"左邊選 Farid，取消 Scanner 裡的一份文件，看資料夾變成半勾。"},
+  {id:"file",name:"方式二",sub:"從「文件」出發",ref:"參考：Windows 資料夾的權限、雲端硬碟的分享。",good:["就在管理文件的畫面裡設定，不用換頁","新放一份文件、決定給誰看時最順手","每個項目旁邊直接看到有幾個人看得到"],bad:["看不出「這個人總共能看哪些」","要替一個新人設定時，得一個一個資料夾點開"],mobile:"表格可以左右捲動，按 Access 會開啟視窗。",try:"按 P200 Pump 那一列的 Access，勾選 Mei，再點進資料夾看裡面每一份的人數。"},
+  {id:"matrix",name:"方式三",sub:"一張總表",ref:"參考：權限對照表。",good:["人和文件兩個方向都一眼看得到","很容易發現兩個人的權限哪裡不一樣","不用點進任何地方，直接勾"],bad:["人或文件一多，表格會很大","大約十個人、幾十份文件以內才好用","手機上幾乎沒辦法用"],mobile:"只能左右捲動著看，不建議在手機上設定。",try:"直接在格子裡勾。勾資料夾那一列的格子，等於勾整個資料夾。"}
+];
+const icon=x=>x.type==="folder"?FOLDER:`<span class="badge ${x.kind}">${x.kind==="img"?"IMG":"PDF"}</span>`;
+const box=(u,id,label)=>{ const st=state(u,id); return `<input type="checkbox" data-u="${u}" data-id="${id}" ${st==="yes"?"checked":""} data-ind="${st==="some"}" ${isAdmin(u)?"disabled":""} aria-label="${esc(label)}">`; };
+const wholeTag=(u,id)=>!isAdmin(u)&&get(id).type==="folder"&&G[u].has(id)?`<span class="tag whole" title="Files added to this folder later are included">Whole folder</span>`:"";
+
+const VIEW={
+  person(){ const u=S.user, me=USERS.find(x=>x.u===u), n=countFor(u), others=USERS.filter(x=>x.role!=="admin"&&x.u!==u);
+    return `<h2 class="title">Access</h2><p class="sub">Choose a person, then tick the folders and files they may use. Ticking a folder includes files added to it later.</p>
+    <div class="two"><ul class="people">${USERS.map(x=>`<li><button data-act="user" data-u="${x.u}" aria-pressed="${x.u===u}"><b>${esc(x.name)}</b><small>${x.role==="admin"?"Administrator":"User"}</small><small>${countFor(x.u)} of ${ALLF().length} files</small></button></li>`).join("")}</ul>
+    <div><div class="sum"><b>${esc(me.name)}</b><span>${me.role==="admin"?"Administrators can see every file. This cannot be changed here.":`Can see ${n} of ${ALLF().length} files.`}</span></div>
+      ${me.role==="admin"?"":`<div class="copy"><span>Use the same access as</span><select id="from">${others.map(x=>`<option value="${x.u}" ${x.u===S.from?"selected":""}>${esc(x.name)}</option>`).join("")}</select><button class="btn small" data-act="copy">Apply</button></div>`}
+      <ul class="tree">${[{x:ROOT,d:-1}].concat(flat()).map(({x,d})=>`<li class="${x.type}" style="padding-left:${(d+1)*22}px"><label class="ck">${box(u,x.id,x.name)}${icon(x)}<span class="nm">${esc(x.name)}</span></label>${wholeTag(u,x.id)}<span class="grow"></span></li>`).join("")}</ul></div></div>`; },
+  file(){ const path=chain(S.cur).map(get); const navNode=p=>{ const fs=kids(p).filter(x=>x.type==="folder"); return fs.length?`<ul>${fs.map(f=>`<li><button data-act="go" data-id="${f.id}" aria-current="${S.cur===f.id}">${FOLDER}<span>${esc(f.name)}</span></button>${navNode(f.id)}</li>`).join("")}</ul>`:""; };
+    const whoTxt=x=>{ const s=seers(x.id); const part=x.type==="folder"?s.filter(p=>state(p.u,x.id)==="some").length:0; return `${s.length} ${s.length===1?"person":"people"}${part?` (${part} only part of it)`:""}`; };
+    return `<h2 class="title">Manuals</h2><p class="sub">Each folder and file has an Access button. Access given on a folder covers everything in it, including files added later.</p>
+    <div class="two"><nav class="nav" aria-label="Folders"><button data-act="go" data-id="0" aria-current="${S.cur===0}">${FOLDER}<span>Manuals</span></button><div style="padding-left:16px">${navNode(0)}</div></nav>
+    <div><div class="crumbs">${path.map((x,i)=>i===path.length-1?`<b>${esc(x.id===0?"Manuals":x.name)}</b>`:esc(x.id===0?"Manuals":x.name)+" › ").join("")}　<button class="btn small" data-act="access" data-id="${S.cur}">Access for this folder</button> <span class="who">${whoTxt(get(S.cur))}</span></div>
+      <div class="tablewrap"><table><thead><tr><th>Name</th><th>Type</th><th>Who can see it</th><th></th></tr></thead><tbody>${kids(S.cur).map(x=>`<tr><td>${x.type==="folder"?`<button class="gobtn" data-act="go" data-id="${x.id}">${FOLDER}<span>${esc(x.name)}</span></button>`:`<span class="nmrow">${icon(x)}<span>${esc(x.name)}</span></span>`}</td><td>${x.type==="folder"?"Folder":x.kind==="img"?"Image":"PDF"}</td><td class="who">${whoTxt(x)}</td><td class="r"><button class="btn small" data-act="access" data-id="${x.id}">Access</button></td></tr>`).join("")||`<tr><td colspan="4" style="color:var(--muted);text-align:center;padding:20px">This folder is empty.</td></tr>`}</tbody></table></div></div></div>`; },
+  matrix(){ return `<h2 class="title">Access</h2><p class="sub">Each row is a folder or file, each column a person. Ticking a folder row gives the whole folder, including files added later.</p>
+    <div class="tablewrap"><table class="matrix"><thead><tr><th>Folder or file</th>${USERS.map(x=>`<th class="u">${esc(x.name)}<small>${x.role==="admin"?"Administrator":`${countFor(x.u)} of ${ALLF().length} files`}</small></th>`).join("")}</tr></thead>
+    <tbody>${[{x:ROOT,d:-1}].concat(flat()).map(({x,d})=>`<tr class="${x.type}"><td><span class="nmrow" style="padding-left:${(d+1)*20}px">${icon(x)}<span>${esc(x.name)}</span></span></td>${USERS.map(p=>`<td class="c">${box(p.u,x.id,`${p.name}: ${x.name}`)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>
+    <p class="legend"><span><input type="checkbox" checked disabled aria-hidden="true"> can see (for a folder: the whole folder, new files included)</span><span><input type="checkbox" id="lgind" disabled aria-hidden="true"> only some files in this folder</span></p>`; }
+};
+function modalHTML(){ const x=get(S.modal.id), nm=x.id===0?"all manuals":x.name;
+  return `<div class="modal" data-act="backdrop"><div class="box" role="dialog" aria-modal="true"><h2>Who can see ${esc(nm)}?</h2><p>${x.type==="folder"?"Ticking a person gives them this whole folder, including files added to it later.":"Ticking a person gives them this file."}</p>
+    <ul class="plist">${USERS.map(p=>{ const v=via(p.u,x.id), st=state(p.u,x.id); return `<li><label class="ck">${box(p.u,x.id,p.name)}<span class="nm">${esc(p.name)}</span></label><span class="grow"></span>${p.role==="admin"?`<small>Administrator, sees everything</small>`:v!=null&&v!==x.id?`<span class="tag via">through ${esc(v===0?"All manuals":get(v).name)}</span>`:st==="some"?`<small>${filesIn(x.id).filter(f=>canSee(p.u,f)).length} of ${filesIn(x.id).length} files</small>`:""}</li>`; }).join("")}</ul>
+    <div class="row"><button class="btn primary" data-act="close">Done</button></div></div></div>`; }
+function render(){
+  document.getElementById("switch").innerHTML=MODES.map(m=>`<button data-mode="${m.id}" aria-pressed="${m.id===S.mode}"><b>${m.name}</b><small>${m.sub}</small></button>`).join("");
+  const tabs=S.mode==="file"?["Ask","Users","Manuals","Settings"]:["Ask","Users","Access","Manuals","Settings"], cur=S.mode==="file"?"Manuals":"Access";
+  document.getElementById("app").innerHTML=`<div class="top"><b>Manual Assistant</b>${tabs.map(t=>`<span class="${t===cur?"cur":""}">${t}</span>`).join("")}</div><div class="adm">${VIEW[S.mode]()}</div>${S.modal?modalHTML():""}`;
+  document.querySelectorAll('[data-ind="true"]').forEach(e=>e.indeterminate=true); const lg=document.getElementById("lgind"); if(lg) lg.indeterminate=true;
+  const M=MODES.find(m=>m.id===S.mode);
+  document.getElementById("note").innerHTML=`<h2>${M.name}：${M.sub}</h2><p class="ref">${M.ref}</p><h3 class="g">優點</h3><ul>${M.good.map(x=>`<li>${x}</li>`).join("")}</ul><h3 class="r">缺點</h3><ul>${M.bad.map(x=>`<li>${x}</li>`).join("")}</ul><h3>手機上</h3><ul><li>${M.mobile}</li></ul><div class="try"><b>試試看：</b>${M.try}</div>`;
+  const sel=document.getElementById("demoFolder"), keep=sel.value; sel.innerHTML=[ROOT].concat(DB.filter(x=>x.type==="folder")).map(f=>`<option value="${f.id}">${f.id===0?"最上層":esc(chain(f.id).slice(1).map(i=>get(i).name).join(" › "))}</option>`).join(""); if(keep) sel.value=keep; else sel.value="3";
+}
+document.addEventListener("click",e=>{
+  const m=e.target.closest("[data-mode]"); if(m){ S.mode=m.dataset.mode; S.modal=null; render(); return; }
+  if(e.target.id==="demoAdd"){ const fid=+document.getElementById("demoFolder").value; const n=DB.filter(x=>/^New file/.test(x.name)).length+1; const f={id:++SEQ,type:"file",kind:"pdf",name:`New file ${n}.pdf`,parent:fid}; DB.push(f);
+    const who=USERS.filter(x=>canSee(x.u,f.id)); document.getElementById("demoOut").innerHTML=`已放進「${fid===0?"最上層":esc(get(fid).name)}」：<b>${esc(f.name)}</b>。沒有做任何設定，現在看得到它的人是：${who.map(x=>`<b>${esc(x.name)}</b>${x.role==="admin"?"（管理員）":`（因為勾了整個「${esc(via(x.u,f.id)===0?"All manuals":get(via(x.u,f.id)).name)}」）`}`).join("、")}。其他人看不到。`; if(S.mode==="file") S.cur=fid; render(); return; }
+  const el=e.target.closest("[data-act]"); if(!el) return; const a=el.dataset.act;
+  if(a==="user"){ S.user=el.dataset.u; const o=USERS.filter(x=>x.role!=="admin"&&x.u!==S.user); if(!o.some(x=>x.u===S.from)) S.from=o[0].u; }
+  else if(a==="copy"){ const from=document.getElementById("from").value; S.from=from; G[S.user]=new Set(G[from]); }
+  else if(a==="go"){ S.cur=+el.dataset.id; }
+  else if(a==="access"){ S.modal={id:+el.dataset.id}; }
+  else if(a==="close"){ S.modal=null; }
+  else if(a==="backdrop"){ if(e.target!==el) return; S.modal=null; }
+  render();
+});
+document.addEventListener("change",e=>{ const el=e.target; if(el.id==="from"){ S.from=el.value; return; } if(el.type!=="checkbox"||!el.dataset.u) return; toggle(el.dataset.u,+el.dataset.id); render(); });
+document.addEventListener("keydown",e=>{ if(e.key==="Escape"&&S.modal){ S.modal=null; render(); } });
+window.DEBUG={G,state,canSee,countFor,DB};
+render();
+</script>
+</body>
+</html>
