@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Suggestions and Item Images</title>
+<style>
+:root{
+  --steel:#e9ecee; --panel:#ffffff; --ink:#17212b; --muted:#5a6672; --line:#cfd5da;
+  --blue:#1e4f8f; --blue-soft:#e4ecf6; --red:#b3261e; --red-soft:#fbe6e3; --green:#2f7d57; --amber-soft:#fff3cf;
+  --ui:"Avenir Next","Segoe UI","Helvetica Neue",system-ui,sans-serif; --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--steel);color:var(--ink);font-family:var(--ui);font-size:16px;line-height:1.55}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+[hidden]{display:none !important}
+
+.pick{background:var(--amber-soft);border-bottom:1.5px solid #d9b65a;padding:9px 16px;font-size:.9rem;color:#5c4300}
+.pick b{margin-right:6px}
+
+.top{display:flex;align-items:center;gap:18px;background:var(--ink);color:#fff;padding:0 18px;height:52px}
+.brand{font-weight:700;font-size:1.05rem;white-space:nowrap}
+.tabs{display:flex;gap:2px;flex:1;overflow-x:auto}
+.tabs button{background:none;border:none;color:#c9d2da;padding:13px 12px;border-bottom:3px solid transparent;white-space:nowrap}
+.tabs button[aria-current="page"]{color:#fff;border-bottom-color:#ffd84d}
+.who{font-size:.9rem;color:#c9d2da;white-space:nowrap}
+
+.btn{border:1.5px solid var(--ink);background:var(--panel);border-radius:6px;padding:7px 14px;font-weight:600}
+.btn:hover{background:#f3f5f6}
+.btn.primary{background:var(--blue);border-color:var(--blue);color:#fff}
+.btn.primary:hover{background:#18427a}
+.btn.small{padding:3px 10px;font-size:.86rem}
+.btn.danger{border-color:var(--red);color:var(--red)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+
+/* ---------- Ask ---------- */
+.ask{max-width:860px;margin:0 auto;padding:22px 16px 120px}
+.hero{text-align:center;color:var(--muted);margin:40px 0 24px}
+.hero h1{color:var(--ink);font-size:1.5rem;margin:0 0 6px}
+.tries{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:14px}
+.tries button{border:1.5px solid var(--line);background:#fff;border-radius:18px;padding:5px 12px;font-size:.9rem}
+.tries button:hover{border-color:var(--ink)}
+.msg{margin:14px 0}
+.msg.user{display:flex;justify-content:flex-end}
+.msg.user p{margin:0;background:var(--ink);color:#fff;border-radius:14px 14px 4px 14px;padding:10px 14px;max-width:80%}
+.msg.bot .card{background:#fff;border:1.5px solid var(--line);border-radius:10px;padding:14px 16px}
+.msg.bot .body{margin:0;white-space:pre-wrap}
+.msg.bot .notfound{color:var(--muted)}
+.cite{display:inline-block;font-size:.75rem;font-weight:700;background:var(--blue);color:#fff;border-radius:4px;padding:0 5px;margin:0 1px;vertical-align:1px}
+.items{margin-top:14px;border-top:1px solid var(--line);padding-top:12px}
+.items h3{font-size:.86rem;color:var(--muted);margin:0 0 8px;font-weight:600}
+.itemrow{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px}
+.icard{border:1.5px solid var(--line);border-radius:8px;overflow:hidden;background:#fff;text-align:left;padding:0;display:flex;flex-direction:column}
+.icard:hover{border-color:var(--ink)}
+.icard .im{background:#f4f6f7;aspect-ratio:4/3;display:grid;place-items:center;overflow:hidden}
+.icard .im img{width:100%;height:100%;object-fit:contain}
+.icard .tx{padding:8px 10px;font-size:.86rem}
+.icard .tx b{display:block;font-size:.92rem}
+.icard .why{display:block;color:var(--muted);font-size:.78rem;margin-top:3px}
+.code{font-family:var(--mono);font-size:.8rem;color:var(--muted)}
+.chip{display:inline-flex;align-items:center;gap:4px;font-size:.76rem;font-weight:700;border:1.5px solid var(--line);border-radius:10px;padding:0 6px;margin-left:4px;vertical-align:1px}
+.chip i{width:9px;height:9px;border-radius:50%;display:inline-block;border:1px solid rgba(0,0,0,.25)}
+
+.composer{position:fixed;left:0;right:0;bottom:0;padding:12px 16px 16px;background:linear-gradient(transparent,var(--steel) 30%)}
+.cbox{max-width:860px;margin:0 auto;position:relative}
+.cin{display:flex;gap:8px;background:#fff;border:2px solid var(--ink);border-radius:12px;padding:8px}
+.cin input{flex:1;border:none;outline:none;padding:6px 8px;min-width:0;background:transparent}
+.sug{position:absolute;left:0;right:0;bottom:calc(100% + 6px);background:#fff;border:1.5px solid var(--ink);border-radius:10px;box-shadow:0 8px 24px rgba(23,33,43,.18);overflow:hidden;margin:0;padding:4px;list-style:none}
+.sug li{display:flex;align-items:center;gap:10px;padding:7px 10px;border-radius:6px;cursor:pointer}
+.sug li[aria-selected="true"]{background:var(--blue-soft)}
+.sug li .w b{font-weight:700}
+.sug li .w{flex:1}
+.sug li .k{font-size:.74rem;color:var(--muted);border:1px solid var(--line);border-radius:4px;padding:0 5px}
+.sug .hint{font-size:.78rem;color:var(--muted);padding:4px 10px 2px;border-top:1px solid var(--line);margin-top:3px;cursor:default}
+
+/* ---------- Items ---------- */
+.page{max-width:1100px;margin:0 auto;padding:22px 16px 60px}
+.page h1{font-size:1.4rem;margin:0 0 4px}
+.lead{color:var(--muted);margin:0 0 16px;max-width:72ch}
+.panel{background:#fff;border:1.5px solid var(--ink);border-radius:8px;padding:16px 18px;margin-bottom:16px}
+.panel h2{font-size:1.05rem;margin:0 0 12px}
+.frm{display:grid;grid-template-columns:200px minmax(0,1fr);gap:14px 24px;align-items:center;max-width:860px}
+.frm>label,.frm>.lab{font-weight:600;font-size:.95rem}
+.req{color:var(--red);margin-left:3px}
+.frm input[type=text],.frm input[type=number],.frm select{width:100%;border:1.5px solid var(--line);border-radius:6px;padding:8px 10px;background:#fff}
+.frm input:focus,.frm select:focus{border-color:var(--ink)}
+.frm .bad{border-color:var(--red) !important}
+.radios{display:flex;gap:16px;flex-wrap:wrap}
+.radios label{display:inline-flex;align-items:center;gap:6px;font-weight:400}
+.err{color:var(--red);font-size:.86rem;margin:2px 0 0}
+.imgpick{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.imgpick .thumb{width:120px;height:90px;border:1.5px dashed var(--line);border-radius:6px;display:grid;place-items:center;overflow:hidden;background:#f4f6f7;color:var(--muted);font-size:.8rem}
+.imgpick .thumb img{width:100%;height:100%;object-fit:contain}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.acts{display:flex;gap:10px;margin-top:16px;max-width:860px;justify-content:flex-end}
+.tw{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:640px;font-size:.93rem}
+th{text-align:left;font-size:.84rem;color:var(--muted);font-weight:600;padding:8px 10px;border-bottom:1.5px solid var(--ink)}
+td{padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
+td.th img{width:56px;height:42px;object-fit:contain;background:#f4f6f7;border-radius:4px;display:block}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:9px 16px;border-radius:8px;font-size:.92rem}
+
+.lb{position:fixed;inset:0;background:rgba(23,33,43,.72);display:grid;place-items:center;padding:20px;z-index:20}
+.lb figure{margin:0;background:#fff;border-radius:10px;max-width:640px;width:100%;overflow:hidden}
+.lb figure img{width:100%;max-height:60vh;object-fit:contain;background:#f4f6f7;display:block}
+.lb figcaption{padding:12px 16px;display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}
+
+@media (max-width:640px){
+  .frm{grid-template-columns:minmax(0,1fr);gap:6px}
+  .frm>label,.frm>.lab{margin-top:8px}
+  .who{display:none}
+}
+</style>
+</head>
+<body>
+<div class="pick"><b>預覽</b>沒有接後端：文件內容、回答、品項都是範例。新增的品項只存在這個分頁裡，重新整理就不見。黃色這一列不會出現在正式版。</div>
+<div class="top"><div class="brand">Manual Assistant</div><nav class="tabs" id="tabs"></nav><span class="who">Admin</span></div>
+<main id="main"></main>
+<div id="layer"></div>
+
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+/* ---------- 範例文件（推薦字和回答都從這裡來） ---------- */
+const DOC=`PX-3250 Operating Instructions.
+Refilling the ink tanks. Open the ink tank cover and remove the cap. Hold the bottle upright and insert the nozzle. Use INK-003-BK for black, INK-003-C for cyan, INK-003-Y for yellow and INK-003-M for magenta. Do not squeeze the bottle. The tank stops filling automatically when it is full.
+Ink subscription service. Subscribers receive replacement bottles automatically when the ink level is low. To subscribe, open the printer settings and select Subscription. You can cancel your subscription at any time.
+Network setup. Connect the printer to the same subnet as your computer. Open Network Settings, select Wireless, and enter the password. If the printer cannot connect, check the subnet mask and the gateway address, then restart the router.
+Paper jams. Turn off the printer, open the rear cover and pull the paper out slowly. Submit a service request if the paper tears inside the printer.
+Print head cleaning. Run Head Cleaning from the maintenance menu when printouts show missing lines or faded colours.`;
+const ANSWERS=[
+  {k:/refill|ink|tank|bottle|cyan|magenta|yellow|black/i, a:"Open the ink tank cover, remove the cap, and hold the bottle upright while you insert the nozzle [1]. Use INK-003-BK for black, INK-003-C for cyan, INK-003-Y for yellow and INK-003-M for magenta [1]. The tank stops filling automatically when it is full [1]."},
+  {k:/subscri/i, a:"Open the printer settings and select Subscription [1]. Replacement bottles are then sent automatically when the ink level is low, and you can cancel at any time [1]."},
+  {k:/network|wifi|wi-fi|wireless|subnet|router|connect/i, a:"Connect the PX-3250 to the same subnet as your computer, open Network Settings, select Wireless and enter the password [1]. If it cannot connect, check the subnet mask and the gateway address, then restart the router [1]."},
+  {k:/jam|paper|stuck/i, a:"Turn off the printer, open the rear cover and pull the paper out slowly [1]. If the paper tears inside, submit a service request [1]."},
+  {k:/clean|head|faded|lines/i, a:"Run Head Cleaning from the maintenance menu [1]."},
+];
+
+/* ---------- 範例品項與圖 ---------- */
+const COL={B:["Black","#1b1b1b"],C:["Cyan","#00a0d6"],Y:["Yellow","#f3c400"],M:["Magenta","#d4247a"]};
+const svgUrl=s=>"data:image/svg+xml;charset=utf-8,"+encodeURIComponent(s);
+const printerSvg=svgUrl(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 120"><rect x="24" y="22" width="112" height="18" rx="3" fill="#d9dee2" stroke="#17212b" stroke-width="3"/><rect x="14" y="40" width="132" height="52" rx="8" fill="#eef1f3" stroke="#17212b" stroke-width="3"/><rect x="34" y="78" width="92" height="22" rx="2" fill="#fff" stroke="#17212b" stroke-width="3"/><circle cx="124" cy="54" r="4" fill="#2f7d57"/><rect x="22" y="50" width="10" height="22" rx="2" fill="#1b1b1b"/><rect x="34" y="50" width="10" height="22" rx="2" fill="#00a0d6"/><rect x="46" y="50" width="10" height="22" rx="2" fill="#f3c400"/><rect x="58" y="50" width="10" height="22" rx="2" fill="#d4247a"/><text x="80" y="114" font-family="sans-serif" font-size="10" text-anchor="middle" fill="#5a6672">PX-3250</text></svg>`);
+const bottleSvg=c=>svgUrl(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 120"><rect x="70" y="8" width="20" height="14" rx="3" fill="#5a6672"/><path d="M62 22h36v8l8 10v62a8 8 0 0 1-8 8H62a8 8 0 0 1-8-8V40l8-10z" fill="#fff" stroke="#17212b" stroke-width="3"/><rect x="58" y="56" width="44" height="42" rx="3" fill="${COL[c][1]}"/><text x="80" y="82" font-family="sans-serif" font-size="13" font-weight="700" text-anchor="middle" fill="${c==="Y"?"#17212b":"#fff"}">003</text></svg>`);
+let ITEMS=[
+  {id:1,group:"Expected Report",cat:"Printer",name:"PX-3250 Ink Tank Printer",code:"PX-3250",weight:"3.9",unit:"pcs",color:"",img:printerSvg},
+  {id:2,group:"No Expected",cat:"Ink",name:"003 Black Ink Bottle",code:"INK-003-BK",weight:"0.09",unit:"bottle",color:"B",img:bottleSvg("B")},
+  {id:3,group:"No Expected",cat:"Ink",name:"003 Cyan Ink Bottle",code:"INK-003-C",weight:"0.08",unit:"bottle",color:"C",img:bottleSvg("C")},
+  {id:4,group:"No Expected",cat:"Ink",name:"003 Yellow Ink Bottle",code:"INK-003-Y",weight:"0.08",unit:"bottle",color:"Y",img:bottleSvg("Y")},
+  {id:5,group:"No Expected",cat:"Ink",name:"003 Magenta Ink Bottle",code:"INK-003-M",weight:"0.08",unit:"bottle",color:"M",img:bottleSvg("M")},
+];
+let NEXT=6;
+const CATS=["Printer","Ink","Toner","Paper","Network device","Spare part"];
+
+/* ---------- 推薦字 ---------- */
+function vocab(){
+  const freq=new Map();
+  for(const w of DOC.match(/[A-Za-z][A-Za-z'-]{3,}/g)||[]){ const k=w.toLowerCase(); const v=freq.get(k)||{w:k,n:0,item:false}; v.n++; freq.set(k,v); }
+  for(const it of ITEMS){ for(const term of [it.code,it.name]){ const k=term.toLowerCase(); freq.set(k,{w:term,n:(freq.get(k)?.n||0)+50,item:true}); } }   /* 品名、型號排前面 */
+  return [...freq.values()];
+}
+function suggest(word){
+  if(word.length<2) return [];
+  const w=word.toLowerCase();
+  return vocab().filter(v=>v.w.toLowerCase().startsWith(w)&&v.w.toLowerCase()!==w).sort((a,b)=>b.n-a.n||a.w.localeCompare(b.w)).slice(0,5);
+}
+const lastWord=s=>{ const m=s.match(/([A-Za-z0-9][A-Za-z0-9-]*)$/); return m?m[1]:""; };
+
+/* ---------- 品項比對 ---------- */
+function matchItems(q,a){
+  const hit=(txt,it)=>{ const t=txt.toLowerCase(); return [it.code,it.name].some(x=>{ const k=x.toLowerCase(); const i=t.indexOf(k); if(i<0) return false; const b=t[i-1], e=t[i+k.length]; return !(b&&/[a-z0-9]/.test(b))&&!(e&&/[a-z0-9]/.test(e)); }); };
+  const out=[];
+  for(const it of ITEMS){ if(hit(q,it)) out.push({it,why:"Mentioned in your question"}); else if(a&&hit(a,it)) out.push({it,why:"Mentioned in the answer"}); }
+  return out;
+}
+
+/* ---------- 狀態與畫面 ---------- */
+const S={view:"ask",msgs:[],draft:"",sug:[],sel:0,moved:false,busy:false,form:blankForm(),errs:{},editing:null,lb:null};
+function blankForm(){ return {group:"",cat:"",name:"",code:"",weight:"",unit:"",color:"",img:null}; }
+
+function render(){
+  $("tabs").innerHTML=[["ask","Ask"],["items","Items"]].map(([v,l])=>`<button data-view="${v}" ${S.view===v?'aria-current="page"':""}>${l}</button>`).join("");
+  $("main").innerHTML=S.view==="ask"?askHTML():itemsHTML();
+  $("layer").innerHTML=(S.view==="ask"?composerHTML():"")+(S.lb?lbHTML():"");
+  if(S.view==="ask"){ const q=$("q"); q.value=S.draft; }
+}
+const chip=c=>c?`<span class="chip"><i style="background:${COL[c][1]}"></i>${c}</span>`:"";
+function itemCard(m){ const it=m.it; return `<button class="icard" data-open="${it.id}"><span class="im"><img src="${it.img}" alt="${esc(it.name)}"></span><span class="tx"><b>${esc(it.name)}</b><span class="code">${esc(it.code)}</span>${chip(it.color)}<span class="why">${m.why}</span></span></button>`; }
+function askHTML(){
+  if(!S.msgs.length) return `<div class="ask"><div class="hero"><h1>Ask about your manuals</h1><p>Start typing: suggestions appear after two letters. Try “sub”, “ref”, “INK” or “PX”.</p>
+    <div class="tries">${["How do I refill INK-003-C?","How do I set up the network on the PX-3250?","How do I refill the ink?","What is the price of the toner?"].map(x=>`<button data-try="${esc(x)}">${esc(x)}</button>`).join("")}</div></div></div>`;
+  return `<div class="ask">${S.msgs.map(m=>m.role==="user"?`<div class="msg user"><p>${esc(m.text)}</p></div>`
+    :`<div class="msg bot"><div class="card"><p class="body ${m.nf?"notfound":""}">${esc(m.text).replace(/\[(\d+)\]/g,'<span class="cite">$1</span>')}${m.done?"":"▍"}</p>
+      ${m.done&&m.items.length?`<div class="items"><h3>Related items (${m.items.length})</h3><div class="itemrow">${m.items.map(itemCard).join("")}</div></div>`:""}</div></div>`).join("")}</div>`;
+}
+function composerHTML(){
+  const w=lastWord(S.draft);
+  const list=S.sug.length?`<ul class="sug" id="sug" role="listbox">${S.sug.map((v,i)=>{ const n=w.length; return `<li role="option" data-pick="${i}" aria-selected="${i===S.sel}"><span class="w"><b>${esc(v.w.slice(0,n))}</b>${esc(v.w.slice(n))}</span>${v.item?'<span class="k">Item</span>':""}</li>`; }).join("")}<li class="hint" aria-hidden="true">Tab to complete · ↑↓ then Enter to choose · Esc to close</li></ul>`:"";
+  return `<div class="composer"><div class="cbox">${list}<form class="cin" id="askf"><input id="q" autocomplete="off" placeholder="Type your question" aria-label="Question" aria-autocomplete="list" ${S.sug.length?'aria-controls="sug"':""}><button class="btn primary" ${S.busy?"disabled":""}>Ask</button></form></div></div>`;
+}
+function itemsHTML(){
+  const f=S.form, e=S.errs, ed=S.editing!=null;
+  const radio=(name,opts,val)=>`<div class="radios">${opts.map(([v,l])=>`<label><input type="radio" name="${name}" value="${v}" ${val===v?"checked":""}> ${l}</label>`).join("")}</div>`;
+  const field=(id,label,req,html)=>`<label for="${id}">${label}${req?'<span class="req">*</span>':""}</label><div>${html}${e[id]?`<p class="err">${e[id]}</p>`:""}</div>`;
+  return `<div class="page"><h1>Items</h1><p class="lead">Register an item with its picture. When a question or an answer mentions the item name or item code, the picture is shown under the answer.</p>
+  <section class="panel"><h2>${ed?"Edit item":"Add item"}</h2><form id="itemf" novalidate><div class="frm">
+    <span class="lab">Group<span class="req">*</span></span><div>${radio("group",[["No Expected","No Expected"],["Expected Report","Expected Report"]],f.group)}${e.group?`<p class="err">${e.group}</p>`:""}</div>
+    ${field("cat","Category",true,`<select id="cat" class="${e.cat?"bad":""}"><option value="" ${!f.cat?"selected":""} disabled>Please select a category</option>${CATS.map(c=>`<option ${f.cat===c?"selected":""}>${c}</option>`).join("")}</select>`)}
+    ${field("name","Item Name",true,`<input type="text" id="name" value="${esc(f.name)}" class="${e.name?"bad":""}">`)}
+    ${field("code","Item Code",true,`<input type="text" id="code" value="${esc(f.code)}" class="${e.code?"bad":""}">`)}
+    ${field("weight","Item Weight",false,`<input type="text" id="weight" inputmode="decimal" value="${esc(f.weight)}" class="${e.weight?"bad":""}">`)}
+    ${field("unit","Item Unit",true,`<input type="text" id="unit" value="${esc(f.unit)}" class="${e.unit?"bad":""}">`)}
+    <span class="lab">Item Color</span><div>${radio("color",[["B","B"],["C","C"],["Y","Y"],["M","M"]],f.color)}</div>
+    <span class="lab">Picture<span class="req">*</span></span><div><div class="imgpick"><span class="thumb">${f.img?`<img src="${f.img}" alt="">`:"No picture"}</span><input type="file" id="img" accept="image/png,image/jpeg" class="sr"><button type="button" class="btn" data-act="pickimg">${f.img?"Change picture":"Choose picture"}</button></div>${e.img?`<p class="err">${e.img}</p>`:""}</div>
+  </div><div class="acts">${ed?`<button type="button" class="btn" data-act="cancel">Cancel</button>`:""}<button class="btn primary">${ed?"Save changes":"Add item"}</button></div></form></section>
+  <section class="panel"><h2>${ITEMS.length} items</h2><div class="tw"><table><thead><tr><th>Picture</th><th>Item Name</th><th>Item Code</th><th>Category</th><th>Group</th><th>Unit</th><th>Color</th><th></th></tr></thead><tbody>
+  ${ITEMS.map(it=>`<tr><td class="th"><img src="${it.img}" alt=""></td><td>${esc(it.name)}</td><td class="code">${esc(it.code)}</td><td>${esc(it.cat)}</td><td>${esc(it.group)}</td><td>${esc(it.unit)}${it.weight?` · ${esc(it.weight)} kg`:""}</td><td>${chip(it.color)||"—"}</td><td style="white-space:nowrap"><button class="btn small" data-edit="${it.id}">Edit</button> <button class="btn small danger" data-del="${it.id}">Delete</button></td></tr>`).join("")}
+  </tbody></table></div></section></div>`;
+}
+function lbHTML(){ const it=ITEMS.find(x=>x.id===S.lb); if(!it) return ""; return `<div class="lb" data-act="closelb"><figure><img src="${it.img}" alt="${esc(it.name)}"><figcaption><span><b>${esc(it.name)}</b> <span class="code">${esc(it.code)}</span>${chip(it.color)}<br><span class="code">${esc(it.cat)} · ${esc(it.unit)}${it.weight?` · ${esc(it.weight)} kg`:""}</span></span><button class="btn" data-act="closelb" data-autofocus>Close</button></figcaption></figure></div>`; }
+function toast(t){ const d=document.createElement("div"); d.className="toast"; d.role="status"; d.textContent=t; document.body.appendChild(d); setTimeout(()=>d.remove(),1800); }
+
+/* ---------- 推薦字的操作 ---------- */
+function refreshSug(){ S.sug=suggest(lastWord(S.draft)); S.sel=0; S.moved=false; const box=document.querySelector(".cbox"); if(!box) return;
+  const old=$("sug"); const html=composerHTML(); const tmp=document.createElement("div"); tmp.innerHTML=html; const nu=tmp.querySelector("#sug");
+  if(old) old.remove(); if(nu) box.prepend(nu); $("q").setAttribute("aria-controls",nu?"sug":""); }
+function accept(i){ const v=S.sug[i]; if(!v) return; const w=lastWord(S.draft); S.draft=S.draft.slice(0,S.draft.length-w.length)+v.w+" "; const q=$("q"); q.value=S.draft; q.focus(); S.sug=[]; refreshSug(); }
+
+/* ---------- 回答（模擬） ---------- */
+async function ask(text){
+  text=text.trim(); if(!text||S.busy) return;
+  S.msgs.push({role:"user",text}); const bot={role:"bot",text:"",done:false,items:[],nf:false}; S.msgs.push(bot);
+  S.draft=""; S.sug=[]; S.busy=true; render(); window.scrollTo(0,document.body.scrollHeight);
+  const hit=ANSWERS.find(x=>x.k.test(text)); const full=hit?hit.a:"Not found in the manual."; bot.nf=!hit;
+  for(const tok of full.match(/\S+\s*/g)){ bot.text+=tok; await new Promise(r=>setTimeout(r,25)); const p=document.querySelectorAll(".msg.bot .body"); const el=p[p.length-1]; if(el) el.innerHTML=esc(bot.text).replace(/\[(\d+)\]/g,'<span class="cite">$1</span>')+"▍"; }
+  bot.done=true; bot.items=matchItems(text,hit?full:""); S.busy=false; render(); window.scrollTo(0,document.body.scrollHeight); $("q").focus();
+}
+
+/* ---------- 品項表單 ---------- */
+function readForm(){ const f=S.form; for(const k of ["cat","name","code","weight","unit"]){ const el=$(k); if(el) f[k]=el.value.trim(); }
+  f.group=(document.querySelector('input[name=group]:checked')||{}).value||""; f.color=(document.querySelector('input[name=color]:checked')||{}).value||""; }
+function validate(){ const f=S.form, e={};
+  if(!f.group) e.group="Choose a group."; if(!f.cat) e.cat="Please select a category."; if(!f.name) e.name="Enter the item name."; if(!f.code) e.code="Enter the item code.";
+  if(f.weight&&!/^\d+(\.\d+)?$/.test(f.weight)) e.weight="Enter a number, for example 0.08.";
+  if(!f.unit) e.unit="Enter the unit, for example pcs or bottle."; if(!f.img) e.img="Choose a picture.";
+  const dup=ITEMS.find(x=>x.id!==S.editing&&x.code.toLowerCase()===f.code.toLowerCase()); if(f.code&&dup) e.code=`This code is already used by “${dup.name}”.`;
+  return e; }
+
+document.addEventListener("click",e=>{
+  const t=e.target.closest("button,[data-pick],[data-act],li"); if(!t) return;
+  if(t.dataset.view){ readFormIfAny(); S.view=t.dataset.view; S.sug=[]; render(); return; }
+  if(t.dataset.try){ ask(t.dataset.try); return; }
+  if(t.dataset.pick!=null){ e.preventDefault(); accept(+t.dataset.pick); return; }
+  if(t.dataset.open){ S.lb=+t.dataset.open; render(); document.querySelector("[data-autofocus]")?.focus(); return; }
+  if(t.dataset.act==="closelb"&&(e.target===t||t.tagName==="BUTTON")){ S.lb=null; render(); return; }
+  if(t.dataset.act==="pickimg"){ $("img").click(); return; }
+  if(t.dataset.act==="cancel"){ S.editing=null; S.form=blankForm(); S.errs={}; render(); return; }
+  if(t.dataset.edit){ const it=ITEMS.find(x=>x.id===+t.dataset.edit); S.editing=it.id; S.form={...it}; S.errs={}; render(); window.scrollTo(0,0); return; }
+  if(t.dataset.del){ const it=ITEMS.find(x=>x.id===+t.dataset.del); if(confirmDel(it)){ ITEMS=ITEMS.filter(x=>x!==it); if(S.editing===it.id){ S.editing=null; S.form=blankForm(); } render(); toast(`Deleted “${it.name}”.`); } return; }
+});
+function readFormIfAny(){ if($("itemf")) readForm(); }
+function confirmDel(it){ return window.__noConfirm?true:confirm(`Delete “${it.name}”?`); }
+document.addEventListener("submit",e=>{
+  e.preventDefault();
+  if(e.target.id==="askf"){ ask($("q").value); return; }
+  if(e.target.id==="itemf"){ readForm(); S.errs=validate(); if(Object.keys(S.errs).length){ render(); document.querySelector(".bad, .err")?.scrollIntoView({block:"center"}); return; }
+    if(S.editing!=null){ const i=ITEMS.findIndex(x=>x.id===S.editing); ITEMS[i]={...S.form,id:S.editing}; toast("Saved."); }
+    else { ITEMS.push({...S.form,id:NEXT++}); toast(`Added “${S.form.name}”. Try asking about ${S.form.code}.`); }
+    S.editing=null; S.form=blankForm(); S.errs={}; render(); }
+});
+document.addEventListener("change",e=>{
+  if(e.target.id==="img"&&e.target.files[0]){ readForm(); const fr=new FileReader(); fr.onload=()=>{ S.form.img=fr.result; delete S.errs.img; render(); }; fr.readAsDataURL(e.target.files[0]); }
+});
+document.addEventListener("input",e=>{ if(e.target.id==="q"){ S.draft=e.target.value; refreshSug(); } });
+document.addEventListener("keydown",e=>{
+  if(e.key==="Escape"&&S.lb){ S.lb=null; render(); return; }
+  if(e.target.id!=="q"||!S.sug.length) return;
+  if(e.key==="ArrowDown"||e.key==="ArrowUp"){ e.preventDefault(); S.moved=true; S.sel=(S.sel+(e.key==="ArrowDown"?1:-1)+S.sug.length)%S.sug.length; document.querySelectorAll("#sug li[data-pick]").forEach((li,i)=>li.setAttribute("aria-selected",i===S.sel)); }
+  else if(e.key==="Tab"||(e.key==="Enter"&&S.moved)){ e.preventDefault(); accept(S.sel); }   /* 沒用上下鍵選過時，Enter 照常送出問題 */
+  else if(e.key==="Escape"){ S.sug=[]; $("sug")?.remove(); $("q").setAttribute("aria-controls",""); }   /* 只關掉，不重新找推薦字 */
+});
+render();
+</script>
+</body>
+</html>
