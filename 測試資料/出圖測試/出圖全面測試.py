@@ -213,6 +213,9 @@ with sync_playwright() as p:
     pg.fill("[data-form=addUser] [name=username]", "bob"); pg.fill("[data-form=addUser] [name=name]", "Bob"); pg.fill("[data-form=addUser] [name=password]", "Passw0rd!b")
     pg.click("[data-form=addUser] [data-act=submit]"); pg.wait_for_selector(".modal", state="detached")
     pg.click("nav.tabs button:has-text('Access')"); pg.click("[data-act=accuser][data-u=bob]"); pg.wait_for_timeout(600)
+    chk("新的使用者預設全部打勾", pg.locator("[data-acc=root]").is_checked())
+    pg.locator("[data-acc=root]").uncheck(); pg.wait_for_timeout(600)           # 先全部取消，再只給兩樣
+    chk("取消「All manuals」後全部都沒勾", not any(pg.locator(".ac-tree input").nth(i).is_checked() for i in range(pg.locator(".ac-tree input").count())))
     pg.locator(".ac-tree li", has_text="Printex_Office_Printing_Guide").locator("input").check(); pg.wait_for_timeout(600)
     pg.locator(".ac-tree li.folder", has_text="Inkjet").first.locator("input").check(); pg.wait_for_timeout(800)
     ctx2 = br.new_context(viewport={"width": 1100, "height": 760}); pb = ctx2.new_page(); pb.on("pageerror", lambda e: errs.append("bob:" + str(e)))

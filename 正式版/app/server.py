@@ -132,7 +132,8 @@ async def add_user(request: Request):
         return err(f"The password must be at least {auth.MIN_PW} characters.")
     if db.one("SELECT id FROM users WHERE username = ?", (un,)):
         return err("That username is already taken.")
-    db.ex("INSERT INTO users(username, name, role, active, pw) VALUES(?, ?, ?, 1, ?)", (un, name, role, auth.hash_pw(pw)))
+    uid = db.ex("INSERT INTO users(username, name, role, active, pw) VALUES(?, ?, ?, 1, ?)", (un, name, role, auth.hash_pw(pw)))
+    db.ex("INSERT OR IGNORE INTO grants(user_id, node) VALUES(?, 'root')", (uid,))     # 新的使用者預設看得到全部，管理員再到權限頁取消不給看的
     return {"ok": True}
 
 

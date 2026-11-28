@@ -252,14 +252,19 @@ def _cos(q, s, chunks, sims):
 
 
 def _ranked(q, s, chunks, sims):
-    """排名和找手冊段落一樣：關鍵字排名＋意思排名合在一起（關鍵字只影響名次，不會把沒對到字的排除）。
-    回傳 [(項目, 意思分數)]，照合併後的名次排。"""
+    """先把意思分數不到 itemSim 的去掉（不夠像的不管關鍵字對到多少都不算），
+    剩下的再用關鍵字排名＋意思排名合在一起排（和找手冊段落一樣）。
+    回傳 (留下來的 [(項目, 意思分數, 關鍵字分數)] 照合併名次排, 全部裡最高的意思分數)。"""
     sims = _cos(q, s, chunks, sims)
+    best = max((sims.get(c["cid"], 0) for c in chunks), default=None)
+    keep = [c for c in chunks if sims.get(c["cid"], 0) >= s["itemSim"] / 100]
+    kw = {c["cid"]: sc for c, sc in search.rank_keyword(keep, expand(q, s.get("synonyms")))} if keep else {}
     score = {}
-    for arr in (search.rank_keyword(chunks, expand(q, s.get("synonyms"))), sorted(((c, sims.get(c["cid"], 0)) for c in chunks), key=lambda x: -x[1])):
-        for i, (c, _) in enumerate(arr):
+    for arr in (sorted(keep, key=lambda c: -kw.get(c["cid"], 0)), sorted(keep, key=lambda c: -sims.get(c["cid"], 0))):
+        for i, c in enumerate(arr):
             score[c["cid"]] = score.get(c["cid"], 0) + 1 / (60 + i + 1)
-    return sorted(((c, sims.get(c["cid"], 0)) for c in chunks), key=lambda x: -score.get(x[0]["cid"], 0))
+    keep.sort(key=lambda c: -score[c["cid"]])
+    return [(c, sims.get(c["cid"], 0), round(kw.get(c["cid"], 0), 3)) for c in keep], best
 
 
 def related_items(user, q, answer, s, scope=None, sims=None, ctx=(), pick_cid=None, pending=()):
@@ -271,10 +276,11 @@ def related_items(user, q, answer, s, scope=None, sims=None, ctx=(), pick_cid=No
     3. 客戶這一句有某張圖的型號（整個詞）→ 出那幾張。回答裡順口提到的型號不算。
     4. 這一句沒講型號：接「最後講的那個型號」（ctx 是前幾則訊息照時間排，客戶打的字、或已經出過的圖的型號），
        只在那個型號和描述寫到它的圖裡找。中途換了型號，就接新的。
-    5. 在「全部的圖」裡排名（包括這個人看不到的）：關鍵字＋意思合併排名，第一名的意思分數要夠像（itemSim）。
+    5. 在「全部的圖」裡找（包括這個人看不到的）：意思分數不到 itemSim 的先去掉，剩下的用關鍵字＋意思合併排名。
        - 第一名是這個人看不到的 → 什麼都不出，也不列候選（不拿別的圖頂替）。
        - 只有它明顯最像 → 出它；好幾張差不多（差 itemGap 以內）→ 列這個人看得到的那幾張請他選。
-       - 接著前面的型號問：第一名是機器本身、它的耗材也差不多像（或反過來）→ 兩個都列出來請客戶選。
+       - 接著前面的型號問：第一名是機器本身、它的耗材也差不多像（或反過來），而且客人的話裡沒有字只對到其中一個
+         （兩個的關鍵字分數一樣）→ 兩個都列出來請客戶選；客人的話已經指向其中一個（例如說了 cartridge）→ 只出那一個。
     """
     t0 = time.time()
     took = lambda: round(time.time() - t0, 2)
@@ -311,18 +317,23 @@ def related_items(user, q, answer, s, scope=None, sims=None, ctx=(), pick_cid=No
     if ctx_models:
         near = [c for c in every if any(_model_hit(m, c["text"]) for m in ctx_models)]
         cand = near or every
-    ranked = _ranked(q, s, cand, sims)
-    if not ranked or ranked[0][1] < s["itemSim"] / 100:
-        return [], [], took(), (ranked[0][1] if ranked else None)
-    best, top = ranked[0]
+    ranked, high = _ranked(q, s, cand, sims)
+    if not ranked:
+        return [], [], took(), high
+    best, top, best_kw = ranked[0]
     if best["doc_id"] not in pick:
         return [], [], took(), top                     # 最符合的是這個人看不到的：不出，也不拿別的頂替
-    close = [c for c, sc in ranked if abs(sc - top) <= s["itemGap"] / 100]     # 和第一名的意思分數差不多（高一點低一點都算）
+    close = [c for c, sc, _ in ranked if abs(sc - top) <= s["itemGap"] / 100]     # 和第一名的意思分數差不多（高一點低一點都算）
     if ctx_models:
         own = lambda c: item(c).get("model") in ctx_models
-        other = next((c for c, sc in ranked[1:] if own(c) != own(best) and abs(sc - top) <= CTX_GAP), None)
-        if other is not None and other not in close:
-            close.append(other)                        # 機器本身和它的耗材都差不多像：兩個都列
+        other = next(((c, k) for c, sc, k in ranked[1:] if own(c) != own(best) and abs(sc - top) <= CTX_GAP), None)
+        if other is not None:
+            oc, ok_ = other
+            if ok_ == best_kw:
+                if oc not in close:
+                    close.append(oc)                   # 機器本身和它的耗材都差不多像，客人的話也沒指向哪一個：兩個都列
+            elif ok_ > best_kw:
+                close = [oc if c is best else c for c in close if c is not oc]     # 客人的話對到的是另一個（例如說了 cartridge）：出那一個
     close = [c for c in close if c["doc_id"] in pick]
     if len(close) == 1:
         return [view(close[0], "similar")], [], took(), top
@@ -331,7 +342,7 @@ def related_items(user, q, answer, s, scope=None, sims=None, ctx=(), pick_cid=No
 
 def related_links(user, q, s, scope=None, sims=None):
     """回答之後找要附上的連結（客戶自己放的資料庫網址）。只看描述，規則和出圖一樣：
-    在全部的連結裡排名（關鍵字＋意思合併，包括這個人看不到的），第一名的意思分數要夠像（itemSim）；
+    在全部的連結裡找（包括這個人看不到的）：意思分數不到 itemSim 的先去掉，剩下的用關鍵字＋意思合併排名；
     第一名是這個人看不到的 → 不出；只有它明顯最像 → 出它；好幾個差不多（差 itemGap 以內）→ 列出看得到的請客戶選。
     回傳 (連結清單, 是不是「好幾個差不多、請客戶選」, 花了幾秒, 最好那個的意思分數)。
     """
@@ -344,11 +355,13 @@ def related_links(user, q, s, scope=None, sims=None):
     every = [c for c in ix["chunks"] if c["kind"] == "link" and (scope is None or c["doc_id"] in set(scope))]
     if not any(c["doc_id"] in pick for c in every):
         return [], False, 0.0, None
-    ranked = _ranked(q, s, every, sims)
-    best, top = ranked[0]
-    if top < s["itemSim"] / 100 or best["doc_id"] not in pick:
+    ranked, high = _ranked(q, s, every, sims)
+    if not ranked:
+        return [], False, round(time.time() - t0, 2), high
+    best, top, _ = ranked[0]
+    if best["doc_id"] not in pick:
         return [], False, round(time.time() - t0, 2), top
-    close = [c for c, sc in ranked if abs(sc - top) <= s["itemGap"] / 100 and c["doc_id"] in pick][:5]
+    close = [c for c, sc, _ in ranked if abs(sc - top) <= s["itemGap"] / 100 and c["doc_id"] in pick][:5]
     view = lambda c: {"cid": c["cid"], "doc_id": c["doc_id"], "url": (ix["docs"][c["doc_id"]].get("item") or {}).get("url", ""), "caption": ix["docs"][c["doc_id"]].get("caption") or c["text"]}
     return [view(c) for c in close], len(close) > 1, round(time.time() - t0, 2), top
 
