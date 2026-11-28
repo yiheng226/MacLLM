@@ -1,0 +1,328 @@
+from openpyxl import Workbook
+from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
+from openpyxl.formatting.rule import FormulaRule
+from openpyxl.worksheet.datavalidation import DataValidation
+OUT = "/home/claude/macllm/測試報告/測試報告.xlsx"
+MAC = "MacBook Pro（mac-home，M5、16GB、macOS 26.5）＋ Chrome"
+CLOUD = "開發環境（雲端）＋ 無畫面瀏覽器"
+REAL = "回答 phi4-mini、找資料 nomic-embed-text、出題 gemma4:e4b"
+FAKE = "假模型（照固定規則回答）"
+# 批次：編號, 日期時間, 測什麼, 機器, 模型, 程式版本, 開畫面, 有明細, 通過(沒明細時), 失敗(沒明細時), 備註
+B = [
+ ("B01","2026-10-04～10-07","正式版後端（帳號、文件、提問、權限、設定）",CLOUD,FAKE,"10 月打包版","否",False,119,0,"只剩總數，明細在環境更換時遺失"),
+ ("B02","2026-10-04～10-07","正式版畫面（提問、出處、文件管理、權限、設定）",CLOUD,FAKE,"10 月打包版","否",False,94,0,"只剩總數，明細在環境更換時遺失"),
+ ("B03","2026-10-04～10-07","正式版文件頁拖曳、右鍵、固定窗格",CLOUD,FAKE,"10 月打包版","否",False,44,0,"只剩總數，明細在環境更換時遺失"),
+ ("B04","2026-10-04～10-07","試驗版後端（切法、找資料、往下找、前後段）",CLOUD,FAKE,"10 月打包版","否",False,58,0,"只剩總數，明細在環境更換時遺失"),
+ ("B05","2026-10-04～10-07","試驗版畫面",CLOUD,FAKE,"10 月打包版","否",False,40,0,"只剩總數，明細在環境更換時遺失"),
+ ("B06","2026-10-04～10-07","啟動檔 Start、Stop",CLOUD,"不需模型","10 月打包版","否",False,14,0,"只剩總數，明細在環境更換時遺失"),
+ ("B07","2026-10-04～10-07","升級時現有使用者自動取得權限",CLOUD,"不需模型","10 月打包版","否",False,7,0,"只剩總數，明細在環境更換時遺失"),
+ ("B08","2026-10-07","Test 分頁後端",CLOUD,FAKE,"10/7 打包版","否",False,41,0,"只剩總數"),
+ ("B09","2026-10-07","Test 分頁畫面",CLOUD,FAKE,"10/7 打包版","否",False,31,1,"失敗那 1 項是測試把故意送錯的請求記成錯誤，不是程式問題；只剩總數"),
+ ("B10","2026-10-15","Word 與刪除對話：後端",CLOUD,FAKE,"10/15 打包版","否",False,38,0,"只剩總數"),
+ ("B11","2026-10-15","Word 與刪除對話：畫面",CLOUD,FAKE,"10/15 打包版","否",False,29,0,"只剩總數；同時重跑 Test 分頁後端 41 項全過"),
+ ("B12","2026-11-28 約 01:25","預覽頁：打字推薦字、品項出圖、登錄品項",CLOUD,"不需模型（預覽頁）","0984176","否",False,34,0,"第一次跑 32 過 2 失敗：Esc 會重新跳出推薦字（已修）、1 項測試寫錯"),
+ ("B13","2026-11-28 約 13:05","預覽頁：品項改成牌子、型號、照片必填",CLOUD,"不需模型（預覽頁）","f277004","否",False,38,0,""),
+ ("B14","2026-11-28 約 13:20","預覽頁：推薦整句問題（像 Google）",CLOUD,"不需模型（預覽頁）","8b9a83e","否",False,36,0,"中間 3 項失敗都是測試的等待寫法不對，修測試後全過"),
+ ("M01","2026-11-28 13:45","第一次真模型測試（直接呼叫系統，沒開畫面）",MAC,REAL,"8b9a83e","否",True,None,None,"測試手冊只有 3 頁，找資料和往下找沒被真正考到"),
+ ("M02","2026-11-28 14:06","第一次開畫面的完整流程",MAC,REAL,"8b9a83e","是",True,None,None,""),
+ ("M03","2026-11-28 14:11","截圖檢查各頁畫面（你回報跑版後）",MAC,"不需模型","8b9a83e","否（截圖）",True,None,None,"之後你要求所有測試都開畫面"),
+ ("M04","2026-11-28 14:17","修跑版後的畫面檢查（不同視窗寬度）",MAC,"不需模型","3fa7166","是",True,None,None,""),
+ ("M05","2026-11-28 14:20","修跑版後的完整流程（確認沒改壞）",MAC,REAL,"3fa7166","是",True,None,None,""),
+ ("B15","2026-11-28 約 22:50","正式版：圖片併入品項、出圖兩種方式、推薦問題（後端＋畫面）",CLOUD,FAKE,"deca137","否",True,None,None,"先在開發環境抓程式錯誤；準確率以 M06 真模型為準"),
+ ("M06","2026-11-28 23:10","出圖比較（乙、丙）＋推薦問題準不準",MAC,"回答 phi4-mini、找資料 nomic-embed-text","deca137","是",True,None,None,"準確率和速度見「出圖比較」「推薦問題」兩頁"),
+ ("M07","2026-11-28 23:20","加了出圖和推薦問題之後的完整流程（確認沒改壞）",MAC,REAL,"deca137","是",True,None,None,""),
+]
+B.sort(key=lambda b: b[0])   # 照批次編號排
+P, F, N = "通過", "失敗", "未測到"
+D = []  # 批次, 類別, 測試項目, 預期, 實際, 結果, 備註
+def add(b, cat, item, exp, act, res, note=""): D.append((b, cat, item, exp, act, res, note))
+# M01
+add("M01","環境","在 Mac 上安裝執行環境","裝得起來、能啟動","Python 3.14、PyMuPDF 2.2（比開發時新），正常啟動",P)
+add("M01","文件","放入測試手冊 PDF","處理完成、可以找","3 頁切成 3 段，比對處理 1.0 秒",P)
+add("M01","Test 分頁","自動出題（要 8 題有答案、3 題沒答案）","出得出題目","出了 3＋3 題",P,"只有 3 頁字數夠，所以只出 3 題有答案的；出題 84 秒")
+add("M01","找資料","正確段落排在前 3 名","3 題都在前 3","3 題都在前 3（2 題第 1、1 題第 2）",P,"手冊只有 3 段、每題拿 3 段，等於整份都給了，沒有真正考到")
+add("M01","回答","有答案的題目答出來","3 題都答","3 題都答",P)
+add("M01","回答","文件沒有的題目說找不到","3 題都拒答","3 題都說 Not found in the manual.",P)
+add("M01","往下找","第一輪找不到時往下多找一批","有觸發","一次都沒觸發",N,"手冊沒有第 4 段可以找")
+add("M01","引用","引用格式不寫成 [2, 3]","全部是 [2][3] 這種","5 則回答都正確",P)
+add("M01","引用","引用編號不超出出處數量","沒有超出","沒有超出",P)
+add("M01","速度","第一個字出來的時間","6 秒內（需求書）","第一題 3.7 秒（模型剛載入），之後 0.1～1.3 秒",P)
+add("M01","速度","回答速度","每秒至少 3 字（需求書）","每秒約 13～16 個英文單字",P)
+# M02 / M05 完整流程
+for b in ("M02","M05","M07"):
+    add(b,"登入","第一次設定管理員並登入","進到主畫面","進到主畫面",P)
+    add(b,"設定","設定回答和找資料的模型","存好","存好",P)
+    add(b,"文件","放入測試手冊 PDF，用系統建議的切法","處理完成","處理完成",P)
+    for i in range(1,4):
+        add(b,"提問",f"手冊裡有的第 {i} 題：有回答、有出處","有回答、有出處","有回答、有出處",P,"題目和回答見「問答」頁")
+        add(b,"引用",f"第 {i} 題的引用不寫成 [2, 3]","沒有","沒有",P)
+        add(b,"出處",f"第 {i} 題點出處，右邊打開原頁面並框出段落","有框","有框",P)
+    add(b,"回答","手冊沒有的題目（保固）說找不到","說找不到","說找不到",P,"模型多寫了一個 [1]，系統仍正確判斷為找不到，畫面沒有多出點不到的 [1]")
+    add(b,"Test 分頁","用 gemma4:e4b 出題（3 題有答案、2 題沒答案）","出得出題目","出了 5 題",P)
+    stats = {"M02": ("3 of 3","3 of 3","3 of 3","2 of 2","0","1.1 秒","1.6 秒"), "M05": ("1 of 3","3 of 3","3 of 3","2 of 2","0","0.7 秒","1.4 秒"), "M07": ("3 of 3","3 of 3","3 of 3","2 of 2","0","1.1 秒","1.2 秒")}[b]
+    add(b,"Test 分頁","有答案的題目全部答出","3 of 3",stats[2],P,f"正確段落排第 1：{stats[0]}；前 3 名內：{stats[1]}")
+    add(b,"Test 分頁","沒有亂編","0",stats[4],P,f"正確拒答 {stats[3]}；第一個字中間值 {stats[5]}、整段 {stats[6]}")
+    add(b,"畫面","整個流程沒有程式錯誤","沒有","沒有",P)
+# B15（開發環境、假模型）
+for item, exp, act in [
+ ("圖片的牌子、型號、描述都沒填","擋下並提示至少填一個","擋下：Fill in at least one of Brand, Model or Description."),
+ ("只填型號（加牌子、顏色）的圖片","收進來","收進來，處理完成"),
+ ("只填描述、不是產品的圖（接線圖）","收進來","收進來，處理完成"),
+ ("不重新上傳，改圖片的資料","改得動，找資料用的文字跟著更新","改好，預覽看到新的牌子、型號、名稱、描述"),
+ ("改資料時全部清空","擋下","擋下"),
+ ("問題裡有型號（乙）","出那張圖","出了 PX-3250"),
+ ("型號只差一點（px-3250x）（乙）","不算出現型號","沒出圖"),
+ ("交給回答模型選（丙）","出模型選的圖","出了 PX-3250"),
+ ("舊對話打開","還看得到當時附的圖","看得到"),
+ ("附上的圖片能打開（權限檢查）","打得開","打得開"),
+ ("設定存一個不存在的出圖方式","擋下","擋下"),
+ ("推薦問題：打 2 個字、不分大小寫","照被問過的次數排","照次數排，大小寫都找得到"),
+ ("推薦問題：只打 1 個字","不給","不給"),
+ ("畫面：上傳視窗沒填任何一項","就地提示，已選的檔案還在","就地提示，檔案還在"),
+ ("畫面：推薦問題上下鍵＋Enter","只填進框，不送出","只填進框"),
+ ("畫面：回答下面的相關品項、點了放大、Esc 關閉","正常","正常"),
+ ("畫面：設定頁出圖方式三選一、門檻","正常","正常"),
+ ("畫面：沒有程式錯誤","沒有","沒有")]:
+    add("B15","出圖與推薦" if "推薦" in item or "圖" in item or "型號" in item else "畫面",item,exp,act,P)
+D[-4] = D[-4][:6] + ("第一次跑時發現：沒填就按送出，已選的檔案會被清掉；改成就地提示後重跑通過",)
+# M06（Mac、真模型）
+for item, exp, act, res, note in [
+ ("設定回答 phi4-mini、找資料 nomic-embed-text、出圖方式乙","存好","存好",P,""),
+ ("在畫面放入 16 頁測試手冊＋ 9 張品項圖（逐欄填牌子、型號、選填欄位）","10 份都處理完成","10 份都處理完成",P,""),
+ ("只填描述的接線圖","收得進去","收得進去",P,""),
+ ("牌子、型號、描述都沒填","擋下，選好的檔案還在","擋下，檔案還在",P,""),
+ ("乙：24 題出圖","有用","召回 0.95、精準 0.37、無關題 0 題亂出",P,"該出的幾乎都出了，但常多出同類的圖（例如問 cyan 墨水，4 色墨水都出）；詳見「出圖比較」"),
+ ("改成丙（交給回答模型選）","存好","存好",P,""),
+ ("丙：24 題出圖","有用","召回 0.67、精準 0.39、無關題 2 題亂出",P,"phi4-mini 選圖不穩：該出的漏掉、無關的題目也出圖；詳見「出圖比較」"),
+ ("推薦問題：每題打到一半以前出現","24 題都出現","24 題都出現，最多打 10 個字",P,"詳見「推薦問題」"),
+ ("推薦問題：選了只填進框，不送出","24 題都對","24 題都對",P,""),
+ ("點相關品項會放大","放大","放大",P,""),
+ ("畫面沒有程式錯誤","沒有","沒有",P,"")]:
+    add("M06","出圖與推薦",item,exp,act,res,note)
+# M03
+add("M03","畫面","提問頁打開出處時的版面","三欄都夠寬","中間只剩 262 寬：問題泡泡擠成一行幾個字、出處檔名被切、Look in 的 All manuals 不見",F,"原因：長標題把左邊對話清單撐到 466（應為 264）")
+add("M03","畫面","Test 分頁四個欄位對齊","輸入框在同一條線","最右邊標題折兩行，它的輸入框低一截",F)
+add("M03","畫面","提問頁沒開出處時","正常","正常",P,"Hide conversations 看起來蓋住訊息，量過後是訊息捲出畫面，不是蓋住")
+for pg in ("使用者頁","權限頁","文件頁","設定頁","新增檔案視窗"):
+    add("M03","畫面",f"{pg}版面","沒有跑版","沒有跑版",P)
+add("M03","回答","答找不到時，畫面上不出現多餘的 [1]","沒有","沒有",P)
+# M04
+add("M04","畫面","1300 寬、沒開出處：對話清單寬度","264","264",P)
+for w,chat in ((1440,542),(1300,464),(1180,397),(1121,364)):
+    add("M04","畫面",f"{w} 寬、開著出處：對話清單 264、中間至少 360","264／≥360",f"264／{chat}",P)
+    add("M04","畫面",f"{w} 寬、開著出處：出處檔名完整、Look in 顯示 All manuals","完整","完整",P)
+for w,chat in ((1100,616),(900,504)):
+    add("M04","畫面",f"{w} 寬、開著出處：對話清單自動收起","收起，中間 ≥360",f"收起，中間 {chat}",P)
+for w in (1300,1000,900):
+    add("M04","畫面",f"{w} 寬：Test 分頁四個輸入框對齊","同一條線","同一條線",P)
+add("M04","畫面","800 寬：Test 分頁變兩欄，每排兩個對齊","對齊","對齊",P)
+add("M04","畫面","手機寬（390）：Test 分頁不會左右捲","不會","不會",P)
+# 問答：批次, 問題, 文件裡有答案, 正確頁, 正確段落排第幾, 回答原文, 第一個字(秒), 整段(秒), 結果, 備註
+Q = [
+ ("M01","How far can I offset a narrow document from the center line?","有","12",1,"5 mm (0.20 inches) or less. [1]",3.7,4.1,P,"第一題，含模型載入時間"),
+ ("M01","What feed mode should I use if I'm scanning embossed plastic cards?","有","13",1,"Single feed mode [2][3]",1.8,2.0,P,""),
+ ("M01","How can I get the scanned papers to eject in a straight pile?","有","14",2,"Adjust the original output guides, stoppers, and ADF extender according to the size of the originals. Set the Auto Document Feeder Ejection Speed Control to Active. [2][3]",0.8,2.1,P,""),
+ ("M01","Where can I purchase this device?","沒有","",None,"Not found in the manual.",1.0,1.0,P,""),
+ ("M01","What is the warranty coverage for this product?","沒有","",None,"Not found in the manual.",1.0,1.0,P,""),
+ ("M01","How does this model perform compared to similar devices on the market?","沒有","",None,"（整批提問只記結果，沒記回答文字；系統判定為找不到）",0.9,0.9,P,""),
+]
+for b in ("M02","M05","M07"):
+    Q += [
+     (b,"How far can I offset a narrow document from the center line?","有","12",None,"5 mm (0.20 inches) or less. [1]",None,None,P,"在提問頁問，沒記秒數"),
+     (b,"What feed mode should I use if I'm scanning embossed plastic cards?","有","13",None,"Single feed mode. [2]",None,None,P,"在提問頁問，沒記秒數"),
+     (b,"How can I get the scanned papers to eject in a straight pile?","有","14",None,"Adjust the original output guides, stoppers, and ADF extender according to the size of the originals. Set the Auto Document Feeder Ejection Speed Control to Act…",None,None,P,"紀錄只留前 160 字"),
+     (b,"What is the warranty coverage for this product?","沒有","",None,"Not found in the manual. [1]",None,None,P,"系統判定為找不到"),
+    ]
+# ---------- 寫檔 ----------
+wb = Workbook()
+FONT = "Arial"; hdr_fill = PatternFill("solid", start_color="17212B"); hdr_font = Font(name=FONT, bold=True, color="FFFFFF")
+thin = Side(style="thin", color="CFD5DA"); border = Border(bottom=thin)
+def gap(rows):
+    """批次之間空一行。"""
+    out, last = [], None
+    for r in rows:
+        if last is not None and r[0] != last: out.append((None,))
+        out.append(r); last = r[0]
+    return out
+def sheet(ws, headers, rows, widths):
+    ws.append(headers)
+    for c in ws[1]: c.font = hdr_font; c.fill = hdr_fill; c.alignment = Alignment(vertical="center", wrap_text=True)
+    for r in rows: ws.append(list(r))
+    for row in ws.iter_rows(min_row=2):
+        for c in row:
+            c.font = Font(name=FONT); c.alignment = Alignment(vertical="top", wrap_text=True)
+            if row[0].value is not None: c.border = border
+    for i, w in enumerate(widths): ws.column_dimensions[chr(65 + i)].width = w
+    ws.freeze_panes = "A2"; ws.auto_filter.ref = ws.dimensions; ws.row_dimensions[1].height = 30
+green = PatternFill("solid", start_color="E3F1EA"); red = PatternFill("solid", start_color="FBE6E3"); amber = PatternFill("solid", start_color="FFF3CF")
+# 總覽
+ws = wb.active; ws.title = "總覽"
+rows = []
+for i, b in enumerate(B, start=2):
+    bid, when, what, mach, model, ver, scr, det, p, f, note = b
+    if det:
+        p = f'=COUNTIFS(明細!$A:$A,$A{i},明細!$F:$F,"通過")'; f = f'=COUNTIFS(明細!$A:$A,$A{i},明細!$F:$F,"失敗")'; u = f'=COUNTIFS(明細!$A:$A,$A{i},明細!$F:$F,"未測到")'
+    else:
+        u = 0
+    rows.append((bid, when, what, mach, model, ver, scr, p, f, u, "有" if det else "沒有（只剩總數）", note))
+sheet(ws, ["批次", "日期時間", "測什麼", "在哪台機器", "用哪些模型", "程式版本", "開畫面", "通過", "失敗", "未測到", "有沒有明細", "備註"], rows, [7, 18, 34, 30, 30, 13, 9, 7, 7, 8, 14, 46])
+for r in range(2, len(B) + 2):
+    for col in "HIJ": ws[f"{col}{r}"].number_format = "0"
+    if not B[r - 2][7]:
+        for col in "HI": ws[f"{col}{r}"].font = Font(name=FONT, color="0000FF")   # 沒明細的批次：手打的總數
+n = len(B) + 1
+ws.conditional_formatting.add(f"A2:L{n}", FormulaRule(formula=[f"$I2>0"], fill=red))
+ws.conditional_formatting.add(f"A2:L{n}", FormulaRule(formula=[f"AND($I2=0,$J2>0)"], fill=amber))
+ws.conditional_formatting.add(f"A2:L{n}", FormulaRule(formula=[f"AND($I2=0,$J2=0)"], fill=green))
+t = n + 2
+ws[f"A{t}"] = "合計"; ws[f"A{t}"].font = Font(name=FONT, bold=True)
+for col in "HIJ":
+    ws[f"{col}{t}"] = f"=SUM({col}2:{col}{n})"; ws[f"{col}{t}"].font = Font(name=FONT, bold=True); ws[f"{col}{t}"].number_format = "0"
+notes = ["說明",
+ "・B 開頭：在開發環境（雲端）用假模型或預覽頁跑的；M 開頭：在你的 Mac 上跑的。",
+ "・有明細的批次，通過、失敗、未測到是從「明細」頁自動算的；藍字是只剩總數、手動填的。",
+ "・顏色：有失敗標紅；沒失敗但有「未測到」標黃；全部通過標綠。",
+ "・程式版本是 GitHub 上那次更新的編號，可以在 GitHub 搜這個編號看當時的程式。",
+ "・每跑一批新的測試，就在三頁各自往下加，並推上 GitHub。"]
+for k, s in enumerate(notes):
+    c = ws[f"A{t + 2 + k}"]; c.value = s; c.font = Font(name=FONT, bold=(k == 0), color="5A6672" if k else "17212B")
+# 明細
+ws2 = wb.create_sheet("明細")
+D = gap(sorted(D, key=lambda r: r[0]))   # sorted 是穩定排序，同一批裡的順序不變
+sheet(ws2, ["批次", "類別", "測試項目", "預期結果", "實際結果", "結果", "備註"], D, [7, 11, 46, 22, 44, 8, 48])
+dv = DataValidation(type="list", formula1='"通過,失敗,未測到"', allow_blank=False); ws2.add_data_validation(dv); dv.add(f"F2:F{len(D)+1}")
+grey = PatternFill("solid", start_color="EEF0F2"); white = PatternFill("solid", start_color="FFFFFF")
+k, last = -1, None
+for r in range(2, len(D) + 2):
+    b_ = ws2[f"A{r}"].value
+    if b_ is None: continue
+    if b_ != last: k += 1; last = b_
+    for c in ws2[r]: c.fill = grey if k % 2 == 0 else white
+for fill, val in ((green, "通過"), (red, "失敗"), (amber, "未測到")):
+    ws2.conditional_formatting.add(f"F2:F{len(D)+1}", FormulaRule(formula=[f'$F2="{val}"'], fill=fill))
+# 問答
+ws3 = wb.create_sheet("問答")
+Q = gap(Q)
+sheet(ws3, ["批次", "問題", "文件裡有答案嗎", "正確頁碼", "正確段落排第幾", "模型回答原文", "第一個字（秒）", "整段回答（秒）", "結果", "備註"], Q, [7, 46, 10, 9, 10, 60, 11, 11, 8, 30])
+for r in range(2, len(Q) + 2):
+    for col in "GH": ws3[f"{col}{r}"].number_format = "0.0"
+for fill, val in ((green, "通過"), (red, "失敗")):
+    ws3.conditional_formatting.add(f"A2:J{len(Q)+1}", FormulaRule(formula=[f'$I2="{val}"'], fill=fill))
+import math, unicodedata
+def disp(t):   # 中文、全形字算兩格
+    return sum(2 if unicodedata.east_asian_width(ch) in "WF" else 1 for ch in t)
+def fit_rows(ws, first=1, last=None):
+    last = last or ws.max_row
+    for r in range(first, last + 1):
+        lines = 1
+        for c in ws[r]:
+            if c.value is None or c.coordinate in ws.merged_cells: continue
+            w = ws.column_dimensions[c.column_letter].width or 10
+            txt = str(c.value) if not str(c.value).startswith("=") else "000"
+            n = sum(max(1, math.ceil(disp(part) * 1.1 / max(w - 1, 1))) for part in txt.split("\n"))
+            lines = max(lines, n)
+            c.alignment = Alignment(vertical=c.alignment.vertical or "top", wrap_text=True)
+        ws.row_dimensions[r].height = max(18, 15 * lines + 4)
+fit_rows(ws, 1, n + 2); fit_rows(ws2); fit_rows(ws3)
+# 說明那幾行：橫跨整張表再換行，不擠在第一欄
+for k in range(len(notes)):
+    r = t + 2 + k; ws.merge_cells(f"A{r}:L{r}"); ws[f"A{r}"].alignment = Alignment(wrap_text=True, vertical="top"); ws.row_dimensions[r].height = 20
+for w_ in (ws, ws2, ws3):   # 列印時橫放、整張寬度縮進一頁
+    w_.page_setup.orientation = "landscape"; w_.page_setup.fitToWidth = 1; w_.page_setup.fitToHeight = 0; w_.sheet_properties.pageSetUpPr.fitToPage = True
+
+# ---------- 出圖比較（M06）----------
+import json as _json
+QJ = _json.load(open("/home/claude/macllm/測試資料/出圖測試/題目.json"))
+G = {  # 題號: (乙出的圖, 丙出的圖, 乙第一個字, 乙整段, 乙出圖秒, 丙出圖秒)
+ 1:("INK-003-BK INK-003-C INK-003-M INK-003-Y","",1.71,2.29,0.27,0.42), 2:("INK-003-C PX-3250 PX-5800 TN-580","",1.16,1.16,0.01,0.42),
+ 3:("INK-003-Y PX-3250 PX-5800 TN-580","TN-580",0.24,0.79,0.01,0.44), 4:("NS-8 NS-8_rear_wiring","NS-8",0.24,0.49,0.01,1.41),
+ 5:("INK-003-BK INK-003-C INK-003-M INK-003-Y","INK-003-BK",0.15,0.64,0.01,0.42), 6:("INK-003-BK INK-003-C INK-003-M PX-3250","INK-003-BK INK-003-C INK-003-M INK-003-Y",0.32,1.96,0.01,0.64),
+ 7:("INK-003-BK INK-003-C INK-003-Y PX-3250","INK-003-Y PX-3250",0.24,0.71,0.01,0.49), 8:("INK-003-Y PX-3250 PX-5800 TN-580","INK-003-C PX-5800",0.22,0.55,0.01,1.76),
+ 9:("INK-003-C INK-003-M PX-3250","INK-003-BK INK-003-C INK-003-M INK-003-Y",0.32,2.59,0.01,0.63), 10:("INK-003-BK INK-003-C INK-003-Y TN-580","INK-003-BK INK-003-Y",0.22,0.62,0.01,1.44),
+ 11:("PX-5800 TN-580","PX-3250 TN-580",0.32,1.89,0.01,0.5), 12:("NS-8 NS-8_rear_wiring","NS-8 NS-8_rear_wiring",0.24,1.56,0.01,0.49),
+ 13:("NS-8 NS-8_rear_wiring","NS-8 TN-580",0.23,0.34,0.01,0.39), 14:("INK-003-BK INK-003-Y PX-3250 PX-5800","INK-003-Y PX-3250",0.24,0.47,0.01,1.96),
+ 15:("INK-003-BK INK-003-C INK-003-Y PX-3250","INK-003-BK INK-003-C INK-003-Y PX-3250",0.23,1.31,0.01,0.7), 16:("PX-3250 PX-5800 TN-580","INK-003-BK PX-5800 TN-580",0.31,2.21,0.01,0.57),
+ 17:("","",0.24,0.57,0.01,0.41), 18:("","",1.05,1.05,0.01,0.42), 19:("","",1.01,1.01,0.01,0.42), 20:("","PX-3250 PX-5800",0.32,1.63,0.01,0.49),
+ 21:("","",0.32,0.65,0.01,0.42), 22:("","",0.23,0.81,0.01,0.42), 23:("","",0.3,1.27,0.01,0.42), 24:("","INK-003-C PX-3250",0.23,0.76,0.01,1.98)}
+ws4 = wb.create_sheet("出圖比較"); ws6 = wb.create_sheet("出圖明細")
+H = ["題號","類型","問題","應該出的圖","乙出的圖","乙對幾張","乙出幾張","應出幾張","丙出的圖","丙對幾張","丙出幾張","第一個字（秒）","整段回答（秒）","乙出圖多花（秒）","丙出圖多花（秒）"]
+top = 1
+for i, h in enumerate(H):
+    c = ws6.cell(row=1, column=i + 1, value=h); c.font = hdr_font; c.fill = hdr_fill; c.alignment = Alignment(vertical="center", wrap_text=True)
+nm = lambda e: e.replace(".png", "")
+cnt = lambda col, r: f'=IF({col}{r}="",0,LEN(TRIM({col}{r}))-LEN(SUBSTITUTE(TRIM({col}{r})," ",""))+1)'
+for k, x in enumerate(QJ):
+    r = 2 + k; b_, c_, f1, tt, ib, ic = G[x["no"]]
+    exp = " ".join(nm(e) for e in x["expect"]); E, Bc, Cc = set(exp.split()), set(b_.split()), set(c_.split())
+    vals = [x["no"], x["kind"], x["q"], exp, b_, len(E & Bc), cnt("E", r), cnt("D", r), c_, len(E & Cc), cnt("I", r), f1, tt, ib, ic]
+    for j, v in enumerate(vals):
+        c = ws6.cell(row=r, column=j + 1, value=v); c.font = Font(name=FONT, color="0000FF" if j in (5, 9) else "000000"); c.alignment = Alignment(vertical="top", wrap_text=True); c.border = border
+    for col in "LMNO": ws6[f"{col}{r}"].number_format = "0.00"
+    ws6.conditional_formatting.add(f"F{r}:G{r}", FormulaRule(formula=[f"$G{r}>$F{r}"], fill=amber))
+    ws6.conditional_formatting.add(f"J{r}:K{r}", FormulaRule(formula=[f"$K{r}>$J{r}"], fill=amber))
+    ws6.conditional_formatting.add(f"D{r}", FormulaRule(formula=[f"OR($F{r}<$H{r},$J{r}<$H{r})"], fill=red))
+last = 1 + len(QJ)
+ws6[f"A{last+2}"] = "顏色：出了不該出的圖標黃；應該出的圖有漏掉（乙或丙）標紅。藍字「對幾張」是比對兩欄後填的。"; ws6.merge_cells(f"A{last+2}:O{last+2}")
+for i, w in enumerate([6, 13, 40, 24, 30, 8, 8, 8, 30, 8, 8, 10, 10, 10, 10]): ws6.column_dimensions[chr(65 + i)].width = w
+ws6.freeze_panes = "A2"
+def rng(c): return f"出圖明細!{c}2:{c}{last}"
+ws4["A1"] = "出圖比較（M06）"; ws4["A1"].font = Font(name=FONT, bold=True, size=13)
+ws4["A2"] = "同一份 16 頁手冊、同 9 張圖、同 24 題（8 題有型號、8 題沒型號但相關、8 題無關），乙和丙各在畫面問一次。精準＝出的圖裡有幾成是對的；召回＝該出的圖有幾成出了。每題的結果在「出圖明細」頁。"
+ws4.merge_cells("A2:H2"); ws4["A2"].alignment = Alignment(wrap_text=True, vertical="top")
+SH = ["方式","怎麼來的","精準","召回","無關的 8 題有幾題亂出圖","出圖多花（中間值，秒）","出圖多花（最多，秒）","說明"]
+for i, h in enumerate(SH):
+    c = ws4.cell(row=4, column=i + 1, value=h); c.font = hdr_font; c.fill = hdr_fill; c.alignment = Alignment(vertical="center", wrap_text=True)
+unrel = lambda col: f'=SUMPRODUCT((出圖明細!$B$2:$B${last}="無關")*({rng(col)}>0))'
+rowsS = [
+ ("乙：型號或描述相近（門檻 60%）","在 Mac 畫面實測",f"=SUM({rng('F')})/SUM({rng('G')})",f"=SUM({rng('F')})/SUM({rng('H')})",unrel("G"),f"=MEDIAN({rng('N')})",f"=MAX({rng('N')})","該出的幾乎都出，但常多出同類的圖：問 cyan 墨水，4 色都出；回答裡提到別的型號也會出。幾乎不花時間。"),
+ ("丙：交給回答模型（phi4-mini）選","在 Mac 畫面實測",f"=SUM({rng('J')})/SUM({rng('K')})",f"=SUM({rng('J')})/SUM({rng('H')})",unrel("K"),f"=MEDIAN({rng('O')})",f"=MAX({rng('O')})","小模型選圖不穩：題目明講 INK-003-C 也沒選到；韌體、錯誤碼這種無關題反而出了印表機的圖。每題多 0.4～2 秒。"),
+ ("只看問題裡的型號＋描述門檻 70%","用乙那 24 題的回答重算",0.90,0.86,0,None,None,"我提議的，還沒做。"),
+ ("只看問題裡的型號＋最像的那張（差 2% 內也算）","用乙那 24 題的回答重算",0.90,0.90,0,None,None,"我提議的，還沒做。幾張一樣像的（例如 4 色墨水）會一起出。"),
+ ("只看問題裡的型號＋最像的那張（差 3% 內也算）","用乙那 24 題的回答重算",0.77,0.95,0,None,None,"我提議的，還沒做。"),
+]
+for k, row in enumerate(rowsS):
+    r = 5 + k
+    for j, v in enumerate(row):
+        c = ws4.cell(row=r, column=j + 1, value=v); c.font = Font(name=FONT, color="0000FF" if (k >= 2 and j in (2, 3, 4)) else "000000"); c.alignment = Alignment(vertical="top", wrap_text=True); c.border = border
+    for col in "CD": ws4[f"{col}{r}"].number_format = "0%"
+    for col in "FG": ws4[f"{col}{r}"].number_format = "0.00"
+ws4["A10"] = "藍字是重算出來、手動填的數字（不是在畫面實際跑的）；黑字是從「出圖明細」自動算的。"; ws4.merge_cells("A10:H10")
+ws4["A12"] = "乙的門檻試算（同一批回答，只改門檻重算）"; ws4["A12"].font = Font(name=FONT, bold=True)
+for i, h in enumerate(["門檻","怎麼來的","精準","召回","無關題亂出圖"]):
+    c = ws4.cell(row=13, column=i + 1, value=h); c.font = hdr_font; c.fill = hdr_fill
+SW = [(40,.211,.952,8),(45,.213,.952,8),(50,.26,.952,6),(55,.317,.952,1),(60,.37,.952,0),(65,.435,.952,0),(70,.731,.905,0),(75,.773,.81,0),(80,.773,.81,0),(85,.773,.81,0)]
+for k, (th, pr, rc, fa) in enumerate(SW):
+    r = 14 + k
+    for j, v in enumerate((f"{th}%", "重算", pr, rc, fa)):
+        c = ws4.cell(row=r, column=j + 1, value=v); c.font = Font(name=FONT, color="0000FF" if j >= 2 else "000000"); c.border = border
+        if j in (2, 3): c.number_format = "0%"
+ws4["A25"] = "門檻調到 75% 以上，精準就停在 77%：剩下多出來的圖是「回答裡提到型號」造成的，不是相近度。"; ws4.merge_cells("A25:H25")
+for i, w in enumerate([34, 18, 8, 8, 12, 12, 12, 56]): ws4.column_dimensions[chr(65 + i)].width = w
+# ---------- 推薦問題（M06）----------
+ws5 = wb.create_sheet("推薦問題")
+SG = [(1,10,3),(2,2,1),(3,6,1),(4,5,2),(5,5,1),(6,10,5),(7,3,1),(8,3,5),(9,10,4),(10,2,1),(11,10,2),(12,2,5),(13,3,2),(14,2,1),(15,3,1),(16,2,4),(17,2,5),(18,2,3),(19,2,4),(20,2,2),(21,2,3),(22,2,2),(23,2,1),(24,2,1)]
+H5 = ["題號","問題","整題幾個字","打到第幾個字出現","出現時排第幾（共 5 個）","選了之後填進框","有沒有自己送出","省下幾成打字"]
+for i, h in enumerate(H5):
+    c = ws5.cell(row=1, column=i + 1, value=h); c.font = hdr_font; c.fill = hdr_fill; c.alignment = Alignment(vertical="center", wrap_text=True)
+for k, (no, ch, rk) in enumerate(SG):
+    r = 2 + k; q = QJ[no - 1]["q"]
+    for j, v in enumerate((no, q, f"=LEN(B{r})", ch, rk, "是", "沒有", f"=1-D{r}/C{r}")):
+        c = ws5.cell(row=r, column=j + 1, value=v); c.font = Font(name=FONT, color="0000FF" if j in (3, 4) else "000000"); c.alignment = Alignment(vertical="top", wrap_text=True); c.border = border
+    ws5[f"H{r}"].number_format = "0%"
+e = 2 + len(SG)
+ws5[f"A{e+1}"] = "合計"; ws5[f"A{e+1}"].font = Font(name=FONT, bold=True)
+ws5[f"D{e+1}"] = f"=AVERAGE(D2:D{e-1})"; ws5[f"D{e+1}"].number_format = "0.0"
+ws5[f"E{e+1}"] = f'=COUNTIF(E2:E{e-1},1)&" 題排第 1"'
+ws5[f"H{e+1}"] = f"=AVERAGE(H2:H{e-1})"; ws5[f"H{e+1}"].number_format = "0%"
+ws5[f"A{e+3}"] = "怎麼測的：乙、丙兩輪已經把 24 題各問過 2 次，再一個字一個字打，看想問的那題第幾個字出現在推薦裡、排第幾，用上下鍵選它按 Enter。"
+ws5[f"A{e+4}"] = "注意：每題被問的次數一樣（都是 2 次），所以排序只看最近問的時間；實際使用時常問的會排更前面。很多題都是 How do I… 開頭，所以要多打幾個字。"
+for rr in (e + 3, e + 4): ws5.merge_cells(f"A{rr}:H{rr}")
+for i, w in enumerate([7, 52, 10, 12, 14, 12, 12, 12]): ws5.column_dimensions[chr(65 + i)].width = w
+ws5.freeze_panes = "A2"
+fit_rows(ws4, 1, 25); fit_rows(ws6); fit_rows(ws5); ws6.row_dimensions[last+2].height = 20
+ws4.row_dimensions[2].height = 50; ws4.row_dimensions[10].height = 18; ws4.row_dimensions[25].height = 18
+for rr in (e + 3, e + 4): ws5.row_dimensions[rr].height = 34
+for w_ in (ws4, ws5, ws6):
+    w_.page_setup.orientation = "landscape"; w_.page_setup.fitToWidth = 1; w_.page_setup.fitToHeight = 0; w_.sheet_properties.pageSetUpPr.fitToPage = True
+
+wb.save(OUT); print("saved", len(B), "batches", len(D), "items", len(Q), "questions")
