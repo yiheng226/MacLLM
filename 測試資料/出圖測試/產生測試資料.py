@@ -157,6 +157,10 @@ D = [
  ("講機種不講型號 → 問黑色墨水", [("say", "Show me the photo printer.", "show", ["PX-3400.png"]), ("say", "Which black ink does it use?", "show", ["INK-004-BK.png"])]),
  ("問青色墨水 → 打型號回答", [("say", "I need a new cyan cartridge.", "ask", INKS("C")), ("say", "For the PX-3600.", "show", ["INK-005-C.png"])]),
  ("講型號 → 問無關的事", [("say", "What paper sizes does the PX-3400 support?", "show", ["PX-3400.png"]), ("say", "How do I update the firmware?", "none", [])]),
+ ("中途換型號 → 用「它」問", [("say", "How do I clean the print head of the PX-3250?", "show", ["PX-3250.png"]), ("say", "And how do I replace the toner in the PX-5800?", "show", ["PX-5800.png"]),
+                          ("say", "How many pages does it print?", "show", ["TN-580.png"])]),
+ ("出過的圖 → 換型號 → 用「它」問", [("say", "Show me the photo printer.", "show", ["PX-3400.png"]), ("say", "What paper sizes does the PX-3600 support?", "show", ["PX-3600.png"]),
+                              ("say", "Which black ink does it use?", "show", ["INK-005-BK.png"])]),
 ]
 json.dump([{"no": i + 1, "name": n, "turns": [{"act": a, "text": x, "expect": e, "targets": t} for a, x, e, t in turns]} for i, (n, turns) in enumerate(D)],
           open(HERE / "對話.json", "w"), ensure_ascii=False, indent=1)
@@ -197,6 +201,12 @@ inkjet = [row(i) for i in items if i["folder"] == "Inkjet"]
 wb2 = Workbook(); ws2 = wb2.active; ws2.append(COLS)
 for r in inkjet: ws2.append(r)
 wb2.save(HERE / "匯入_Inkjet.xlsx")
+with open(HERE / "匯入_Guides.csv", "w", newline="", encoding="utf-8-sig") as fh:
+    w = csv.writer(fh); w.writerow(["File", "Description"]); w.writerows([[fn, cap] for fn, cap in GUIDES])
+with open(HERE / "匯入_全部連結.csv", "w", newline="", encoding="utf-8-sig") as fh:
+    w = csv.writer(fh); w.writerow(["File", "Link", "Description"]); w.writerows([["", u, c] for h, u, c in LINKS])
+IMPORT_EXPECT["匯入_Guides.csv"] = {"ready": 4, "bad_rows": []}
+IMPORT_EXPECT["匯入_全部連結.csv"] = {"ready": 6, "bad_rows": []}
 IMPORT_EXPECT["匯入_Links.csv"] = {"ready": 3, "bad_rows": [5]}
 IMPORT_EXPECT["匯入_Inkjet.xlsx"] = {"ready": 15, "bad_rows": []}
 json.dump(IMPORT_EXPECT, open(HERE / "匯入_預期.json", "w"), ensure_ascii=False, indent=1)

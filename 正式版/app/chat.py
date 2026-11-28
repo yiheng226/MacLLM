@@ -212,32 +212,24 @@ def delete_suggestion(text):
 
 # ---------------------------------------------------------------- 出圖（回答下面的相關品項）
 ITEM_MAX = 4
-COLOR_WORDS = {   # 客戶的說法 → 圖片「顏色」欄常見的寫法
-    "black": "black", "黑": "black", "黑色": "black",
-    "cyan": "cyan", "blue": "cyan", "藍": "cyan", "藍色": "cyan", "青": "cyan", "青色": "cyan",
-    "magenta": "magenta", "red": "magenta", "pink": "magenta", "紅": "magenta", "紅色": "magenta", "洋紅": "magenta", "洋紅色": "magenta",
-    "yellow": "yellow", "黃": "yellow", "黃色": "yellow",
-}
+FIND_PROMPT = ("You turn a customer's message into a short search phrase for finding product pictures and links in a catalogue. "
+               "Use the standard words a catalogue would use. Common mistakes to fix: customers often call magenta ink 'red' or 'pink', and cyan ink 'blue'. "
+               "Only change colour words when the customer is talking about ink or toner, not about lights or other things. "
+               "Keep model numbers exactly as written. Do not add products, model numbers or details the customer did not say. "
+               "Output only the search phrase on one line.")
+
+
+def find_phrase(q, s):
+    """挑圖、挑連結之前，請回答模型把客戶的話換成目錄上的標準說法（常見錯誤寫在提示裡）。失敗就用原句。"""
+    try:
+        out = (ollama.chat(s["chatModel"], FIND_PROMPT, q, s["numCtx"], 0) or "").strip().splitlines()
+        return (out[0].strip().strip('"') or q)[:300] if out else q
+    except ollama.OllamaError:
+        return q
 
 
 def _model_hit(model, text):
     return bool(model) and re.search(r"(?<![A-Za-z0-9])" + re.escape(model) + r"(?![A-Za-z0-9])", text, re.I) is not None
-
-
-def _word_hit(word, text):
-    """整個詞（英文可加 s），中文直接找。"""
-    if re.search(r"[A-Za-z]", word):
-        return re.search(r"(?<![A-Za-z])" + re.escape(word) + r"s?(?![A-Za-z])", text, re.I) is not None
-    return word in text
-
-
-def _colors_in(text):
-    """問題裡提到的顏色（換成顏色欄的寫法）。長的詞先比，「洋紅色」不會再算成「紅」以外的東西。"""
-    out = set()
-    for w in sorted(COLOR_WORDS, key=len, reverse=True):
-        if _word_hit(w, text):
-            out.add(COLOR_WORDS[w])
-    return out
 
 
 def _item_view(c, d, how):
@@ -250,18 +242,16 @@ def _label(it, d, c):
     return it.get("model") or it.get("item_name") or (d.get("caption") or "")[:60] or c["doc"]
 
 
-def related_items(user, q, answer, s, scope=None, sims=None, ctx=(), pick_cid=None, pending=()):
+def related_items(user, q, answer, s, scope=None, sims=None, ctx=(), pick_cid=None, pending=(), q_find=None):
     """回答之後找要附上的品項圖。沒有權限的圖片在這裡就排除。回傳 (要出的圖, 要客戶選的候選, 花了幾秒)。
 
     1. 客戶點了候選（pick_cid）→ 出那一張。
     2. 上一則列了候選、客戶打型號回答（pending）→ 對到候選本身的型號，或描述寫到這個型號的那一張。
     3. 客戶這一句有某張圖的型號（整個詞）→ 出那幾張。回答裡順口提到的型號不算。
-    4. 縮小範圍：
-       - 前面講過的型號（ctx：前幾句客戶的話，加上前幾則已經出過的圖的型號）→ 那個型號和描述寫到它的圖；
-       - 講到類別（例如 toner、ink，照圖片的「類別」欄）→ 只留那個類別的圖，沒填類別的圖照舊留著；
-         講了類別但看得到的圖裡沒有這個類別 → 不出也不問；
-       - 講到顏色（紅色＝洋紅色等，照「顏色」欄）→ 只留那個顏色的圖（都對不到就不篩）。
-    5. 最像的那張要夠像（itemSim）：只有它明顯最像 → 出它；好幾張差不多（差 itemGap 以內）→ 列候選請客戶選；都不夠像 → 不出也不問。
+    4. 這一句沒講型號：接「最後講的那個型號」（ctx 是前幾則訊息照時間排，客戶打的字、或已經出過的圖的型號），
+       只在那個型號和描述寫到它的圖裡找。中途換了型號，就接新的。
+    5. 用 q_find（AI 換成標準說法的句子，沒有就用原句）比相似度：最像的那張要夠像（itemSim）；
+       只有它明顯最像 → 出它；好幾張差不多（差 itemGap 以內）→ 列候選請客戶選；都不夠像 → 不出也不問。
     sims 是測試時傳進來的「這一句和每張圖有多像」，避免重複計算。
     """
     t0 = time.time()
@@ -290,26 +280,19 @@ def related_items(user, q, answer, s, scope=None, sims=None, ctx=(), pick_cid=No
         return [view(c, "model") for c in by_model][:ITEM_MAX], [], took()
 
     cand = pool
-    earlier = " ".join(ctx)
-    ctx_models = [item(c)["model"] for c in pool if _model_hit(item(c).get("model"), earlier)]
+    ctx_models = []
+    for said in reversed(list(ctx)):        # 從最新的一則往回找，找到有型號的那一則就停
+        ctx_models = [item(c)["model"] for c in pool if _model_hit(item(c).get("model"), said)]
+        if ctx_models:
+            break
     if ctx_models:
         near = [c for c in pool if any(_model_hit(m, c["text"]) for m in ctx_models)]
         cand = near or pool
-    all_cats = {(d.get("item") or {}).get("category", "").strip() for d in docs_.values() if d["kind"] == "img"} - {""}
-    said_cats = {k.lower() for k in all_cats if _word_hit(k, q)}
-    if said_cats:
-        cand = [c for c in cand if not item(c).get("category") or item(c)["category"].strip().lower() in said_cats]
-        if not any(item(c).get("category") for c in cand):     # 講了類別，看得到的圖裡卻沒有這一類
-            return [], [], took()
-    colors = _colors_in(q)
-    if colors:
-        same = [c for c in cand if (item(c).get("color") or "").strip().lower() in colors]
-        cand = same or cand
     if sims is None:
         sims = {}
         with_vec = [c for c in cand if c["vec"] is not None]
         if with_vec and s["embModel"]:
-            v, _ = ollama.embed(s["embModel"], [q], "query")
+            v, _ = ollama.embed(s["embModel"], [q_find or q], "query")
             qv = search.normalize(v[0])
             sims = {c["cid"]: sc for c, sc in search.rank_embedding(with_vec, [c["vec"] for c in with_vec], qv)}
     ranked = sorted(cand, key=lambda c: -sims.get(c["cid"], 0))
@@ -322,7 +305,7 @@ def related_items(user, q, answer, s, scope=None, sims=None, ctx=(), pick_cid=No
     return [], [view(c, "choice") for c in close[:5]], took()
 
 
-def related_links(user, q, s, scope=None, sims=None):
+def related_links(user, q, s, scope=None, sims=None, q_find=None):
     """回答之後找要附上的連結（客戶自己放的資料庫網址）。只看描述，規則和出圖一樣：
     最像的那個要夠像（itemSim）；只有它明顯最像 → 出它；好幾個差不多（差 itemGap 以內）→ 全部列出來請客戶選；都不像 → 不出。
     回傳 (連結清單, 是不是「好幾個差不多、請客戶選」, 花了幾秒)。
@@ -340,7 +323,7 @@ def related_links(user, q, s, scope=None, sims=None):
         sims = {}
         with_vec = [c for c in pool if c["vec"] is not None]
         if with_vec and s["embModel"]:
-            v, _ = ollama.embed(s["embModel"], [q], "query")
+            v, _ = ollama.embed(s["embModel"], [q_find or q], "query")
             sims = {c["cid"]: sc for c, sc in search.rank_embedding(with_vec, [c["vec"] for c in with_vec], search.normalize(v[0]))}
     ranked = sorted(pool, key=lambda c: -sims.get(c["cid"], 0))
     if sims.get(ranked[0]["cid"], 0) < s["itemSim"] / 100:
@@ -417,7 +400,16 @@ def ask(user, conv_id, q, scope=None, scope_label=None, pick_cid=None):
     if new:
         conv_id = db.ex("INSERT INTO conversations(user_id, title, updated) VALUES(?, ?, ?)", (user["id"], q[:80], db.now()))
     hist, prev_q, sticky = history_for(conv_id, s["memN"])
-    db.ex("INSERT INTO messages(conv_id, role, text, state, created, meta) VALUES(?, 'user', ?, 'done', ?, ?)", (conv_id, q, db.now(), json.dumps({"scope": scope_label})))
+    umid = db.ex("INSERT INTO messages(conv_id, role, text, state, created, meta) VALUES(?, 'user', ?, 'done', ?, ?)", (conv_id, q, db.now(), json.dumps({"scope": scope_label})))
+    found = {}
+    finder = None
+    if s["itemMode"] != "off" and pick_cid is None and any(c["kind"] in ("img", "link") for c in docs.index()["chunks"]):
+        def _find():          # 和回答同時跑：請 AI 把問題換成標準說法，給挑圖、挑連結用
+            t = time.time()
+            found["q"] = find_phrase(q, s)
+            found["s"] = round(time.time() - t, 2)
+        finder = threading.Thread(target=_find, daemon=True)
+        finder.start()
     db.ex("UPDATE conversations SET updated = ?, scope = ? WHERE id = ?", (db.now(), json.dumps(scope), conv_id))
     yield {"type": "conv", "conv_id": conv_id, "title": q[:80] if new else None}
     with _stop_lock:
@@ -461,14 +453,22 @@ def ask(user, conv_id, q, scope=None, scope_label=None, pick_cid=None):
     if state != "stopped" and s["itemMode"] != "off":
         yield {"type": "stage", "k": "items"}
         try:
-            ctx = [m["content"] for m in hist if m["role"] == "user"]      # 同一段對話前面幾句客戶的話（跟記憶的則數一樣）
-            for r in (db.q("SELECT meta FROM messages WHERE conv_id = ? AND role = 'bot' ORDER BY id DESC LIMIT ?", (conv_id, s["memN"])) if s["memN"] > 0 else []):
-                ctx += [x["model"] for x in ((json.loads(r["meta"] or "{}") or {}).get("items") or []) if x.get("model")]   # 前面已經出過的圖，當作講過那個型號
+            ctx = []           # 前幾則訊息（跟記憶的則數一樣），照時間排：客戶打的字；或回答下面已經出過的圖的型號
+            for r in (db.q("SELECT role, text, meta FROM messages WHERE conv_id = ? AND id < ? ORDER BY id DESC LIMIT ?", (conv_id, umid, s["memN"]))[::-1] if s["memN"] > 0 else []):
+                if r["role"] == "user":
+                    ctx.append(r["text"] or "")
+                else:
+                    ctx.append(" ".join(x["model"] for x in ((json.loads(r["meta"] or "{}") or {}).get("items") or []) if x.get("model")))
+            t_wait = time.time()
+            if finder:
+                finder.join(timeout=30)
+            q_find = found.get("q")
+            stats["find_q"], stats["find_s"], stats["find_wait_s"] = q_find, found.get("s"), round(time.time() - t_wait, 2)
             last = db.one("SELECT meta FROM messages WHERE conv_id = ? AND role = 'bot' ORDER BY id DESC LIMIT 1", (conv_id,))
             pending = [x["cid"] for x in ((json.loads(last["meta"] or "{}") or {}).get("choices") or [])] if last and s["memN"] > 0 else []
-            items, choices, took = related_items(user, q, answer, s, scope, ctx=ctx, pick_cid=pick_cid, pending=pending)
-            links, links_ask, took2 = ([], False, 0.0) if pick_cid is not None else related_links(user, q, s, scope)
-            stats["items_s"] = round(took + took2, 2)
+            items, choices, took = related_items(user, q, answer, s, scope, ctx=ctx, pick_cid=pick_cid, pending=pending, q_find=q_find)
+            links, links_ask, took2 = ([], False, 0.0) if pick_cid is not None else related_links(user, q, s, scope, q_find=q_find)
+            stats["items_s"] = round(took + took2 + stats["find_wait_s"], 2)
         except ollama.OllamaError:
             items, choices, links, links_ask = [], [], [], False          # 出圖失敗不影響回答
     if not db.one("SELECT id FROM conversations WHERE id = ?", (conv_id,)):     # 回答途中這則對話被刪掉了：不再存回去

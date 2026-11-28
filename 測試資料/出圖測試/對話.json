@@ -231,5 +231,65 @@
     "targets": []
    }
   ]
+ },
+ {
+  "no": 11,
+  "name": "中途換型號 → 用「它」問",
+  "turns": [
+   {
+    "act": "say",
+    "text": "How do I clean the print head of the PX-3250?",
+    "expect": "show",
+    "targets": [
+     "PX-3250.png"
+    ]
+   },
+   {
+    "act": "say",
+    "text": "And how do I replace the toner in the PX-5800?",
+    "expect": "show",
+    "targets": [
+     "PX-5800.png"
+    ]
+   },
+   {
+    "act": "say",
+    "text": "How many pages does it print?",
+    "expect": "show",
+    "targets": [
+     "TN-580.png"
+    ]
+   }
+  ]
+ },
+ {
+  "no": 12,
+  "name": "出過的圖 → 換型號 → 用「它」問",
+  "turns": [
+   {
+    "act": "say",
+    "text": "Show me the photo printer.",
+    "expect": "show",
+    "targets": [
+     "PX-3400.png"
+    ]
+   },
+   {
+    "act": "say",
+    "text": "What paper sizes does the PX-3600 support?",
+    "expect": "show",
+    "targets": [
+     "PX-3600.png"
+    ]
+   },
+   {
+    "act": "say",
+    "text": "Which black ink does it use?",
+    "expect": "show",
+    "targets": [
+     "INK-005-BK.png"
+    ]
+   }
+  ]
  }
 ]

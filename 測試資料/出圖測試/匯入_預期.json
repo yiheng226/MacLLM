@@ -12,6 +12,14 @@
    7
   ]
  },
+ "匯入_Guides.csv": {
+  "ready": 4,
+  "bad_rows": []
+ },
+ "匯入_全部連結.csv": {
+  "ready": 6,
+  "bad_rows": []
+ },
  "匯入_Links.csv": {
   "ready": 3,
   "bad_rows": [
