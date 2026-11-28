@@ -1,0 +1,782 @@
+[
+ {
+  "kind": "產品（有講型號）",
+  "target": "PX-3250.png",
+  "q": "Does the PX-3250 handle duplex printing?",
+  "no": 1
+ },
+ {
+  "kind": "產品（有講型號）",
+  "target": "PX-3250.png",
+  "q": "What is the maximum print speed on the PX-3250?",
+  "no": 2
+ },
+ {
+  "kind": "產品（沒講型號）",
+  "target": "PX-3250.png",
+  "q": "Can this printer handle printing for a small office?",
+  "no": 3
+ },
+ {
+  "kind": "產品（沒講型號）",
+  "target": "PX-3250.png",
+  "q": "What size paper does this inkjet printer use?",
+  "no": 4
+ },
+ {
+  "kind": "產品（有講型號）",
+  "target": "INK-003-BK.png",
+  "q": "Is the INK-003-BK compatible with the PX-3250 printer?",
+  "no": 5
+ },
+ {
+  "kind": "產品（有講型號）",
+  "target": "INK-003-BK.png",
+  "q": "Do you have the INK-003-BK in stock right now?",
+  "no": 6
+ },
+ {
+  "kind": "產品（沒講型號）",
+  "target": "INK-003-BK.png",
+  "q": "Is this the right black ink for my office printer?",
+  "no": 7
+ },
+ {
+  "kind": "產品（沒講型號）",
+  "target": "INK-003-BK.png",
+  "q": "Do you have this black ink cartridge in stock?",
+  "no": 8
+ },
+ {
+  "kind": "產品（有講型號）",
+  "target": "INK-003-C.png",
+  "q": "Does the INK-003-C fit the PX-3250?",
+  "no": 9
+ },
+ {
+  "kind": "產品（有講型號）",
+  "target": "INK-003-C.png",
+  "q": "Is the INK-003-C the right cyan color for my printer?",
+  "no": 10
+ },
+ {
+  "kind": "產品（沒講型號）",
+  "target": "INK-003-C.png",
+  "q": "Does this cyan ink work with my printer?",
+  "no": 11
+ },
+ {
+  "kind": "產品（沒講型號）",
+  "target": "INK-003-C.png",
+  "q": "Is this the correct color cartridge I need?",
+  "no": 12
+ },
+ {
+  "kind": "產品（有講型號）",
+  "target": "INK-003-Y.png",
+  "q": "Is the INK-003-Y compatible with my PX-3250?",
+  "no": 13
+ },
+ {
+  "kind": "產品（有講型號）",
+  "target": "INK-003-Y.png",
+  "q": "Do you have the INK-003-Y in stock right now?",
+  "no": 14
+ },
+ {
+  "kind": "產品（沒講型號）",
+  "target": "INK-003-Y.png",
+  "q": "Will this yellow ink work for my printer?",
+  "no": 15
+ },
+ {
+  "kind": "產品（沒講型號）",
+  "target": "INK-003-Y.png",
+  "q": "Is this cartridge in stock right now?",
+  "no": 16
+ },
+ {
+  "kind": "產品（有講型號）",
+  "target": "INK-003-M.png",
+  "q": "Is the INK-003-M compatible with the PX-3250 printer?",
+  "no": 17
+ },
+ {
+  "kind": "產品（有講型號）",
+  "target": "INK-003-M.png",
+  "q": "Can I order more of the INK-003-M?",
+  "no": 18
+ },
+ {
+  "kind": "產品（沒講型號）",
+  "target": "INK-003-M.png",
+  "q": "Is this the right ink for my printer?",
+  "no": 19
+ },
+ {
+  "kind": "產品（沒講型號）",
+  "target": "INK-003-M.png",
+  "q": "Do you guys have this magenta cartridge in stock?",
+  "no": 20
+ },
+ {
+  "kind": "產品（有講型號）",
+  "target": "PX-3400.png",
+  "q": "Does the PX-3400 support Wi-Fi or is it only USB?",
+  "no": 21
+ },
+ {
+  "kind": "產品（有講型號）",
+  "target": "PX-3400.png",
+  "q": "What is the maximum paper size for the Printex PX-3400?",
+  "no": 22
+ },
+ {
+  "kind": "產品（沒講型號）",
+  "target": "PX-3400.png",
+  "q": "Does this photo printer handle glossy paper well?",
+  "no": 23
+ },
+ {
+  "kind": "產品（沒講型號）",
+  "target": "PX-3400.png",
+  "q": "What is the biggest paper size it can print?",
+  "no": 24
+ },
+ {
+  "kind": "產品（有講型號）",
+  "target": "INK-004-BK.png",
+  "q": "Does the INK-004-BK work with the PX-3400 printer?",
+  "no": 25
+ },
+ {
+  "kind": "產品（有講型號）",
+  "target": "INK-004-BK.png",
+  "q": "Is the INK-004-BK still available?",
+  "no": 26
+ },
+ {
+  "kind": "產品（沒講型號）",
+  "target": "INK-004-BK.png",
+  "q": "Will this ink fit my photo printer?",
+  "no": 27
+ },
+ {
+  "kind": "產品（沒講型號）",
+  "target": "INK-004-BK.png",
+  "q": "Is this a replacement cartridge?",
+  "no": 28
+ },
+ {
+  "kind": "產品（有講型號）",
+  "target": "INK-004-C.png",
+  "q": "Does INK-004-C work with the PX-3400 printer?",
+  "no": 29
+ },
+ {
+  "kind": "產品（有講型號）",
+  "target": "INK-004-C.png",
+  "q": "Is INK-004-C the right cartridge color?",
+  "no": 30
+ },
+ {
+  "kind": "產品（沒講型號）",
+  "target": "INK-004-C.png",
+  "q": "Will this cyan ink work with my photo printer?",
+  "no": 31
+ },
+ {
+  "kind": "產品（沒講型號）",
+  "target": "INK-004-C.png",
+  "q": "Do you have this cartridge in stock?",
+  "no": 32
+ },
+ {
+  "kind": "產品（有講型號）",
+  "target": "INK-004-Y.png",
+  "q": "Can I use INK-004-Y with my PX-3400?",
+  "no": 33
+ },
+ {
+  "kind": "產品（有講型號）",
+  "target": "INK-004-Y.png",
+  "q": "Where can I buy the INK-004-Y cartridge?",
+  "no": 34
+ },
+ {
+  "kind": "產品（沒講型號）",
+  "target": "INK-004-Y.png",
+  "q": "Does this yellow ink work with my printer?",
+  "no": 35
+ },
+ {
+  "kind": "產品（沒講型號）",
+  "target": "INK-004-Y.png",
+  "q": "Is this the replacement I need?",
+  "no": 36
+ },
+ {
+  "kind": "產品（有講型號）",
+  "target": "INK-004-M.png",
+  "q": "Does the INK-004-M work with the PX-3400 printer?",
+  "no": 37
+ },
+ {
+  "kind": "產品（有講型號）",
+  "target": "INK-004-M.png",
+  "q": "Do you have stock of the INK-004-M?",
+  "no": 38
+ },
+ {
+  "kind": "產品（沒講型號）",
+  "target": "INK-004-M.png",
+  "q": "Is this ink for photo printers?",
+  "no": 39
+ },
+ {
+  "kind": "產品（沒講型號）",
+  "target": "INK-004-M.png",
+  "q": "Is this the magenta cartridge I need?",
+  "no": 40
+ },
+ {
+  "kind": "產品（有講型號）",
+  "target": "PX-3600.png",
+  "q": "What kind of paper can the PX-3600 handle?",
+  "no": 41
+ },
+ {
+  "kind": "產品（有講型號）",
+  "target": "PX-3600.png",
+  "q": "Is the PX-3600 compatible with wireless printing?",
+  "no": 42
+ },
+ {
+  "kind": "產品（沒講型號）",
+  "target": "PX-3600.png",
+  "q": "What paper sizes does this business printer actually use?",
+  "no": 43
+ },
+ {
+  "kind": "產品（沒講型號）",
+  "target": "PX-3600.png",
+  "q": "Is this easy to set up in an office?",
+  "no": 44
+ },
+ {
+  "kind": "產品（有講型號）",
+  "target": "INK-005-BK.png",
+  "q": "Is the INK-005-BK the right one for my printer?",
+  "no": 45
+ },
+ {
+  "kind": "產品（有講型號）",
+  "target": "INK-005-BK.png",
+  "q": "Does this INK-005-BK cartridge work for the PX-3600?",
+  "no": 46
+ },
+ {
+  "kind": "產品（沒講型號）",
+  "target": "INK-005-BK.png",
+  "q": "Is this cartridge for the A3 business printer?",
+  "no": 47
+ },
+ {
+  "kind": "產品（沒講型號）",
+  "target": "INK-005-BK.png",
+  "q": "How many pages can this black ink cartridge print?",
+  "no": 48
+ },
+ {
+  "kind": "產品（有講型號）",
+  "target": "INK-005-C.png",
+  "q": "Is the INK-005-C compatible with the PX-3600?",
+  "no": 49
+ },
+ {
+  "kind": "產品（有講型號）",
+  "target": "INK-005-C.png",
+  "q": "Do you have the INK-005-C in stock?",
+  "no": 50
+ },
+ {
+  "kind": "產品（沒講型號）",
+  "target": "INK-005-C.png",
+  "q": "Will this cyan ink work with my business printer?",
+  "no": 51
+ },
+ {
+  "kind": "產品（沒講型號）",
+  "target": "INK-005-C.png",
+  "q": "Do you have this cartridge in stock?",
+  "no": 52
+ },
+ {
+  "kind": "產品（有講型號）",
+  "target": "INK-005-Y.png",
+  "q": "Does the INK-005-Y fit the PX-3600 printer?",
+  "no": 53
+ },
+ {
+  "kind": "產品（有講型號）",
+  "target": "INK-005-Y.png",
+  "q": "Do you have the INK-005-Y in stock?",
+  "no": 54
+ },
+ {
+  "kind": "產品（沒講型號）",
+  "target": "INK-005-Y.png",
+  "q": "Does this yellow ink work with my printer?",
+  "no": 55
+ },
+ {
+  "kind": "產品（沒講型號）",
+  "target": "INK-005-Y.png",
+  "q": "Is this a genuine cartridge?",
+  "no": 56
+ },
+ {
+  "kind": "產品（有講型號）",
+  "target": "INK-005-M.png",
+  "q": "Is the INK-005-M compatible with the PX-3600 printer?",
+  "no": 57
+ },
+ {
+  "kind": "產品（有講型號）",
+  "target": "INK-005-M.png",
+  "q": "Do you have the INK-005-M in magenta color?",
+  "no": 58
+ },
+ {
+  "kind": "產品（沒講型號）",
+  "target": "INK-005-M.png",
+  "q": "Is this the right magenta ink for my printer?",
+  "no": 59
+ },
+ {
+  "kind": "產品（沒講型號）",
+  "target": "INK-005-M.png",
+  "q": "How many pages can I print with this cartridge?",
+  "no": 60
+ },
+ {
+  "kind": "產品（有講型號）",
+  "target": "PX-5800.png",
+  "q": "How do I load paper in the PX-5800?",
+  "no": 61
+ },
+ {
+  "kind": "產品（有講型號）",
+  "target": "PX-5800.png",
+  "q": "What are the full dimensions of the PX-5800?",
+  "no": 62
+ },
+ {
+  "kind": "產品（沒講型號）",
+  "target": "PX-5800.png",
+  "q": "Does this printer handle a lot of paper?",
+  "no": 63
+ },
+ {
+  "kind": "產品（沒講型號）",
+  "target": "PX-5800.png",
+  "q": "What toner cartridge does it use?",
+  "no": 64
+ },
+ {
+  "kind": "產品（有講型號）",
+  "target": "TN-580.png",
+  "q": "Is the Printex TN-580 for PX-5800?",
+  "no": 65
+ },
+ {
+  "kind": "產品（有講型號）",
+  "target": "TN-580.png",
+  "q": "Does the TN-580 work with my printer?",
+  "no": 66
+ },
+ {
+  "kind": "產品（沒講型號）",
+  "target": "TN-580.png",
+  "q": "Does this black toner cartridge fit my printer?",
+  "no": 67
+ },
+ {
+  "kind": "產品（沒講型號）",
+  "target": "TN-580.png",
+  "q": "How many pages does this printing cartridge hold?",
+  "no": 68
+ },
+ {
+  "kind": "產品（有講型號）",
+  "target": "PX-6200.png",
+  "q": "How big is the Printex PX-6200?",
+  "no": 69
+ },
+ {
+  "kind": "產品（有講型號）",
+  "target": "PX-6200.png",
+  "q": "Does the PX-6200 support wireless printing?",
+  "no": 70
+ },
+ {
+  "kind": "產品（沒講型號）",
+  "target": "PX-6200.png",
+  "q": "How big is this compact desk printer?",
+  "no": 71
+ },
+ {
+  "kind": "產品（沒講型號）",
+  "target": "PX-6200.png",
+  "q": "Can this printer print in color?",
+  "no": 72
+ },
+ {
+  "kind": "產品（有講型號）",
+  "target": "TN-620.png",
+  "q": "Does the TN-620 work with my PX-6200 printer?",
+  "no": 73
+ },
+ {
+  "kind": "產品（有講型號）",
+  "target": "TN-620.png",
+  "q": "Is the TN-620 in stock right now?",
+  "no": 74
+ },
+ {
+  "kind": "產品（沒講型號）",
+  "target": "TN-620.png",
+  "q": "Is this toner okay for my printer?",
+  "no": 75
+ },
+ {
+  "kind": "產品（沒講型號）",
+  "target": "TN-620.png",
+  "q": "Can I use this black printer cartridge?",
+  "no": 76
+ },
+ {
+  "kind": "產品（有講型號）",
+  "target": "PX-7100.png",
+  "q": "What are the dimensions for the PX-7100?",
+  "no": 77
+ },
+ {
+  "kind": "產品（有講型號）",
+  "target": "PX-7100.png",
+  "q": "Does the PX-7100 come with a dust cover?",
+  "no": 78
+ },
+ {
+  "kind": "產品（沒講型號）",
+  "target": "PX-7100.png",
+  "q": "Can this machine print large paper?",
+  "no": 79
+ },
+ {
+  "kind": "產品（沒講型號）",
+  "target": "PX-7100.png",
+  "q": "Is this printer only black and white?",
+  "no": 80
+ },
+ {
+  "kind": "產品（有講型號）",
+  "target": "TN-710.png",
+  "q": "Does the TN-710 work with the PX-7100 printer?",
+  "no": 81
+ },
+ {
+  "kind": "產品（有講型號）",
+  "target": "TN-710.png",
+  "q": "Is the TN-710 available to ship?",
+  "no": 82
+ },
+ {
+  "kind": "產品（沒講型號）",
+  "target": "TN-710.png",
+  "q": "Is this cartridge compatible with my laser printer?",
+  "no": 83
+ },
+ {
+  "kind": "產品（沒講型號）",
+  "target": "TN-710.png",
+  "q": "Is this a standard refill or a high volume one?",
+  "no": 84
+ },
+ {
+  "kind": "產品（有講型號）",
+  "target": "NS-8.png",
+  "q": "How do I set up the NS-8 network switch?",
+  "no": 85
+ },
+ {
+  "kind": "產品（有講型號）",
+  "target": "NS-8.png",
+  "q": "Is the NetLink NS-8 compatible with Cisco routers?",
+  "no": 86
+ },
+ {
+  "kind": "產品（沒講型號）",
+  "target": "NS-8.png",
+  "q": "Can this thing handle all my office printers?",
+  "no": 87
+ },
+ {
+  "kind": "產品（沒講型號）",
+  "target": "NS-8.png",
+  "q": "Do you guys have this network device in stock?",
+  "no": 88
+ },
+ {
+  "kind": "只有描述的圖",
+  "target": "NS-8_rear_wiring.png",
+  "q": "Where do I put the power cord?",
+  "no": 89
+ },
+ {
+  "kind": "產品（有講型號）",
+  "target": "NS-16.png",
+  "q": "Is the NS-16 compatible with my current office network?",
+  "no": 90
+ },
+ {
+  "kind": "產品（有講型號）",
+  "target": "NS-16.png",
+  "q": "Where can I buy the NetLink NS-16 switch?",
+  "no": 91
+ },
+ {
+  "kind": "產品（沒講型號）",
+  "target": "NS-16.png",
+  "q": "How many devices can this switch support?",
+  "no": 92
+ },
+ {
+  "kind": "產品（沒講型號）",
+  "target": "NS-16.png",
+  "q": "Is this good for connecting my office printers?",
+  "no": 93
+ },
+ {
+  "kind": "只有描述的圖",
+  "target": "NS-16_rear_wiring.png",
+  "q": "Which cable goes into the main port?",
+  "no": 94
+ },
+ {
+  "kind": "只有描述的圖",
+  "target": "NS-16_rear_wiring.png",
+  "q": "Where do I plug the power cord?",
+  "no": 95
+ },
+ {
+  "kind": "只有描述的圖",
+  "target": "control_panel.png",
+  "q": "How do I get my printer connected to the network?",
+  "no": 96
+ },
+ {
+  "kind": "只有描述的圖",
+  "target": "control_panel.png",
+  "q": "What does the flashing ink light mean?",
+  "no": 97
+ },
+ {
+  "kind": "只有描述的圖",
+  "target": "paper_tray.png",
+  "q": "Paper face up or down?",
+  "no": 98
+ },
+ {
+  "kind": "只有描述的圖",
+  "target": "paper_tray.png",
+  "q": "How tight should the paper guides be?",
+  "no": 99
+ },
+ {
+  "kind": "只有描述的圖",
+  "target": "status_lights.png",
+  "q": "What does the blinking orange light mean?",
+  "no": 100
+ },
+ {
+  "kind": "只有描述的圖",
+  "target": "status_lights.png",
+  "q": "Is the machine ready to print?",
+  "no": 101
+ },
+ {
+  "kind": "只有描述的圖",
+  "target": "box_contents.png",
+  "q": "How do I get this set up?",
+  "no": 102
+ },
+ {
+  "kind": "只有描述的圖",
+  "target": "box_contents.png",
+  "q": "Which cable do I use for my computer?",
+  "no": 103
+ },
+ {
+  "kind": "連結",
+  "target": "Driver download page for Windows computers",
+  "q": "How do I get the driver for my Windows PC?",
+  "no": 104
+ },
+ {
+  "kind": "連結",
+  "target": "Driver download page for Windows computers",
+  "q": "Where can I download the computer driver?",
+  "no": 105
+ },
+ {
+  "kind": "連結",
+  "target": "Driver download page for Mac computers",
+  "q": "How do I get the driver for my mac?",
+  "no": 106
+ },
+ {
+  "kind": "連結",
+  "target": "Driver download page for Mac computers",
+  "q": "My Mac won't connect, where's the download page?",
+  "no": 107
+ },
+ {
+  "kind": "連結",
+  "target": "Warranty claim form: send a claim for a broken printer that is still under warranty",
+  "q": "How do I start a warranty claim?",
+  "no": 108
+ },
+ {
+  "kind": "連結",
+  "target": "Warranty claim form: send a claim for a broken printer that is still under warranty",
+  "q": "Where is the form for a broken printer?",
+  "no": 109
+ },
+ {
+  "kind": "連結",
+  "target": "Price list for ink and toner cartridges",
+  "q": "How much is the XL toner for the HP printer?",
+  "no": 110
+ },
+ {
+  "kind": "連結",
+  "target": "Price list for ink and toner cartridges",
+  "q": "Where can I find the current pricing for cartridges?",
+  "no": 111
+ },
+ {
+  "kind": "連結",
+  "target": "Service centre contacts: phone numbers, email addresses and opening hours",
+  "q": "What's the number for the service center?",
+  "no": 112
+ },
+ {
+  "kind": "連結",
+  "target": "Service centre contacts: phone numbers, email addresses and opening hours",
+  "q": "When are you guys open?",
+  "no": 113
+ },
+ {
+  "kind": "連結",
+  "target": "Order form for new consumables and spare parts",
+  "q": "Where do I submit a request for spare parts?",
+  "no": 114
+ },
+ {
+  "kind": "連結",
+  "target": "Order form for new consumables and spare parts",
+  "q": "What page should I use to order consumables?",
+  "no": 115
+ },
+ {
+  "kind": "不相干",
+  "target": null,
+  "q": "How do I reset my email password?",
+  "no": 116
+ },
+ {
+  "kind": "不相干",
+  "target": null,
+  "q": "Is the coffee machine working right now?",
+  "no": 117
+ },
+ {
+  "kind": "不相干",
+  "target": null,
+  "q": "What's the process for booking a meeting room?",
+  "no": 118
+ },
+ {
+  "kind": "不相干",
+  "target": null,
+  "q": "Can someone adjust the temperature in the main office?",
+  "no": 119
+ },
+ {
+  "kind": "不相干",
+  "target": null,
+  "q": "Where can I find new printer paper (not the printer itself)?",
+  "no": 120
+ },
+ {
+  "kind": "不相干",
+  "target": null,
+  "q": "How do I access the shared drive?",
+  "no": 121
+ },
+ {
+  "kind": "不相干",
+  "target": null,
+  "q": "What's the policy on taking PTO?",
+  "no": 122
+ },
+ {
+  "kind": "不相干",
+  "target": null,
+  "q": "Is my badge working for the secure entrance?",
+  "no": 123
+ },
+ {
+  "kind": "不相干",
+  "target": null,
+  "q": "How do I transfer a call?",
+  "no": 124
+ },
+ {
+  "kind": "不相干",
+  "target": null,
+  "q": "What time does the office close on Fridays?",
+  "no": 125
+ },
+ {
+  "kind": "不相干",
+  "target": null,
+  "q": "Does the conference room have a projector set up?",
+  "no": 126
+ },
+ {
+  "kind": "不相干",
+  "target": null,
+  "q": "How do I request office supplies?",
+  "no": 127
+ },
+ {
+  "kind": "不相干",
+  "target": null,
+  "q": "Is the VPN down today?",
+  "no": 128
+ },
+ {
+  "kind": "不相干",
+  "target": null,
+  "q": "How do I schedule a recurring team meeting?",
+  "no": 129
+ },
+ {
+  "kind": "不相干",
+  "target": null,
+  "q": "When is the next office holiday shutdown?",
+  "no": 130
+ }
+]
