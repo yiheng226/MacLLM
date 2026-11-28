@@ -567,6 +567,11 @@ async def put_settings(request: Request):
         bad.append("fxOver")
     if new.get("mode") not in ("kw", "emb", "both") or new.get("citeMode") not in ("side", "always") or new.get("cutDefault") not in ("auto", "toc", "heading", "item", "page", "fixed") or new.get("itemMode") not in ("match", "off"):
         bad.append("choice")
+    syn = new.get("synonyms", old["synonyms"])
+    if not (isinstance(syn, list) and len(syn) <= 500 and all(isinstance(g, list) and 2 <= len(g) <= 30 and all(isinstance(w, str) and 0 < len(w.strip()) <= 60 for w in g) for g in syn)):
+        bad.append("synonyms")
+    else:
+        new["synonyms"] = [[w.strip() for w in g] for g in syn]
     if bad:
         return JSONResponse({"error": "Some values are out of range.", "bad": bad}, status_code=400)
     clean = {k: new.get(k, old[k]) for k in db.DEFAULTS}

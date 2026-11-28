@@ -830,6 +830,8 @@ Object.assign(T.en,{caption:"Description", itBrand:"Brand", itModel:"Model", itD
   itemOff:"Do not show pictures or links", itemOffHelp:"Answers never show related pictures or links. Pictures can still be cited as sources.",
   setItemSim:"How close the closest picture must be (%)", setItemSimHelp:"Used only by “By model number or description”, when the question has no model number. Below this, no picture is shown and nothing is asked.",
   fxMetaItem:(b,v)=>`${b}, v${v}`, sugLabel:"Suggested questions", itWhich:"Which one do you mean?",
+  setSyn:"Words that mean the same", setSynHelp:"One group per line, words separated by commas, for example: red, magenta. When a question contains one word of a group, the other words are searched too when picking pictures and links. Nothing is filtered out.",
+  setSynBad:"Each line needs at least two words.",
   lnBtn:"Add link", lnTitle:"Add a link", lnEditOf:n=>`Link: ${n}`, lnUrl:"Link (starts with http:// or https://)", lnDesc:"Description", lnDescHelp:"What this page is and when it is needed. The assistant finds links by these words. The system never opens the link; people open it from their own computer.",
   lnRelated:"Related links", lnWhich:"Which one do you mean?", lnMeta:v=>`Link, v${v}`, lnKind:"Link", lnOpen:"Open the link",
   impBtn:"Import items", impTitle:"Import items from a table", impLead:"One row per picture or link. For a picture, the File column must match a picture's file name; fill in at least one of Brand, Model or Description. For a link, fill in Link and Description and leave File empty. Everything goes into the folder that is open now.",
@@ -848,6 +850,8 @@ Object.assign(T.ms,{caption:"Keterangan", itBrand:"Jenama", itModel:"Model", itD
   itemOff:"Jangan tunjukkan gambar", itemOffHelp:"Jawapan tidak menunjukkan gambar berkaitan. Gambar masih boleh dipetik sebagai sumber.",
   setItemSim:"Sehampir mana gambar paling hampir mesti (%)", setItemSimHelp:"Digunakan hanya oleh “Melalui nombor model atau keterangan”, apabila soalan tiada nombor model. Di bawah ini, tiada gambar ditunjukkan dan tiada soalan ditanya.",
   fxMetaItem:(b,v)=>`${b}, v${v}`, sugLabel:"Soalan dicadangkan", itWhich:"Yang mana satu maksud anda?",
+  setSyn:"Perkataan yang sama maksud", setSynHelp:"Satu kumpulan setiap baris, perkataan dipisahkan dengan koma, contohnya: red, magenta. Apabila soalan mengandungi satu perkataan daripada kumpulan, perkataan lain turut dicari semasa memilih gambar dan pautan. Tiada yang ditapis keluar.",
+  setSynBad:"Setiap baris perlu sekurang-kurangnya dua perkataan.",
   lnBtn:"Tambah pautan", lnTitle:"Tambah pautan", lnEditOf:n=>`Pautan: ${n}`, lnUrl:"Pautan (bermula dengan http:// atau https://)", lnDesc:"Keterangan", lnDescHelp:"Apakah halaman ini dan bila ia diperlukan. Pembantu mencari pautan melalui perkataan ini. Sistem tidak pernah membuka pautan; orang membukanya dari komputer sendiri.",
   lnRelated:"Pautan berkaitan", lnWhich:"Yang mana satu maksud anda?", lnMeta:v=>`Pautan, v${v}`, lnKind:"Pautan", lnOpen:"Buka pautan",
   impBtn:"Import item", impTitle:"Import item daripada jadual", impLead:"Satu baris bagi setiap gambar atau pautan. Bagi gambar, lajur File mesti sama dengan nama fail gambar; isi sekurang-kurangnya satu: Jenama, Model atau Keterangan. Bagi pautan, isi Link dan Keterangan dan biarkan File kosong. Semuanya dimasukkan ke folder yang sedang dibuka.",
@@ -1271,13 +1275,15 @@ function analyseHTML(M){   /* 上傳後的分析：數字來自後端，說明�
 }
 
 /* ---------- 管理：設定 ---------- */
-const SET_LABEL={chatModel:"setChat",embModel:"setEmb",numCtx:"setCtx",mode:"setMode",topk:"setTopk",fbOn:"setFbShort",fbRounds:"setFbRounds",ctxNeighbors:"setNb",memN:"setMemN",memRewrite:"setMemRewrite",cutDefault:"setCutDefault",fxSize:"setFx",fxOver:"setOver",maxWords:"setMax",citeMode:"setCite",itemMode:"setItems",itemSim:"setItemSim",itemGap:"setItemGap"};
+const SET_LABEL={chatModel:"setChat",embModel:"setEmb",numCtx:"setCtx",mode:"setMode",topk:"setTopk",fbOn:"setFbShort",fbRounds:"setFbRounds",ctxNeighbors:"setNb",memN:"setMemN",memRewrite:"setMemRewrite",cutDefault:"setCutDefault",fxSize:"setFx",fxOver:"setOver",maxWords:"setMax",citeMode:"setCite",itemMode:"setItems",itemSim:"setItemSim",itemGap:"setItemGap",synonyms:"setSyn"};
 async function loadSettings(){ S.set=await api("GET","/api/settings"); S.setDraft={...S.set.settings}; S.setTried=false; S.sugFind=""; await loadSug(); }
 async function loadSug(){ S.sugAll=(await api("GET","/api/suggest/all?q="+encodeURIComponent(S.sugFind||""))).items; }
 const sugAdminRows=()=>S.sugAll&&S.sugAll.length?`<ul class="sugadmin">${S.sugAll.map(x=>`<li><span>${esc(x.text)}</span><small>${t("sugTimes")(x.n)}</small><button class="btn small danger" data-act="sugdel" data-text="${esc(x.text)}">${t("del")}</button></li>`).join("")}</ul>`:`<p class="sethelp">${t("sugEmpty")}</p>`;
-const setChanged=()=>S.set?Object.keys(SET_LABEL).filter(k=>S.setDraft[k]!==S.set.settings[k]):[];
+const setChanged=()=>S.set?Object.keys(SET_LABEL).filter(k=>JSON.stringify(S.setDraft[k])!==JSON.stringify(S.set.settings[k])):[];
+const synText=g=>(g||[]).map(x=>x.join(", ")).join("\n");
+const synParse=t=>t.split("\n").map(l=>l.split(/[,，、]/).map(w=>w.trim()).filter(Boolean)).filter(g=>g.length);
 const setDirty=()=>S.view==="settings"&&setChanged().length>0;
-function setBad(){ const d=S.setDraft, R=S.set.ranges; const bad=Object.keys(R).filter(k=>!(Number.isInteger(d[k])&&d[k]>=R[k][0]&&d[k]<=R[k][1])); if(!bad.includes("fxOver")&&!bad.includes("fxSize")&&d.fxOver>=d.fxSize) bad.push("fxOver"); return bad; }
+function setBad(){ const d=S.setDraft, R=S.set.ranges; const bad=Object.keys(R).filter(k=>!(Number.isInteger(d[k])&&d[k]>=R[k][0]&&d[k]<=R[k][1])); if((d.synonyms||[]).some(g=>g.length<2)) bad.push("synonyms"); if(!bad.includes("fxOver")&&!bad.includes("fxSize")&&d.fxOver>=d.fxSize) bad.push("fxOver"); return bad; }
 function setReprocess(){ const ch=setChanged(), d=S.setDraft, o=S.set.settings, out=[];
   const emb=d.mode!=="kw"&&!!d.embModel&&(ch.includes("embModel")||o.mode==="kw"||!o.embModel);
   const cut=["fxSize","fxOver","maxWords"].some(k=>ch.includes(k));
@@ -1287,6 +1293,7 @@ const setFbHelpHTML=()=>S.setDraft.fbOn&&okNum("topk")&&okNum("fbRounds")?`<p cl
 const setWarnHTML=()=>{ const re=setReprocess(); return re.length?`<div class="setwarn" role="status"><b>${t("setWarn")}</b><ul>${re.map(x=>`<li>${x}</li>`).join("")}</ul>${t("warnKeep")}</div>`:""; };
 const setStateText=()=>{ const bad=S.setTried?setBad():[]; return bad.length?t("setErr"):setChanged().length?t("setDirty"):S.setSavedFlash?t("setSaved"):t("setClean"); };
 function syncSettings(){ const bad=S.setTried?setBad():[]; document.querySelectorAll('.setcard input[type=number]').forEach(i=>i.classList.toggle("bad",bad.includes(i.dataset.k)));
+  { const si=document.getElementById("synin"), sb=document.getElementById("synbad"); if(si){ si.classList.toggle("bad",bad.includes("synonyms")); sb.hidden=!bad.includes("synonyms"); } }
   const sv=document.getElementById("setSave"), st=document.getElementById("setState"); if(!sv) return; sv.disabled=!setChanged().length; st.textContent=setStateText(); st.className=bad.length?"err":"";
   document.getElementById("fbHelp").innerHTML=setFbHelpHTML(); document.getElementById("setWarnBox").innerHTML=setWarnHTML(); }
 function viewSettings(){
@@ -1304,7 +1311,8 @@ function viewSettings(){
     <section class="setcard"><h2>${t("setMem")}</h2>${num("memN")}<p class="sethelp">${t("setMemHelp")}</p>${ck("memRewrite","setMemRewriteHelp")}</section>
     <section class="setcard"><h2>${t("setCite")}</h2><div class="cutopts" role="radiogroup" aria-label="${t("setCite")}">${[["side","citeSide","citeSideHelp"],["always","citeAlways","citeAlwaysHelp"]].map(([v,a,b])=>`<label class="cutopt ${d.citeMode===v?"on":""}"><input type="radio" name="citeMode" value="${v}" data-change="set" data-k="citeMode" ${d.citeMode===v?"checked":""}><span><b>${t(a)}</b><small>${t(b)}</small></span></label>`).join("")}</div></section>
     <section class="setcard"><h2>${t("setItems")}</h2><div class="cutopts" role="radiogroup" aria-label="${t("setItems")}">${[["match","itemMatch","itemMatchHelp"],["off","itemOff","itemOffHelp"]].map(([v,a,b])=>`<label class="cutopt ${d.itemMode===v?"on":""}"><input type="radio" name="itemMode" value="${v}" data-change="set" data-k="itemMode" ${d.itemMode===v?"checked":""}><span><b>${t(a)}</b><small>${t(b)}</small></span></label>`).join("")}</div>
-      ${d.itemMode==="match"?`${num("itemSim")}<p class="sethelp">${t("setItemSimHelp")}</p>${num("itemGap")}<p class="sethelp">${t("setItemGapHelp")}</p>`:""}</section>
+      ${d.itemMode==="match"?`${num("itemSim")}<p class="sethelp">${t("setItemSimHelp")}</p>${num("itemGap")}<p class="sethelp">${t("setItemGapHelp")}</p>`:""}
+      <label class="field"><span>${t("setSyn")}</span><textarea id="synin" data-k="synonyms" rows="5" class="${bad.includes("synonyms")?"bad":""}">${esc(synText(d.synonyms))}</textarea><small>${t("setSynHelp")}</small><small id="synbad" class="err" ${bad.includes("synonyms")?"":"hidden"}>${t("setSynBad")}</small></label></section>
     <section class="setcard"><h2>${t("setCut")}</h2>${sel("cutDefault",[["auto",t("cutAuto")]].concat(CUTS.map(c=>[c,t(CUTKEY[c])])))}<p class="sethelp">${t("setCutHelp")}</p>${num("fxSize")}${num("fxOver")}${num("maxWords")}</section>
   </div>
   <section class="setcard sugcard"><h2>${t("sugAdmin")}</h2><p class="sethelp">${t("sugAdminLead")}</p><label class="field"><span>${t("sugFind")}</span><input id="sugfind" value="${esc(S.sugFind||"")}" autocomplete="off"></label><div id="sugbox">${sugAdminRows()}</div></section>
@@ -1624,6 +1632,7 @@ document.addEventListener("input",e=>{
   if(e.target.id==="q"){ S.draft=e.target.value; autosize(); syncComposer(); sugFetch(); }
   if(e.target.id==="pvfind"){ S.pv.find=e.target.value; document.getElementById("pvlist").innerHTML=pvListHTML(); }
   if(e.target.id==="pvq"){ S.pv.q=e.target.value; }
+  if(e.target.id==="synin"){ S.setDraft.synonyms=synParse(e.target.value); S.setSavedFlash=false; syncSettings(); }
   if(e.target.id==="sugfind"){ S.sugFind=e.target.value; clearTimeout(S.sugT); S.sugT=setTimeout(async()=>{ await loadSug(); const b=document.getElementById("sugbox"); if(b) b.innerHTML=sugAdminRows(); },200); }
   if(e.target.id==="spfind"){ S.scopeFind=e.target.value; const r=document.getElementById("sprows"); r.innerHTML=scopeRows(); r.querySelectorAll('[data-ind="true"]').forEach(x=>x.indeterminate=true); }
   if(e.target.dataset.change==="set"&&e.target.type==="number"){ S.setDraft[e.target.dataset.k]=e.target.value.trim()===""?NaN:Number(e.target.value); S.setSavedFlash=false; syncSettings(); }

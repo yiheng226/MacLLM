@@ -212,20 +212,15 @@ def delete_suggestion(text):
 
 # ---------------------------------------------------------------- 出圖（回答下面的相關品項）
 ITEM_MAX = 4
-FIND_PROMPT = ("You turn a customer's message into a short search phrase for finding product pictures and links in a catalogue. "
-               "Use the standard words a catalogue would use. Common mistakes to fix: customers often call magenta ink 'red' or 'pink', and cyan ink 'blue'. "
-               "Only change colour words when the customer is talking about ink or toner, not about lights or other things. "
-               "Keep model numbers exactly as written. Do not add products, model numbers or details the customer did not say. "
-               "Output only the search phrase on one line.")
-
-
-def find_phrase(q, s):
-    """挑圖、挑連結之前，請回答模型把客戶的話換成目錄上的標準說法（常見錯誤寫在提示裡）。失敗就用原句。"""
-    try:
-        out = (ollama.chat(s["chatModel"], FIND_PROMPT, q, s["numCtx"], 0, max_tokens=60, stop=["\n"]) or "").strip().splitlines()   # 只要一行；限制長度，免得模型一直寫下去佔住模型
-        return (out[0].strip().strip('"') or q)[:300] if out else q
-    except ollama.OllamaError:
-        return q
+def expand(q, groups):
+    """對照表：問題裡出現某一組的字，就把同一組的其他字也加進去一起找（只是多加字，不會只在那一組裡找）。
+    groups 是管理員在設定頁填的，例如 [["red", "magenta", "紅色"], ["blue", "cyan"]]。英文要整個字對上，中文直接找。"""
+    extra = []
+    for g in groups or []:
+        hit = any((re.search(r"(?<![A-Za-z0-9])" + re.escape(w) + r"(?![A-Za-z0-9])", q, re.I) if re.search(r"[A-Za-z0-9]", w) else w in q) for w in g)
+        if hit:
+            extra += [w for w in g if w.lower() not in q.lower()]
+    return q + (" (" + ", ".join(dict.fromkeys(extra)) + ")" if extra else "")
 
 
 def _model_hit(model, text):
@@ -242,7 +237,7 @@ def _label(it, d, c):
     return it.get("model") or it.get("item_name") or (d.get("caption") or "")[:60] or c["doc"]
 
 
-def related_items(user, q, answer, s, scope=None, sims=None, ctx=(), pick_cid=None, pending=(), q_find=None):
+def related_items(user, q, answer, s, scope=None, sims=None, ctx=(), pick_cid=None, pending=()):
     """回答之後找要附上的品項圖。沒有權限的圖片在這裡就排除。回傳 (要出的圖, 要客戶選的候選, 花了幾秒)。
 
     1. 客戶點了候選（pick_cid）→ 出那一張。
@@ -250,7 +245,7 @@ def related_items(user, q, answer, s, scope=None, sims=None, ctx=(), pick_cid=No
     3. 客戶這一句有某張圖的型號（整個詞）→ 出那幾張。回答裡順口提到的型號不算。
     4. 這一句沒講型號：接「最後講的那個型號」（ctx 是前幾則訊息照時間排，客戶打的字、或已經出過的圖的型號），
        只在那個型號和描述寫到它的圖裡找。中途換了型號，就接新的。
-    5. 用 q_find（AI 換成標準說法的句子，沒有就用原句）比相似度：最像的那張要夠像（itemSim）；
+    5. 用客人的原句（加上對照表裡同一組的字）比相似度：最像的那張要夠像（itemSim）；
        只有它明顯最像 → 出它；好幾張差不多（差 itemGap 以內）→ 列候選請客戶選；都不夠像 → 不出也不問。
     sims 是測試時傳進來的「這一句和每張圖有多像」，避免重複計算。
     """
@@ -292,7 +287,7 @@ def related_items(user, q, answer, s, scope=None, sims=None, ctx=(), pick_cid=No
         sims = {}
         with_vec = [c for c in cand if c["vec"] is not None]
         if with_vec and s["embModel"]:
-            v, _ = ollama.embed(s["embModel"], [q_find or q], "query")
+            v, _ = ollama.embed(s["embModel"], [expand(q, s.get("synonyms"))], "query")
             qv = search.normalize(v[0])
             sims = {c["cid"]: sc for c, sc in search.rank_embedding(with_vec, [c["vec"] for c in with_vec], qv)}
     ranked = sorted(cand, key=lambda c: -sims.get(c["cid"], 0))
@@ -305,7 +300,7 @@ def related_items(user, q, answer, s, scope=None, sims=None, ctx=(), pick_cid=No
     return [], [view(c, "choice") for c in close[:5]], took()
 
 
-def related_links(user, q, s, scope=None, sims=None, q_find=None):
+def related_links(user, q, s, scope=None, sims=None):
     """回答之後找要附上的連結（客戶自己放的資料庫網址）。只看描述，規則和出圖一樣：
     最像的那個要夠像（itemSim）；只有它明顯最像 → 出它；好幾個差不多（差 itemGap 以內）→ 全部列出來請客戶選；都不像 → 不出。
     回傳 (連結清單, 是不是「好幾個差不多、請客戶選」, 花了幾秒)。
@@ -323,7 +318,7 @@ def related_links(user, q, s, scope=None, sims=None, q_find=None):
         sims = {}
         with_vec = [c for c in pool if c["vec"] is not None]
         if with_vec and s["embModel"]:
-            v, _ = ollama.embed(s["embModel"], [q_find or q], "query")
+            v, _ = ollama.embed(s["embModel"], [expand(q, s.get("synonyms"))], "query")
             sims = {c["cid"]: sc for c, sc in search.rank_embedding(with_vec, [c["vec"] for c in with_vec], search.normalize(v[0]))}
     ranked = sorted(pool, key=lambda c: -sims.get(c["cid"], 0))
     if sims.get(ranked[0]["cid"], 0) < s["itemSim"] / 100:
@@ -401,16 +396,6 @@ def ask(user, conv_id, q, scope=None, scope_label=None, pick_cid=None):
         conv_id = db.ex("INSERT INTO conversations(user_id, title, updated) VALUES(?, ?, ?)", (user["id"], q[:80], db.now()))
     hist, prev_q, sticky = history_for(conv_id, s["memN"])
     umid = db.ex("INSERT INTO messages(conv_id, role, text, state, created, meta) VALUES(?, 'user', ?, 'done', ?, ?)", (conv_id, q, db.now(), json.dumps({"scope": scope_label})))
-    found = {}
-    finder = None
-    if s["itemMode"] != "off" and pick_cid is None and any(c["kind"] in ("img", "link") for c in docs.index()["chunks"]):
-        def _find():          # 和回答同時跑：請 AI 把問題換成標準說法，給挑圖、挑連結用
-            t = time.time()
-            found["q"] = find_phrase(q, s)
-            found["s"] = round(time.time() - t, 2)
-        finder = threading.Thread(target=_find, daemon=True)
-        finder.start()
-    db.ex("UPDATE conversations SET updated = ?, scope = ? WHERE id = ?", (db.now(), json.dumps(scope), conv_id))
     yield {"type": "conv", "conv_id": conv_id, "title": q[:80] if new else None}
     with _stop_lock:
         STOP.discard(conv_id)
@@ -459,16 +444,12 @@ def ask(user, conv_id, q, scope=None, scope_label=None, pick_cid=None):
                     ctx.append(r["text"] or "")
                 else:
                     ctx.append(" ".join(x["model"] for x in ((json.loads(r["meta"] or "{}") or {}).get("items") or []) if x.get("model")))
-            t_wait = time.time()
-            if finder:
-                finder.join(timeout=30)
-            q_find = found.get("q")
-            stats["find_q"], stats["find_s"], stats["find_wait_s"] = q_find, found.get("s"), round(time.time() - t_wait, 2)
+            stats["find_q"] = expand(q, s.get("synonyms"))
             last = db.one("SELECT meta FROM messages WHERE conv_id = ? AND role = 'bot' ORDER BY id DESC LIMIT 1", (conv_id,))
             pending = [x["cid"] for x in ((json.loads(last["meta"] or "{}") or {}).get("choices") or [])] if last and s["memN"] > 0 else []
-            items, choices, took = related_items(user, q, answer, s, scope, ctx=ctx, pick_cid=pick_cid, pending=pending, q_find=q_find)
-            links, links_ask, took2 = ([], False, 0.0) if pick_cid is not None else related_links(user, q, s, scope, q_find=q_find)
-            stats["items_s"] = round(took + took2 + stats["find_wait_s"], 2)
+            items, choices, took = related_items(user, q, answer, s, scope, ctx=ctx, pick_cid=pick_cid, pending=pending)
+            links, links_ask, took2 = ([], False, 0.0) if pick_cid is not None else related_links(user, q, s, scope)
+            stats["items_s"] = round(took + took2, 2)
         except ollama.OllamaError:
             items, choices, links, links_ask = [], [], [], False          # 出圖失敗不影響回答
     if not db.one("SELECT id FROM conversations WHERE id = ?", (conv_id,)):     # 回答途中這則對話被刪掉了：不再存回去

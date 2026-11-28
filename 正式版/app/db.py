@@ -82,7 +82,8 @@ def unpack(blob):
 # ---------------------------------------------------------------- 設定（全系統共用，只有管理員能改）
 DEFAULTS = {"chatModel": "", "embModel": "", "numCtx": 8192, "mode": "both", "topk": 3, "fbOn": True, "fbRounds": 1,
             "cutDefault": "auto", "fxSize": 220, "fxOver": 40, "maxWords": 600, "citeMode": "side", "memN": 4, "memRewrite": False, "ctxNeighbors": 0,
-            "itemMode": "match", "itemSim": 60, "itemGap": 1}
+            "itemMode": "match", "itemSim": 60, "itemGap": 1,
+            "synonyms": [["red", "magenta", "紅色", "洋紅色"], ["blue", "cyan", "藍色", "青色"]]}
 RANGES = {"numCtx": (2048, 65536), "topk": (1, 10), "fbRounds": (1, 5), "fxSize": (40, 2000), "fxOver": (0, 500), "maxWords": (100, 5000), "memN": (0, 20), "ctxNeighbors": (0, 2), "itemSim": (30, 95), "itemGap": (1, 20)}
 
 
