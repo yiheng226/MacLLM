@@ -254,7 +254,7 @@ def _cos(q, s, chunks, sims):
 def _ranked(q, s, chunks, sims):
     """先把意思分數不到 itemSim 的去掉（不夠像的不管關鍵字對到多少都不算），
     剩下的再用關鍵字排名＋意思排名合在一起排（和找手冊段落一樣）。
-    回傳 (留下來的 [(項目, 意思分數, 關鍵字分數)] 照合併名次排, 全部裡最高的意思分數)。"""
+    回傳 (留下來的 [(項目, 意思分數, 關鍵字分數)] 照合併名次排, 全部裡最高的意思分數, 每一個的意思分數)。"""
     sims = _cos(q, s, chunks, sims)
     best = max((sims.get(c["cid"], 0) for c in chunks), default=None)
     keep = [c for c in chunks if sims.get(c["cid"], 0) >= s["itemSim"] / 100]
@@ -264,7 +264,7 @@ def _ranked(q, s, chunks, sims):
         for i, c in enumerate(arr):
             score[c["cid"]] = score.get(c["cid"], 0) + 1 / (60 + i + 1)
     keep.sort(key=lambda c: -score[c["cid"]])
-    return [(c, sims.get(c["cid"], 0), round(kw.get(c["cid"], 0), 3)) for c in keep], best
+    return [(c, sims.get(c["cid"], 0), round(kw.get(c["cid"], 0), 3)) for c in keep], best, sims
 
 
 def related_items(user, q, answer, s, scope=None, sims=None, ctx=(), pick_cid=None, pending=()):
@@ -317,7 +317,7 @@ def related_items(user, q, answer, s, scope=None, sims=None, ctx=(), pick_cid=No
     if ctx_models:
         near = [c for c in every if any(_model_hit(m, c["text"]) for m in ctx_models)]
         cand = near or every
-    ranked, high = _ranked(q, s, cand, sims)
+    ranked, high, sims = _ranked(q, s, cand, sims)
     if not ranked:
         return [], [], took(), high
     best, top, best_kw = ranked[0]
@@ -326,9 +326,11 @@ def related_items(user, q, answer, s, scope=None, sims=None, ctx=(), pick_cid=No
     close = [c for c, sc, _ in ranked if abs(sc - top) <= s["itemGap"] / 100]     # 和第一名的意思分數差不多（高一點低一點都算）
     if ctx_models:
         own = lambda c: item(c).get("model") in ctx_models
-        other = next(((c, k) for c, sc, k in ranked[1:] if own(c) != own(best) and abs(sc - top) <= CTX_GAP), None)
-        if other is not None:
-            oc, ok_ = other
+        # 機器的耗材（或反過來）只要和第一名差 CTX_GAP 以內就算，不用另外過 itemSim（第一名已經過了）
+        kw_all = {c["cid"]: round(sc, 3) for c, sc in search.rank_keyword(cand, expand(q, s.get("synonyms")))}
+        oc = next((c for c in sorted(cand, key=lambda c: -sims.get(c["cid"], 0)) if c is not best and own(c) != own(best) and abs(sims.get(c["cid"], 0) - top) <= CTX_GAP), None)
+        if oc is not None:
+            ok_, best_kw = kw_all.get(oc["cid"], 0), kw_all.get(best["cid"], 0)
             if ok_ == best_kw:
                 if oc not in close:
                     close.append(oc)                   # 機器本身和它的耗材都差不多像，客人的話也沒指向哪一個：兩個都列
@@ -355,7 +357,7 @@ def related_links(user, q, s, scope=None, sims=None):
     every = [c for c in ix["chunks"] if c["kind"] == "link" and (scope is None or c["doc_id"] in set(scope))]
     if not any(c["doc_id"] in pick for c in every):
         return [], False, 0.0, None
-    ranked, high = _ranked(q, s, every, sims)
+    ranked, high, _ = _ranked(q, s, every, sims)
     if not ranked:
         return [], False, round(time.time() - t0, 2), high
     best, top, _ = ranked[0]
