@@ -70,7 +70,7 @@ def judge(m, expect, targets):
 
 def short(m):
     return {"state": m["state"], "items": [x[:-4] for x in m["items"]], "choices": [x[:-4] for x in m["choices"]], "ttft": m["stats"].get("ttft"),
-            "total": m["stats"].get("total"), "items_s": m["stats"].get("items_s"), "text": m["text"][:120]}
+            "total": m["stats"].get("total"), "items_s": m["stats"].get("items_s"), "answer": m["text"][:120]}
 
 
 def single_run(pg, label):
@@ -278,7 +278,10 @@ with sync_playwright() as p:
     chk("Tab 填入第一個推薦", pg.input_value("#q") == lst[0] if lst else False, pg.input_value("#q"))
     pg.fill("#q", ""); pg.keyboard.type("紅色"); pg.wait_for_timeout(600)
     zh = pg.eval_on_selector_all("#sug li", "els=>els.map(e=>e.textContent)")
-    chk("中文開頭「紅色」也推薦得到", "紅色墨水怎麼換？" in zh, zh)
+    if "紅色墨水怎麼換？" in nf_q:     # 答找不到的不放進推薦，這時候本來就不該出現
+        chk("中文開頭「紅色」：那題答找不到，所以不推薦", "紅色墨水怎麼換？" not in zh, zh)
+    else:
+        chk("中文開頭「紅色」也推薦得到", "紅色墨水怎麼換？" in zh, zh)
     pg.keyboard.press("Escape"); pg.wait_for_timeout(300)
     chk("Esc 關掉推薦", pg.locator("#sug li").count() == 0)
     pg.fill("#q", ""); pg.keyboard.type("What is the w"); pg.wait_for_timeout(600)
