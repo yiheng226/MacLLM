@@ -70,6 +70,7 @@ button{cursor:pointer}
 .sug{position:absolute;left:0;right:0;bottom:calc(100% + 6px);background:#fff;border:1.5px solid var(--ink);border-radius:10px;box-shadow:0 8px 24px rgba(23,33,43,.18);overflow:hidden;margin:0;padding:4px;list-style:none}
 .sug li{display:flex;align-items:center;gap:10px;padding:7px 10px;border-radius:6px;cursor:pointer}
 .sug li[aria-selected="true"]{background:var(--blue-soft)}
+.sug li .w{font-weight:400}
 .sug li .w b{font-weight:700}
 .sug li .w{flex:1}
 .sug li .k{font-size:.74rem;color:var(--muted);border:1px solid var(--line);border-radius:4px;padding:0 5px}
@@ -157,19 +158,19 @@ const title=it=>`${it.brand} ${it.model}`;
 let NEXT=6;
 const CATS=["Printer","Ink","Toner","Paper","Network device","Spare part"];
 
-/* ---------- 推薦字 ---------- */
-function vocab(){
-  const freq=new Map();
-  for(const w of DOC.match(/[A-Za-z][A-Za-z'-]{3,}/g)||[]){ const k=w.toLowerCase(); const v=freq.get(k)||{w:k,n:0,item:false}; v.n++; freq.set(k,v); }
-  for(const it of ITEMS){ for(const [term,bonus] of [[it.model,60],[it.brand,40]]){ const k=term.toLowerCase(); freq.set(k,{w:term,n:(freq.get(k)?.n||0)+bonus,item:true}); } }   /* 品名、型號排前面 */
-  return [...freq.values()];
+/* ---------- 推薦整句問題（像 Google）：大家問過的問題，被問越多次排越前面 ---------- */
+/* 範例：已經被問過的問題和次數。正式版會從所有人的提問紀錄算出來 */
+const ASKED=new Map([
+  ["How do I refill the ink?",42],["How do I clear a paper jam?",31],["How do I set up the network on the PX-3250?",23],
+  ["How do I reset the network settings?",17],["How do I clean the print head?",12],["Why are my printouts faded?",11],
+  ["How do I refill INK-003-C?",9],["How do I cancel my subscription?",8],["What does the blinking light mean?",6],
+  ["Subscription price for INK-003-BK",5],["Subnet mask for the PX-3250",4],["How long does the subscription take to ship ink?",3],["Where is the rear cover?",2],
+]);
+function suggest(text){
+  const t=text.trimStart().toLowerCase(); if(t.length<2) return [];
+  return [...ASKED].filter(([q])=>q.toLowerCase().startsWith(t)&&q.toLowerCase()!==t)
+    .sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0])).slice(0,5).map(([q,n])=>({w:q,n}));
 }
-function suggest(word){
-  if(word.length<2) return [];
-  const w=word.toLowerCase();
-  return vocab().filter(v=>v.w.toLowerCase().startsWith(w)&&v.w.toLowerCase()!==w).sort((a,b)=>b.n-a.n||a.w.localeCompare(b.w)).slice(0,5);
-}
-const lastWord=s=>{ const m=s.match(/([A-Za-z0-9][A-Za-z0-9-]*)$/); return m?m[1]:""; };
 
 /* ---------- 品項比對 ---------- */
 function matchItems(q,a){
@@ -192,15 +193,15 @@ function render(){
 const chip=c=>c?`<span class="chip"><i style="background:${COL[c][1]}"></i>${c}</span>`:"";
 function itemCard(m){ const it=m.it; return `<button class="icard" data-open="${it.id}"><span class="im"><img src="${it.img}" alt="${esc(title(it))}"></span><span class="tx"><b>${esc(title(it))}</b>${it.name?`<span class="code">${esc(it.name)}</span>`:""}${chip(it.color)}<span class="why">${m.why}</span></span></button>`; }
 function askHTML(){
-  if(!S.msgs.length) return `<div class="ask"><div class="hero"><h1>Ask about your manuals</h1><p>Start typing: suggestions appear after two letters. Try “sub”, “ref”, “INK” or “PX”.</p>
+  if(!S.msgs.length) return `<div class="ask"><div class="hero"><h1>Ask about your manuals</h1><p>Start typing: questions people have already asked appear, the most asked first. Try “how”, “sub” or “why”.</p>
     <div class="tries">${["How do I refill INK-003-C?","How do I set up the network on the PX-3250?","How do I refill the ink?","What is the price of the toner?"].map(x=>`<button data-try="${esc(x)}">${esc(x)}</button>`).join("")}</div></div></div>`;
   return `<div class="ask">${S.msgs.map(m=>m.role==="user"?`<div class="msg user"><p>${esc(m.text)}</p></div>`
     :`<div class="msg bot"><div class="card"><p class="body ${m.nf?"notfound":""}">${esc(m.text).replace(/\[(\d+)\]/g,'<span class="cite">$1</span>')}${m.done?"":"▍"}</p>
       ${m.done&&m.items.length?`<div class="items"><h3>Related items (${m.items.length})</h3><div class="itemrow">${m.items.map(itemCard).join("")}</div></div>`:""}</div></div>`).join("")}</div>`;
 }
 function composerHTML(){
-  const w=lastWord(S.draft);
-  const list=S.sug.length?`<ul class="sug" id="sug" role="listbox">${S.sug.map((v,i)=>{ const n=w.length; return `<li role="option" data-pick="${i}" aria-selected="${i===S.sel}"><span class="w"><b>${esc(v.w.slice(0,n))}</b>${esc(v.w.slice(n))}</span>${v.item?'<span class="k">Item</span>':""}</li>`; }).join("")}<li class="hint" aria-hidden="true">Tab to complete · ↑↓ then Enter to choose · Esc to close</li></ul>`:"";
+  const n=S.draft.trimStart().length;
+  const list=S.sug.length?`<ul class="sug" id="sug" role="listbox">${S.sug.map((v,i)=>`<li role="option" data-pick="${i}" aria-selected="${i===S.sel}"><span class="w">${esc(v.w.slice(0,n))}<b>${esc(v.w.slice(n))}</b></span></li>`).join("")}<li class="hint" aria-hidden="true">Tab to complete · ↑↓ then Enter to choose · Esc to close</li></ul>`:"";
   return `<div class="composer"><div class="cbox">${list}<form class="cin" id="askf"><input id="q" autocomplete="off" placeholder="Type your question" aria-label="Question" aria-autocomplete="list" ${S.sug.length?'aria-controls="sug"':""}><button class="btn primary" ${S.busy?"disabled":""}>Ask</button></form></div></div>`;
 }
 function itemsHTML(){
@@ -231,14 +232,15 @@ function lbHTML(){ const it=ITEMS.find(x=>x.id===S.lb); if(!it) return ""; const
 function toast(t){ const d=document.createElement("div"); d.className="toast"; d.role="status"; d.textContent=t; document.body.appendChild(d); setTimeout(()=>d.remove(),1800); }
 
 /* ---------- 推薦字的操作 ---------- */
-function refreshSug(){ S.sug=suggest(lastWord(S.draft)); S.sel=0; S.moved=false; const box=document.querySelector(".cbox"); if(!box) return;
+function refreshSug(){ S.sug=suggest(S.draft); S.sel=0; S.moved=false; const box=document.querySelector(".cbox"); if(!box) return;
   const old=$("sug"); const html=composerHTML(); const tmp=document.createElement("div"); tmp.innerHTML=html; const nu=tmp.querySelector("#sug");
   if(old) old.remove(); if(nu) box.prepend(nu); $("q").setAttribute("aria-controls",nu?"sug":""); }
-function accept(i){ const v=S.sug[i]; if(!v) return; const w=lastWord(S.draft); S.draft=S.draft.slice(0,S.draft.length-w.length)+v.w+" "; const q=$("q"); q.value=S.draft; q.focus(); S.sug=[]; refreshSug(); }
+function accept(i){ const v=S.sug[i]; if(!v) return; S.draft=v.w; const q=$("q"); q.value=S.draft; q.focus(); S.sug=[]; $("sug")?.remove(); q.setAttribute("aria-controls",""); }   /* 整句填進去，不送出 */
 
 /* ---------- 回答（模擬） ---------- */
 async function ask(text){
   text=text.trim(); if(!text||S.busy) return;
+  ASKED.set(text,(ASKED.get(text)||0)+1);   /* 問一次，這句的次數加一 */
   S.msgs.push({role:"user",text}); const bot={role:"bot",text:"",done:false,items:[],nf:false}; S.msgs.push(bot);
   S.draft=""; S.sug=[]; S.busy=true; render(); window.scrollTo(0,document.body.scrollHeight);
   const hit=ANSWERS.find(x=>x.k.test(text)); const full=hit?hit.a:"Not found in the manual."; bot.nf=!hit;
