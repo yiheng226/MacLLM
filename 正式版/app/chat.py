@@ -237,96 +237,120 @@ def _label(it, d, c):
     return it.get("model") or it.get("item_name") or (d.get("caption") or "")[:60] or c["doc"]
 
 
+CTX_GAP = 0.05     # 接著前面講的型號問「它…」：機器本身和它的耗材分數差這麼多以內，就兩個都列出來請客戶選
+
+
+def _cos(q, s, chunks, sims):
+    """這一句和每張圖（或每個連結）有多像。sims 是測試時傳進來的，避免重複計算。"""
+    if sims is not None:
+        return sims
+    with_vec = [c for c in chunks if c["vec"] is not None]
+    if not with_vec or not s["embModel"]:
+        return {}
+    v, _ = ollama.embed(s["embModel"], [expand(q, s.get("synonyms"))], "query")
+    return {c["cid"]: sc for c, sc in search.rank_embedding(with_vec, [c["vec"] for c in with_vec], search.normalize(v[0]))}
+
+
+def _ranked(q, s, chunks, sims):
+    """排名和找手冊段落一樣：關鍵字排名＋意思排名合在一起（關鍵字只影響名次，不會把沒對到字的排除）。
+    回傳 [(項目, 意思分數)]，照合併後的名次排。"""
+    sims = _cos(q, s, chunks, sims)
+    score = {}
+    for arr in (search.rank_keyword(chunks, expand(q, s.get("synonyms"))), sorted(((c, sims.get(c["cid"], 0)) for c in chunks), key=lambda x: -x[1])):
+        for i, (c, _) in enumerate(arr):
+            score[c["cid"]] = score.get(c["cid"], 0) + 1 / (60 + i + 1)
+    return sorted(((c, sims.get(c["cid"], 0)) for c in chunks), key=lambda x: -score.get(x[0]["cid"], 0))
+
+
 def related_items(user, q, answer, s, scope=None, sims=None, ctx=(), pick_cid=None, pending=()):
-    """回答之後找要附上的品項圖。沒有權限的圖片在這裡就排除。回傳 (要出的圖, 要客戶選的候選, 花了幾秒)。
+    """回答之後找要附上的品項圖。回傳 (要出的圖, 要客戶選的候選, 花了幾秒, 最好那張的意思分數)。
+    最後一個值給連結比較用：比對相似度才有，靠型號直接找到的是 None。
 
     1. 客戶點了候選（pick_cid）→ 出那一張。
     2. 上一則列了候選、客戶打型號回答（pending）→ 對到候選本身的型號，或描述寫到這個型號的那一張。
     3. 客戶這一句有某張圖的型號（整個詞）→ 出那幾張。回答裡順口提到的型號不算。
     4. 這一句沒講型號：接「最後講的那個型號」（ctx 是前幾則訊息照時間排，客戶打的字、或已經出過的圖的型號），
        只在那個型號和描述寫到它的圖裡找。中途換了型號，就接新的。
-    5. 用客人的原句（加上對照表裡同一組的字）比相似度：最像的那張要夠像（itemSim）；
-       只有它明顯最像 → 出它；好幾張差不多（差 itemGap 以內）→ 列候選請客戶選；都不夠像 → 不出也不問。
-    sims 是測試時傳進來的「這一句和每張圖有多像」，避免重複計算。
+    5. 在「全部的圖」裡排名（包括這個人看不到的）：關鍵字＋意思合併排名，第一名的意思分數要夠像（itemSim）。
+       - 第一名是這個人看不到的 → 什麼都不出，也不列候選（不拿別的圖頂替）。
+       - 只有它明顯最像 → 出它；好幾張差不多（差 itemGap 以內）→ 列這個人看得到的那幾張請他選。
+       - 接著前面的型號問：第一名是機器本身、它的耗材也差不多像（或反過來）→ 兩個都列出來請客戶選。
     """
     t0 = time.time()
     took = lambda: round(time.time() - t0, 2)
     if s["itemMode"] == "off":
-        return [], [], 0.0
+        return [], [], 0.0, None
     ix = docs.index()
     can = access.allowed_docs(user)
     pick = can if scope is None else can & set(scope)
-    pool = [c for c in ix["chunks"] if c["kind"] == "img" and c["doc_id"] in pick]
+    every = [c for c in ix["chunks"] if c["kind"] == "img" and (scope is None or c["doc_id"] in set(scope))]
+    pool = [c for c in every if c["doc_id"] in pick]
     if not pool:
-        return [], [], 0.0
+        return [], [], 0.0, None
     docs_ = ix["docs"]
     item = lambda c: docs_[c["doc_id"]].get("item") or {}
     view = lambda c, how: dict(_item_view(c, docs_[c["doc_id"]], how), label=_label(item(c), docs_[c["doc_id"]], c))
     if pick_cid is not None:
-        return [view(c, "chosen") for c in pool if c["cid"] == pick_cid], [], took()
+        return [view(c, "chosen") for c in pool if c["cid"] == pick_cid], [], took(), None
     by_model = [c for c in pool if _model_hit(item(c).get("model"), q)]
     if pending and by_model:
         waiting = [c for c in pool if c["cid"] in set(pending)]
         own = [c for c in waiting if _model_hit(item(c).get("model"), q)]
         said = own or [c for c in waiting if any(_model_hit(item(m).get("model"), c["text"]) for m in by_model)]
         if len(said) == 1:
-            return [view(said[0], "answered")], [], took()
+            return [view(said[0], "answered")], [], took(), None
     if by_model:
-        return [view(c, "model") for c in by_model][:ITEM_MAX], [], took()
+        return [view(c, "model") for c in by_model][:ITEM_MAX], [], took(), None
 
-    cand = pool
+    cand = every
     ctx_models = []
     for said in reversed(list(ctx)):        # 從最新的一則往回找，找到有型號的那一則就停
         ctx_models = [item(c)["model"] for c in pool if _model_hit(item(c).get("model"), said)]
         if ctx_models:
             break
     if ctx_models:
-        near = [c for c in pool if any(_model_hit(m, c["text"]) for m in ctx_models)]
-        cand = near or pool
-    if sims is None:
-        sims = {}
-        with_vec = [c for c in cand if c["vec"] is not None]
-        if with_vec and s["embModel"]:
-            v, _ = ollama.embed(s["embModel"], [expand(q, s.get("synonyms"))], "query")
-            qv = search.normalize(v[0])
-            sims = {c["cid"]: sc for c, sc in search.rank_embedding(with_vec, [c["vec"] for c in with_vec], qv)}
-    ranked = sorted(cand, key=lambda c: -sims.get(c["cid"], 0))
-    if not ranked or sims.get(ranked[0]["cid"], 0) < s["itemSim"] / 100:
-        return [], [], took()
-    top = sims[ranked[0]["cid"]]
-    close = [c for c in ranked if sims.get(c["cid"], 0) >= top - s["itemGap"] / 100]
+        near = [c for c in every if any(_model_hit(m, c["text"]) for m in ctx_models)]
+        cand = near or every
+    ranked = _ranked(q, s, cand, sims)
+    if not ranked or ranked[0][1] < s["itemSim"] / 100:
+        return [], [], took(), (ranked[0][1] if ranked else None)
+    best, top = ranked[0]
+    if best["doc_id"] not in pick:
+        return [], [], took(), top                     # 最符合的是這個人看不到的：不出，也不拿別的頂替
+    close = [c for c, sc in ranked if abs(sc - top) <= s["itemGap"] / 100]     # 和第一名的意思分數差不多（高一點低一點都算）
+    if ctx_models:
+        own = lambda c: item(c).get("model") in ctx_models
+        other = next((c for c, sc in ranked[1:] if own(c) != own(best) and abs(sc - top) <= CTX_GAP), None)
+        if other is not None and other not in close:
+            close.append(other)                        # 機器本身和它的耗材都差不多像：兩個都列
+    close = [c for c in close if c["doc_id"] in pick]
     if len(close) == 1:
-        return [view(close[0], "similar")], [], took()
-    return [], [view(c, "choice") for c in close[:5]], took()
+        return [view(close[0], "similar")], [], took(), top
+    return [], [view(c, "choice") for c in close[:5]], took(), top
 
 
 def related_links(user, q, s, scope=None, sims=None):
     """回答之後找要附上的連結（客戶自己放的資料庫網址）。只看描述，規則和出圖一樣：
-    最像的那個要夠像（itemSim）；只有它明顯最像 → 出它；好幾個差不多（差 itemGap 以內）→ 全部列出來請客戶選；都不像 → 不出。
-    回傳 (連結清單, 是不是「好幾個差不多、請客戶選」, 花了幾秒)。
+    在全部的連結裡排名（關鍵字＋意思合併，包括這個人看不到的），第一名的意思分數要夠像（itemSim）；
+    第一名是這個人看不到的 → 不出；只有它明顯最像 → 出它；好幾個差不多（差 itemGap 以內）→ 列出看得到的請客戶選。
+    回傳 (連結清單, 是不是「好幾個差不多、請客戶選」, 花了幾秒, 最好那個的意思分數)。
     """
     t0 = time.time()
     if s["itemMode"] == "off":
-        return [], False, 0.0
+        return [], False, 0.0, None
     ix = docs.index()
     can = access.allowed_docs(user)
     pick = can if scope is None else can & set(scope)
-    pool = [c for c in ix["chunks"] if c["kind"] == "link" and c["doc_id"] in pick]
-    if not pool:
-        return [], False, 0.0
-    if sims is None:
-        sims = {}
-        with_vec = [c for c in pool if c["vec"] is not None]
-        if with_vec and s["embModel"]:
-            v, _ = ollama.embed(s["embModel"], [expand(q, s.get("synonyms"))], "query")
-            sims = {c["cid"]: sc for c, sc in search.rank_embedding(with_vec, [c["vec"] for c in with_vec], search.normalize(v[0]))}
-    ranked = sorted(pool, key=lambda c: -sims.get(c["cid"], 0))
-    if sims.get(ranked[0]["cid"], 0) < s["itemSim"] / 100:
-        return [], False, round(time.time() - t0, 2)
-    top = sims[ranked[0]["cid"]]
-    close = [c for c in ranked if sims.get(c["cid"], 0) >= top - s["itemGap"] / 100][:5]
+    every = [c for c in ix["chunks"] if c["kind"] == "link" and (scope is None or c["doc_id"] in set(scope))]
+    if not any(c["doc_id"] in pick for c in every):
+        return [], False, 0.0, None
+    ranked = _ranked(q, s, every, sims)
+    best, top = ranked[0]
+    if top < s["itemSim"] / 100 or best["doc_id"] not in pick:
+        return [], False, round(time.time() - t0, 2), top
+    close = [c for c, sc in ranked if abs(sc - top) <= s["itemGap"] / 100 and c["doc_id"] in pick][:5]
     view = lambda c: {"cid": c["cid"], "doc_id": c["doc_id"], "url": (ix["docs"][c["doc_id"]].get("item") or {}).get("url", ""), "caption": ix["docs"][c["doc_id"]].get("caption") or c["text"]}
-    return [view(c) for c in close], len(close) > 1, round(time.time() - t0, 2)
+    return [view(c) for c in close], len(close) > 1, round(time.time() - t0, 2), top
 
 
 # ---------------------------------------------------------------- 一次提問
@@ -447,8 +471,10 @@ def ask(user, conv_id, q, scope=None, scope_label=None, pick_cid=None):
             stats["find_q"] = expand(q, s.get("synonyms"))
             last = db.one("SELECT meta FROM messages WHERE conv_id = ? AND role = 'bot' ORDER BY id DESC LIMIT 1", (conv_id,))
             pending = [x["cid"] for x in ((json.loads(last["meta"] or "{}") or {}).get("choices") or [])] if last and s["memN"] > 0 else []
-            items, choices, took = related_items(user, q, answer, s, scope, ctx=ctx, pick_cid=pick_cid, pending=pending)
-            links, links_ask, took2 = ([], False, 0.0) if pick_cid is not None else related_links(user, q, s, scope)
+            items, choices, took, img_top = related_items(user, q, answer, s, scope, ctx=ctx, pick_cid=pick_cid, pending=pending)
+            links, links_ask, took2, link_top = ([], False, 0.0, None) if pick_cid is not None else related_links(user, q, s, scope)
+            if img_top is not None and link_top is not None and link_top > img_top:
+                items, choices = [], []          # 最符合的是連結、不是圖：不出圖
             stats["items_s"] = round(took + took2, 2)
         except ollama.OllamaError:
             items, choices, links, links_ask = [], [], [], False          # 出圖失敗不影響回答

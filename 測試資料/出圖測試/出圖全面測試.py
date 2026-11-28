@@ -335,7 +335,7 @@ for th in (50, 55, 60, 65, 70):
     for gap in (1, 2, 3, 4, 5, 7):
         good = 0
         for x in QS:
-            it, ch, _ = chat.related_items(admin, x["q"], "", {**s, "itemMode": "match", "itemSim": th, "itemGap": gap}, None, SIMS[x["no"]])
+            it, ch, *_ = chat.related_items(admin, x["q"], "", {**s, "itemMode": "match", "itemSim": th, "itemGap": gap}, None, SIMS[x["no"]])
             m = {"items": [i["doc"] for i in it], "choices": [i["doc"] for i in ch]}
             good += judge(m, x["expect"], x["targets"])
         OUT["sweep"].append({"sim": th, "gap": gap, "ok": good, "n": len(QS)})

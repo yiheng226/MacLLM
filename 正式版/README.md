@@ -7,7 +7,7 @@
 從網路下載的新檔案，macOS 會擋住不讓點兩下執行。把新檔案蓋到資料夾之後，用 VS Code 打開這個資料夾，在終端機貼上這一行，按 Enter：
 
 ```
-xattr -dr com.apple.quarantine . && chmod +x Start.command Stop.command
+xattr -dr com.apple.quarantine . && chmod +x *.command
 ```
 
 沒有任何訊息就是成功，之後點兩下 Start 就能執行。只需要在每次更新後做一次。
@@ -51,7 +51,7 @@ xattr -dr com.apple.quarantine . && chmod +x Start.command Stop.command
 
 ## 已經裝過上一版的話
 
-把新的 `app` 資料夾、`run.py`、`Start.command`、`Stop.command`、`README.md` 蓋過去就好，`.venv` 和 `data` 不用動，帳號、文件、對話都會留著。
+把新的 `app` 資料夾、`run.py`、`Start.command`、`Stop.command`、`Autostart On.command`、`Autostart Off.command`、`README.md` 蓋過去就好，`.venv` 和 `data` 不用動，帳號、文件、對話都會留著。
 
 升級時會自動做三件事，都不需要你動手：
 
@@ -65,10 +65,12 @@ xattr -dr com.apple.quarantine . && chmod +x Start.command Stop.command
 
 ## 怎麼啟動（點兩下）
 
-資料夾裡有兩個檔案：
+資料夾裡有四個檔案：
 
 - **Start**（`Start.command`）：點兩下啟動
 - **Stop**（`Stop.command`）：點兩下停止
+- **Autostart On**（`Autostart On.command`）：點兩下打開「開機自動啟動」
+- **Autostart Off**（`Autostart Off.command`）：點兩下關掉「開機自動啟動」
 
 點兩下 Start 之後會跳出一個終端機視窗，它會依序：
 
@@ -81,6 +83,15 @@ xattr -dr com.apple.quarantine . && chmod +x Start.command Stop.command
 
 - 那個終端機視窗開著，系統就在執行；**關掉視窗就是停止**，或點兩下 Stop
 - 已經在執行時再點一次 Start，不會重複啟動，只會把瀏覽器打開
+
+### 開機自動啟動
+
+- 第一次要先點兩下 Start 讓它安裝好，之後再點兩下 **Autostart On**
+- 打開之後：登入 Mac 就會在背景啟動，不會開視窗；不小心當掉會自己重新啟動
+- 網址一樣是 `http://127.0.0.1:8000`
+- 要關掉：點兩下 **Autostart Off**（背景的那一個也會一起停止）
+- 打開自動啟動的時候，Stop 停不住它（停了會自己再啟動），要停就用 Autostart Off
+- Ollama 要自己設成開機啟動（Ollama 的 App 預設就會）；沒開的話系統會照常啟動，只是答不出來
 
 ### 點兩下被 macOS 擋下來
 

@@ -255,8 +255,9 @@
    {
     "act": "say",
     "text": "How many pages does it print?",
-    "expect": "show",
+    "expect": "ask",
     "targets": [
+     "PX-5800.png",
      "TN-580.png"
     ]
    }

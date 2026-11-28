@@ -158,7 +158,7 @@ D = [
  ("問青色墨水 → 打型號回答", [("say", "I need a new cyan cartridge.", "ask", INKS("C")), ("say", "For the PX-3600.", "show", ["INK-005-C.png"])]),
  ("講型號 → 問無關的事", [("say", "What paper sizes does the PX-3400 support?", "show", ["PX-3400.png"]), ("say", "How do I update the firmware?", "none", [])]),
  ("中途換型號 → 用「它」問", [("say", "How do I clean the print head of the PX-3250?", "show", ["PX-3250.png"]), ("say", "And how do I replace the toner in the PX-5800?", "show", ["PX-5800.png"]),
-                          ("say", "How many pages does it print?", "show", ["TN-580.png"])]),
+                          ("say", "How many pages does it print?", "ask", ["PX-5800.png", "TN-580.png"])]),
  ("出過的圖 → 換型號 → 用「它」問", [("say", "Show me the photo printer.", "show", ["PX-3400.png"]), ("say", "What paper sizes does the PX-3600 support?", "show", ["PX-3600.png"]),
                               ("say", "Which black ink does it use?", "show", ["INK-005-BK.png"])]),
 ]
