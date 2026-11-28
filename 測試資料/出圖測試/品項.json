@@ -1,88 +1,249 @@
 [
  {
   "file": "PX-3250.png",
+  "folder": "Inkjet",
   "brand": "Printex",
   "model": "PX-3250",
   "category": "Printer",
   "item_name": "Office inkjet printer",
-  "item_code": "PRX-P3250",
-  "weight": "7.2",
-  "unit": "kg",
-  "color": "Grey",
-  "cap": "Front view of the PX-3250 office inkjet printer with the paper tray and control panel."
- },
- {
-  "file": "PX-5800.png",
-  "brand": "Printex",
-  "model": "PX-5800",
-  "category": "Printer",
-  "item_name": "Laser printer",
-  "item_code": "PRX-P5800",
-  "weight": "14.5",
-  "unit": "kg",
-  "color": "Grey",
-  "cap": "Front view of the PX-5800 monochrome laser printer."
+  "cap": "Front view of the PX-3250 A4 office inkjet printer for small offices."
  },
  {
   "file": "INK-003-BK.png",
+  "folder": "Inkjet",
   "brand": "Printex",
   "model": "INK-003-BK",
   "group": "Consumables",
   "category": "Ink",
   "item_name": "Black ink cartridge",
   "color": "Black",
-  "cap": "Black ink cartridge for the PX-3250."
+  "cap": "Black ink cartridge for the PX-3250 office inkjet printer."
  },
  {
   "file": "INK-003-C.png",
+  "folder": "Inkjet",
   "brand": "Printex",
   "model": "INK-003-C",
   "group": "Consumables",
   "category": "Ink",
   "item_name": "Cyan ink cartridge",
   "color": "Cyan",
-  "cap": "Cyan ink cartridge for the PX-3250."
+  "cap": "Cyan ink cartridge for the PX-3250 office inkjet printer."
  },
  {
   "file": "INK-003-Y.png",
+  "folder": "Inkjet",
   "brand": "Printex",
   "model": "INK-003-Y",
   "group": "Consumables",
   "category": "Ink",
   "item_name": "Yellow ink cartridge",
   "color": "Yellow",
-  "cap": "Yellow ink cartridge for the PX-3250."
+  "cap": "Yellow ink cartridge for the PX-3250 office inkjet printer."
  },
  {
   "file": "INK-003-M.png",
+  "folder": "Inkjet",
   "brand": "Printex",
   "model": "INK-003-M",
   "group": "Consumables",
   "category": "Ink",
   "item_name": "Magenta ink cartridge",
   "color": "Magenta",
-  "cap": "Magenta ink cartridge for the PX-3250."
+  "cap": "Magenta ink cartridge for the PX-3250 office inkjet printer."
+ },
+ {
+  "file": "PX-3400.png",
+  "folder": "Inkjet",
+  "brand": "Printex",
+  "model": "PX-3400",
+  "category": "Printer",
+  "item_name": "Photo inkjet printer",
+  "cap": "Front view of the PX-3400 photo inkjet printer for glossy photo paper up to A4."
+ },
+ {
+  "file": "INK-004-BK.png",
+  "folder": "Inkjet",
+  "brand": "Printex",
+  "model": "INK-004-BK",
+  "group": "Consumables",
+  "category": "Ink",
+  "item_name": "Black ink cartridge",
+  "color": "Black",
+  "cap": "Black ink cartridge for the PX-3400 photo inkjet printer."
+ },
+ {
+  "file": "INK-004-C.png",
+  "folder": "Inkjet",
+  "brand": "Printex",
+  "model": "INK-004-C",
+  "group": "Consumables",
+  "category": "Ink",
+  "item_name": "Cyan ink cartridge",
+  "color": "Cyan",
+  "cap": "Cyan ink cartridge for the PX-3400 photo inkjet printer."
+ },
+ {
+  "file": "INK-004-Y.png",
+  "folder": "Inkjet",
+  "brand": "Printex",
+  "model": "INK-004-Y",
+  "group": "Consumables",
+  "category": "Ink",
+  "item_name": "Yellow ink cartridge",
+  "color": "Yellow",
+  "cap": "Yellow ink cartridge for the PX-3400 photo inkjet printer."
+ },
+ {
+  "file": "INK-004-M.png",
+  "folder": "Inkjet",
+  "brand": "Printex",
+  "model": "INK-004-M",
+  "group": "Consumables",
+  "category": "Ink",
+  "item_name": "Magenta ink cartridge",
+  "color": "Magenta",
+  "cap": "Magenta ink cartridge for the PX-3400 photo inkjet printer."
+ },
+ {
+  "file": "PX-3600.png",
+  "folder": "Inkjet",
+  "brand": "Printex",
+  "model": "PX-3600",
+  "category": "Printer",
+  "item_name": "A3 business inkjet printer",
+  "cap": "Front view of the PX-3600 A3 business inkjet printer for posters and large drawings."
+ },
+ {
+  "file": "INK-005-BK.png",
+  "folder": "Inkjet",
+  "brand": "Printex",
+  "model": "INK-005-BK",
+  "group": "Consumables",
+  "category": "Ink",
+  "item_name": "Black ink cartridge",
+  "color": "Black",
+  "cap": "Black ink cartridge for the PX-3600 a3 business inkjet printer."
+ },
+ {
+  "file": "INK-005-C.png",
+  "folder": "Inkjet",
+  "brand": "Printex",
+  "model": "INK-005-C",
+  "group": "Consumables",
+  "category": "Ink",
+  "item_name": "Cyan ink cartridge",
+  "color": "Cyan",
+  "cap": "Cyan ink cartridge for the PX-3600 a3 business inkjet printer."
+ },
+ {
+  "file": "INK-005-Y.png",
+  "folder": "Inkjet",
+  "brand": "Printex",
+  "model": "INK-005-Y",
+  "group": "Consumables",
+  "category": "Ink",
+  "item_name": "Yellow ink cartridge",
+  "color": "Yellow",
+  "cap": "Yellow ink cartridge for the PX-3600 a3 business inkjet printer."
+ },
+ {
+  "file": "INK-005-M.png",
+  "folder": "Inkjet",
+  "brand": "Printex",
+  "model": "INK-005-M",
+  "group": "Consumables",
+  "category": "Ink",
+  "item_name": "Magenta ink cartridge",
+  "color": "Magenta",
+  "cap": "Magenta ink cartridge for the PX-3600 a3 business inkjet printer."
+ },
+ {
+  "file": "PX-5800.png",
+  "folder": "Laser",
+  "brand": "Printex",
+  "model": "PX-5800",
+  "category": "Printer",
+  "item_name": "Monochrome laser printer",
+  "cap": "Front view of the PX-5800 monochrome laser printer for medium volume printing."
  },
  {
   "file": "TN-580.png",
+  "folder": "Laser",
   "brand": "Printex",
   "model": "TN-580",
   "group": "Consumables",
   "category": "Toner",
   "item_name": "Toner cartridge",
   "color": "Black",
-  "cap": "Toner cartridge for the PX-5800 laser printer."
+  "cap": "Toner cartridge for the PX-5800 monochrome laser printer."
+ },
+ {
+  "file": "PX-6200.png",
+  "folder": "Laser",
+  "brand": "Printex",
+  "model": "PX-6200",
+  "category": "Printer",
+  "item_name": "Compact laser printer",
+  "cap": "Front view of the PX-6200 compact monochrome laser printer for a single desk."
+ },
+ {
+  "file": "TN-620.png",
+  "folder": "Laser",
+  "brand": "Printex",
+  "model": "TN-620",
+  "group": "Consumables",
+  "category": "Toner",
+  "item_name": "Toner cartridge",
+  "color": "Black",
+  "cap": "Toner cartridge for the PX-6200 compact laser printer."
+ },
+ {
+  "file": "PX-7100.png",
+  "folder": "Laser",
+  "brand": "Printex",
+  "model": "PX-7100",
+  "category": "Printer",
+  "item_name": "High-volume A3 laser printer",
+  "cap": "Front view of the PX-7100 high-volume A3 monochrome laser printer for print rooms."
+ },
+ {
+  "file": "TN-710.png",
+  "folder": "Laser",
+  "brand": "Printex",
+  "model": "TN-710",
+  "group": "Consumables",
+  "category": "Toner",
+  "item_name": "Toner cartridge",
+  "color": "Black",
+  "cap": "Toner cartridge for the PX-7100 high-volume a3 laser printer."
  },
  {
   "file": "NS-8.png",
+  "folder": "Network",
   "brand": "NetLink",
   "model": "NS-8",
   "category": "Network",
   "item_name": "8-port network switch",
-  "cap": "NetLink NS-8 eight-port network switch used to connect the printers to the office network."
+  "cap": "NetLink NS-8 8-port network switch that connects the printers to the office network."
  },
  {
   "file": "NS-8_rear_wiring.png",
-  "cap": "Wiring diagram of the network switch rear panel: which cable goes into which port, and where the power cable goes."
+  "folder": "Network",
+  "cap": "Wiring diagram of the NS-8 rear panel: which cable goes into which port, the uplink port, and where the power cable goes."
+ },
+ {
+  "file": "NS-16.png",
+  "folder": "Network",
+  "brand": "NetLink",
+  "model": "NS-16",
+  "category": "Network",
+  "item_name": "16-port network switch",
+  "cap": "NetLink NS-16 16-port network switch that connects the printers to the office network."
+ },
+ {
+  "file": "NS-16_rear_wiring.png",
+  "folder": "Network",
+  "cap": "Wiring diagram of the NS-16 rear panel: which cable goes into which port, the uplink port, and where the power cable goes."
  }
 ]

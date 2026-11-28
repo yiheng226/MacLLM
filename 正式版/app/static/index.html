@@ -571,6 +571,10 @@ input[type=checkbox]{width:17px;height:17px;accent-color:var(--blue);margin:0;fl
 .lightbox img{max-width:100%;max-height:calc(100vh - 190px);object-fit:contain;display:block;margin:0 auto}
 .lightbox figcaption{margin-top:8px;font-size:.92rem;overflow-wrap:anywhere}
 @media (max-width:520px){ .itgrid{grid-template-columns:1fr} .itcard{width:calc(50% - 5px)} }
+.choices{margin-top:14px}.choices h3{font-size:.9rem;margin:0 0 8px;font-family:var(--ui)}
+.chrow{display:flex;flex-wrap:wrap;gap:8px}
+.chbtn{font:inherit;font-weight:600;padding:7px 14px;border:1.5px solid var(--blue);border-radius:999px;background:#fff;color:var(--blue);cursor:pointer;overflow-wrap:anywhere;text-align:left}
+.chbtn:hover:not(:disabled){background:#e8eff7}.chbtn:disabled{opacity:.5;cursor:default}
 </style>
 </head>
 <body>
@@ -815,21 +819,23 @@ Object.assign(T.en,{caption:"Description", itBrand:"Brand", itModel:"Model", itD
   itMore:"More details (optional)", itGroup:"Group", itCategory:"Category", itName:"Item name", itCode:"Item code", itWeight:"Weight", itUnit:"Unit", itColor:"Color",
   itOneHint:"Fill in at least one of Brand, Model or Description.", itNeedOne:"Fill in at least one of Brand, Model or Description.",
   itEdit:"Edit details", itEditOf:n=>`Details for ${n}`, fxDetailsFor:n=>`Details for ${n}`, itRelated:"Related items", itEnlarge:n=>`Enlarge ${n}`, itWait:"Finding related pictures",
-  setItems:"Pictures under answers", itemMatch:"By model number or description", itemMatchHelp:"Shows a picture when its model number appears in the question or answer, or when its description is close enough to the question. Adds almost no time.",
+  setItems:"Pictures under answers", itemMatch:"By model number or description", itemMatchHelp:"Shows a picture when its model number is in the question, or when one picture is clearly the closest. If several are equally close, asks which one is meant. Adds almost no time.",
   itemPick:"Let the answer model choose", itemPickHelp:"The answer model reads the closest pictures' details and picks which to show. Adds a few seconds to every question.",
   itemOff:"Do not show pictures", itemOffHelp:"Answers never show related pictures. Pictures can still be cited as sources.",
-  setItemSim:"How close the description must be (%)", setItemSimHelp:"Used only by “By model number or description”. Higher shows fewer, more certain pictures.",
-  fxMetaItem:(b,v)=>`${b}, v${v}`, sugLabel:"Suggested questions"});
+  setItemSim:"How close the closest picture must be (%)", setItemSimHelp:"Used only by “By model number or description”, when the question has no model number. Below this, no picture is shown and nothing is asked.",
+  fxMetaItem:(b,v)=>`${b}, v${v}`, sugLabel:"Suggested questions", itWhich:"Which one do you mean?", setItemGap:"Pictures this close count as a tie (%)",
+  setItemGapHelp:"If other pictures are within this much of the closest one, no picture is shown. The assistant lists them and asks which one is meant."});
 Object.assign(T.ms,{caption:"Keterangan", itBrand:"Jenama", itModel:"Model", itDesc:"Keterangan",
   itDescHelp:"Apa yang ditunjukkan gambar ini dan bila ia diperlukan. Pembantu mencari gambar melalui perkataan ini, bukan dengan melihatnya.",
   itMore:"Butiran lain (pilihan)", itGroup:"Kumpulan", itCategory:"Kategori", itName:"Nama item", itCode:"Kod item", itWeight:"Berat", itUnit:"Unit", itColor:"Warna",
   itOneHint:"Isi sekurang-kurangnya satu: Jenama, Model atau Keterangan.", itNeedOne:"Isi sekurang-kurangnya satu: Jenama, Model atau Keterangan.",
   itEdit:"Sunting butiran", itEditOf:n=>`Butiran untuk ${n}`, fxDetailsFor:n=>`Butiran untuk ${n}`, itRelated:"Item berkaitan", itEnlarge:n=>`Besarkan ${n}`, itWait:"Mencari gambar berkaitan",
-  setItems:"Gambar di bawah jawapan", itemMatch:"Melalui nombor model atau keterangan", itemMatchHelp:"Menunjukkan gambar apabila nombor modelnya muncul dalam soalan atau jawapan, atau keterangannya cukup hampir dengan soalan. Hampir tiada masa tambahan.",
+  setItems:"Gambar di bawah jawapan", itemMatch:"Melalui nombor model atau keterangan", itemMatchHelp:"Menunjukkan gambar apabila nombor modelnya ada dalam soalan, atau satu gambar jelas paling hampir. Jika beberapa sama hampir, bertanya yang mana satu. Hampir tiada masa tambahan.",
   itemPick:"Biar model jawapan memilih", itemPickHelp:"Model jawapan membaca butiran gambar yang paling hampir dan memilih yang hendak ditunjukkan. Menambah beberapa saat bagi setiap soalan.",
   itemOff:"Jangan tunjukkan gambar", itemOffHelp:"Jawapan tidak menunjukkan gambar berkaitan. Gambar masih boleh dipetik sebagai sumber.",
-  setItemSim:"Sehampir mana keterangan mesti (%)", setItemSimHelp:"Digunakan hanya oleh “Melalui nombor model atau keterangan”. Lebih tinggi menunjukkan lebih sedikit gambar yang lebih pasti.",
-  fxMetaItem:(b,v)=>`${b}, v${v}`, sugLabel:"Soalan dicadangkan"});
+  setItemSim:"Sehampir mana gambar paling hampir mesti (%)", setItemSimHelp:"Digunakan hanya oleh “Melalui nombor model atau keterangan”, apabila soalan tiada nombor model. Di bawah ini, tiada gambar ditunjukkan dan tiada soalan ditanya.",
+  fxMetaItem:(b,v)=>`${b}, v${v}`, sugLabel:"Soalan dicadangkan", itWhich:"Yang mana satu maksud anda?", setItemGap:"Gambar sedekat ini dikira seri (%)",
+  setItemGapHelp:"Jika gambar lain berada dalam lingkungan ini daripada yang paling hampir, tiada gambar ditunjukkan. Pembantu menyenaraikannya dan bertanya yang mana satu."});
 
 function tqFresh(){ return {opt:null,doc:null,model:null,n:20,none:5,gen:null,note:null,qs:null,qdoc:null,run:null,res:[],meta:null,sum:null}; }
 const S={lang:"en",phase:"loading",me:null,view:"ask",citeMode:"side",docs:[],convs:[],conv:null,msgs:[],busy:false,round:null,open:null,side:window.innerWidth>860,draft:"",scope:"",modal:null,err:null,
@@ -860,6 +866,8 @@ const itemTitle=x=>[x.brand,x.model].filter(Boolean).join(" ")||x.item_name||x.d
 function itemDlHTML(it){ const rows=[...IT_MAIN,...IT_MORE].filter(([k])=>it&&it[k]); return rows.length?`<dl class="itdl">${rows.map(([k,l])=>`<dt>${t(l)}</dt><dd>${esc(it[k])}</dd>`).join("")}</dl>`:""; }
 function itemsHTML(m){ if(!m.items||!m.items.length) return "";
   return `<div class="items"><h3>${t("itRelated")}</h3><div class="itrow">${m.items.map((x,i)=>`<button class="itcard" data-act="itzoom" data-m="${m.key}" data-i="${i}" aria-label="${esc(t("itEnlarge")(itemTitle(x)))}"><span class="ph"><img loading="lazy" src="/api/chunk/${x.cid}/page.png" alt=""></span><span class="b">${esc(x.brand||"")}</span><span class="md">${esc(x.model||x.item_name||x.doc)}</span></button>`).join("")}</div></div>`; }
+function choicesHTML(m){ if(!m.choices||!m.choices.length) return "";
+  return `<div class="choices"><h3>${t("itWhich")}</h3><div class="chrow">${m.choices.map(x=>`<button class="chbtn" data-act="pickitem" data-cid="${x.cid}" data-label="${esc(x.label)}">${esc(x.label)}</button>`).join("")}</div></div>`; }
 function zoomHTML(){ const m=S.msgs.find(x=>x.key===S.zoom.m), x=m&&m.items[S.zoom.i]; if(!x) return "";
   return `<div class="lightbox" data-act="zoomclose" role="dialog" aria-modal="true" aria-label="${esc(itemTitle(x))}"><figure><img src="/api/chunk/${x.cid}/page.png" alt="${esc(itemTitle(x))}"><figcaption><b>${esc(itemTitle(x))}</b>${x.caption?`<br>${esc(x.caption)}`:""}</figcaption></figure><button class="btn" data-act="zoomclose" data-autofocus>${t("close")}</button></div>`; }
 const kindBadge=k=>`<span class="badge ${k}">${k==="img"?t("image"):k.toUpperCase()}</span>`;
@@ -1027,14 +1035,14 @@ function msgHTML(m){
   let body="";
   if(m.state==="searching") body=progHTML(m);
   else if(m.state==="error") body=`<div class="notfound"><b>${t("errLabel")}</b>${esc(m.text)}</div>`;
-  else if(m.state==="notfound") body=`<div class="notfound"><b>${t("nfTitle")}</b>${t("nfBody")}</div>${itemsHTML(m)}`;
+  else if(m.state==="notfound") body=`<div class="notfound"><b>${t("nfTitle")}</b>${t("nfBody")}</div>${itemsHTML(m)}${choicesHTML(m)}`;
   else { body=bodyText(m);
     if(m.state==="stopped") body+=`<p class="stoppednote">${t("stopped")}</p>`;
     if(m.state==="done"&&m.id){ const srcs=cited(m);
       if(S.citeMode==="always") body+=`<div class="srccards"><h3>${t("fromManual")}</h3>${srcs.map(s=>`<div class="srccard" id="sc${m.id}-${s.n}"><div class="cap"><b>${s.n}</b>${kindBadge(s.kind)}<span>${esc(s.doc)}${dead(s)?" "+goneNote(s):where(s)}</span><span class="grow"></span>${s.kind==="img"||s.kind==="docx"||dead(s)?"":`<button class="linkbtn" data-act="open" data-m="${m.id}" data-n="${s.n}">${t("viewFull")}</button>`}</div>
           ${dead(s)?"":s.kind==="docx"?dxSlot(s,"card"):`<img class="crop" loading="lazy" src="/api/chunk/${s.cid}/crop.png" alt="${esc(s.doc)}">${s.kind==="img"?`<p class="capt"><b>${t("caption")}</b><br>${esc(s.caption)}</p>`:""}`}</div>`).join("")}</div>`;
       else body+=`<div class="srcs"><h3>${t("sources")}</h3><ol>${srcs.map(s=>`<li><button data-act="open" data-m="${m.id}" data-n="${s.n}" aria-pressed="${isOpen(m,s.n)}" ${dead(s)?"disabled":""}><span class="n">${s.n}</span>${kindBadge(s.kind)}<span>${esc(s.doc)}${dead(s)?" "+goneNote(s):where(s)}</span></button></li>`).join("")}</ol></div>`; }
-    if(m.state==="done") body+=itemsHTML(m);
+    if(m.state==="done") body+=itemsHTML(m)+choicesHTML(m);
     if(m.state==="streaming"&&m.itemsWait) body+=`<p class="itwait"><span class="spin"></span>${t("itWait")}</p>`; }
   return `<div class="msg bot" id="m${m.key}"><div class="body">${body}</div></div>`;
 }
@@ -1057,7 +1065,7 @@ function scrollThread(force){ const el=document.getElementById("thread"); if(!el
 function updateMsg(m){ const el=document.getElementById("m"+m.key); if(!el) return; el.outerHTML=msgHTML(m); scrollThread(false); }
 let KEY=0;
 const keyed=m=>Object.assign(m,{key:++KEY});
-async function ask(text){
+async function ask(text,pick){
   text=text.trim(); if(!text||S.busy) return;
   const sel=scopeSet(); if(!sel.size) return; const scope=S.scopeSel?[...sel]:null, lab=scopeLabel(), scopeLabelTxt=scope&&!/^\d+ /.test(lab)?`${lab} (${t("scFiles")(sel.size)})`:lab;
   S.scopeOpen=false; const first=S.msgs.length===0; const um=keyed({role:"user",text,scope:scopeLabelTxt}), bot=keyed({role:"bot",state:"searching",text:"",sources:[],prog:progNew()});
@@ -1065,7 +1073,7 @@ async function ask(text){
   { const side=document.querySelector(".side"); if(side&&!first) side.outerHTML=sideHTML(); }   /* 正在回答的那則，刪除鈕先關掉 */
   if(first) render(); else { document.getElementById("thread-inner").insertAdjacentHTML("beforeend",msgHTML(um)+msgHTML(bot)); scrollThread(true); const q=document.getElementById("q"); if(q){ q.value=""; autosize(); } syncComposer(); }
   const mine=S.msgs;
-  try{ await stream("/api/ask",{conv_id:S.conv,q:text,scope,scope_label:scopeLabelTxt},o=>{
+  try{ await stream("/api/ask",{conv_id:S.conv,q:text,scope,scope_label:scopeLabelTxt,pick_cid:pick==null?null:pick},o=>{
       if(o.type==="conv"){ if(S.msgs===mine) S.conv=o.conv_id; S.asking=o.conv_id; }
       else if(o.type==="stage"&&o.k==="items"){ bot.itemsWait=true; if(bot.state==="streaming") updateMsg(bot); }
       else if(o.type==="stage"||o.type==="found"||o.type==="round"){ if(bot.state==="searching"){ progEvent(bot,o); updateMsg(bot); } }
@@ -1209,7 +1217,7 @@ function analyseHTML(M){   /* 上傳後的分析：數字來自後端，說明�
 }
 
 /* ---------- 管理：設定 ---------- */
-const SET_LABEL={chatModel:"setChat",embModel:"setEmb",numCtx:"setCtx",mode:"setMode",topk:"setTopk",fbOn:"setFbShort",fbRounds:"setFbRounds",ctxNeighbors:"setNb",memN:"setMemN",memRewrite:"setMemRewrite",cutDefault:"setCutDefault",fxSize:"setFx",fxOver:"setOver",maxWords:"setMax",citeMode:"setCite",itemMode:"setItems",itemSim:"setItemSim"};
+const SET_LABEL={chatModel:"setChat",embModel:"setEmb",numCtx:"setCtx",mode:"setMode",topk:"setTopk",fbOn:"setFbShort",fbRounds:"setFbRounds",ctxNeighbors:"setNb",memN:"setMemN",memRewrite:"setMemRewrite",cutDefault:"setCutDefault",fxSize:"setFx",fxOver:"setOver",maxWords:"setMax",citeMode:"setCite",itemMode:"setItems",itemSim:"setItemSim",itemGap:"setItemGap"};
 async function loadSettings(){ S.set=await api("GET","/api/settings"); S.setDraft={...S.set.settings}; S.setTried=false; }
 const setChanged=()=>S.set?Object.keys(SET_LABEL).filter(k=>S.setDraft[k]!==S.set.settings[k]):[];
 const setDirty=()=>S.view==="settings"&&setChanged().length>0;
@@ -1240,7 +1248,7 @@ function viewSettings(){
     <section class="setcard"><h2>${t("setMem")}</h2>${num("memN")}<p class="sethelp">${t("setMemHelp")}</p>${ck("memRewrite","setMemRewriteHelp")}</section>
     <section class="setcard"><h2>${t("setCite")}</h2><div class="cutopts" role="radiogroup" aria-label="${t("setCite")}">${[["side","citeSide","citeSideHelp"],["always","citeAlways","citeAlwaysHelp"]].map(([v,a,b])=>`<label class="cutopt ${d.citeMode===v?"on":""}"><input type="radio" name="citeMode" value="${v}" data-change="set" data-k="citeMode" ${d.citeMode===v?"checked":""}><span><b>${t(a)}</b><small>${t(b)}</small></span></label>`).join("")}</div></section>
     <section class="setcard"><h2>${t("setItems")}</h2><div class="cutopts" role="radiogroup" aria-label="${t("setItems")}">${[["match","itemMatch","itemMatchHelp"],["pick","itemPick","itemPickHelp"],["off","itemOff","itemOffHelp"]].map(([v,a,b])=>`<label class="cutopt ${d.itemMode===v?"on":""}"><input type="radio" name="itemMode" value="${v}" data-change="set" data-k="itemMode" ${d.itemMode===v?"checked":""}><span><b>${t(a)}</b><small>${t(b)}</small></span></label>`).join("")}</div>
-      ${d.itemMode==="match"?`${num("itemSim")}<p class="sethelp">${t("setItemSimHelp")}</p>`:""}</section>
+      ${d.itemMode==="match"?`${num("itemSim")}<p class="sethelp">${t("setItemSimHelp")}</p>${num("itemGap")}<p class="sethelp">${t("setItemGapHelp")}</p>`:""}</section>
     <section class="setcard"><h2>${t("setCut")}</h2>${sel("cutDefault",[["auto",t("cutAuto")]].concat(CUTS.map(c=>[c,t(CUTKEY[c])])))}<p class="sethelp">${t("setCutHelp")}</p>${num("fxSize")}${num("fxOver")}${num("maxWords")}</section>
   </div>
   <div id="setWarnBox">${setWarnHTML()}</div>
@@ -1415,6 +1423,7 @@ document.addEventListener("click",async e=>{
     else if(a==="itzoom"){ S.zoom={m:+el.dataset.m,i:+el.dataset.i}; render(); }
     else if(a==="zoomclose"){ if(el.classList.contains("lightbox")&&e.target.closest("figure")) return; S.zoom=null; render(); }
     else if(a==="sugpick"){ sugPick(+el.dataset.i); }
+    else if(a==="pickitem"){ if(!S.busy) await ask(el.dataset.label,+el.dataset.cid); }
     else if(a==="fxreplace"){ S.modal={type:"upload",id:+el.dataset.k.slice(2)}; render(); }
     else if(a==="fxdel"){ const k=el.dataset.k; S.modal=k.startsWith("f:")?{type:"delFolder",k}:{type:"delDoc",id:+k.slice(2)}; render(); }
     else if(a==="delfolder"){ const M=S.modal, x=fxGet(M.k); try{ await api("DELETE","/api/folders/"+x.id); }catch(er){ M.err=er.message; render(); return; } if(S.cur===x.id) S.cur=x.parent||null; S.modal=null; await loadManuals(); await refreshMe(); render(); }

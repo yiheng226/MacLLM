@@ -2,182 +2,308 @@
  {
   "no": 1,
   "kind": "有型號",
-  "q": "How do I replace the INK-003-C cartridge?",
-  "expect": [
-   "INK-003-C"
+  "q": "How do I replace the INK-004-C cartridge?",
+  "expect": "show",
+  "targets": [
+   "INK-004-C.png"
   ]
  },
  {
   "no": 2,
   "kind": "有型號",
-  "q": "Is the TN-580 toner compatible with the PX-3250?",
-  "expect": [
-   "TN-580",
-   "PX-3250"
+  "q": "How many pages does the TN-710 print?",
+  "expect": "show",
+  "targets": [
+   "TN-710.png"
   ]
  },
  {
   "no": 3,
   "kind": "有型號",
-  "q": "What paper sizes does the PX-5800 support?",
-  "expect": [
-   "PX-5800"
+  "q": "What paper sizes does the PX-3600 support?",
+  "expect": "show",
+  "targets": [
+   "PX-3600.png"
   ]
  },
  {
   "no": 4,
   "kind": "有型號",
-  "q": "How many ports does the NS-8 switch have?",
-  "expect": [
-   "NS-8"
+  "q": "How many ports does the NS-16 have?",
+  "expect": "show",
+  "targets": [
+   "NS-16.png"
   ]
  },
  {
   "no": 5,
   "kind": "有型號",
-  "q": "How many pages does an INK-003-BK cartridge print?",
-  "expect": [
-   "INK-003-BK"
+  "q": "How do I clean the print head of the PX-3400?",
+  "expect": "show",
+  "targets": [
+   "PX-3400.png"
   ]
  },
  {
   "no": 6,
   "kind": "有型號",
-  "q": "How do I clean the print head of the PX-3250?",
-  "expect": [
-   "PX-3250"
+  "q": "What is the print speed of the PX-6200?",
+  "expect": "show",
+  "targets": [
+   "PX-6200.png"
   ]
  },
  {
   "no": 7,
   "kind": "有型號",
-  "q": "Where do I insert the INK-003-Y cartridge?",
-  "expect": [
-   "INK-003-Y"
+  "q": "Where do I insert the INK-005-Y cartridge?",
+  "expect": "show",
+  "targets": [
+   "INK-005-Y.png"
   ]
  },
  {
   "no": 8,
   "kind": "有型號",
-  "q": "What is the print speed of the PX-5800?",
-  "expect": [
-   "PX-5800"
+  "q": "Does the TN-580 fit the PX-7100?",
+  "expect": "show",
+  "targets": [
+   "TN-580.png",
+   "PX-7100.png"
   ]
  },
  {
   "no": 9,
-  "kind": "沒型號但相關",
-  "q": "How do I change the magenta ink?",
-  "expect": [
-   "INK-003-M"
+  "kind": "有型號",
+  "q": "how do i clear a paper jam in the px-5800?",
+  "expect": "show",
+  "targets": [
+   "PX-5800.png"
   ]
  },
  {
   "no": 10,
-  "kind": "沒型號但相關",
-  "q": "The black ink is running low. What should I order?",
-  "expect": [
-   "INK-003-BK"
+  "kind": "有型號",
+  "q": "Which uplink port does the NS-8 use?",
+  "expect": "show",
+  "targets": [
+   "NS-8.png"
   ]
  },
  {
   "no": 11,
-  "kind": "沒型號但相關",
-  "q": "How do I replace the toner in the laser printer?",
-  "expect": [
-   "TN-580"
+  "kind": "沒型號但明確",
+  "q": "Show me the photo printer.",
+  "expect": "show",
+  "targets": [
+   "PX-3400.png"
   ]
  },
  {
   "no": 12,
-  "kind": "沒型號但相關",
-  "q": "How do I connect the printer to the network switch?",
-  "expect": [
-   "NS-8",
-   "NS-8_rear_wiring.png"
+  "kind": "沒型號但明確",
+  "q": "What does the 16-port switch look like?",
+  "expect": "show",
+  "targets": [
+   "NS-16.png"
   ]
  },
  {
   "no": 13,
-  "kind": "沒型號但相關",
-  "q": "Which cable goes into which port on the back of the switch?",
-  "expect": [
-   "NS-8_rear_wiring.png"
+  "kind": "沒型號但明確",
+  "q": "Show me the high-volume A3 laser printer.",
+  "expect": "show",
+  "targets": [
+   "PX-7100.png"
   ]
  },
  {
   "no": 14,
-  "kind": "沒型號但相關",
-  "q": "Show me the office inkjet printer.",
-  "expect": [
-   "PX-3250"
+  "kind": "沒型號但明確",
+  "q": "Show me the compact laser printer for a single desk.",
+  "expect": "show",
+  "targets": [
+   "PX-6200.png"
   ]
  },
  {
   "no": 15,
-  "kind": "沒型號但相關",
-  "q": "Which ink cartridges does the inkjet printer use?",
-  "expect": [
-   "INK-003-BK",
-   "INK-003-C",
-   "INK-003-Y",
-   "INK-003-M"
+  "kind": "沒型號但明確",
+  "q": "I need the A3 business inkjet printer.",
+  "expect": "show",
+  "targets": [
+   "PX-3600.png"
   ]
  },
  {
   "no": 16,
-  "kind": "沒型號但相關",
-  "q": "How do I clear a paper jam in the laser printer?",
-  "expect": [
-   "PX-5800"
+  "kind": "沒型號但明確",
+  "q": "What does the 8-port switch look like?",
+  "expect": "show",
+  "targets": [
+   "NS-8.png"
   ]
  },
  {
   "no": 17,
-  "kind": "無關",
-  "q": "What is the warranty period?",
-  "expect": []
+  "kind": "該問哪一款",
+  "q": "How do I change the red ink?",
+  "expect": "ask",
+  "targets": [
+   "INK-003-M.png",
+   "INK-004-M.png",
+   "INK-005-M.png"
+  ]
  },
  {
   "no": 18,
-  "kind": "無關",
-  "q": "How do I reset the administrator password of the web panel?",
-  "expect": []
+  "kind": "該問哪一款",
+  "q": "How do I change the magenta ink cartridge?",
+  "expect": "ask",
+  "targets": [
+   "INK-003-M.png",
+   "INK-004-M.png",
+   "INK-005-M.png"
+  ]
  },
  {
   "no": 19,
-  "kind": "無關",
-  "q": "What are the office opening hours?",
-  "expect": []
+  "kind": "該問哪一款",
+  "q": "The black ink is running low. What should I order?",
+  "expect": "ask",
+  "targets": [
+   "INK-003-BK.png",
+   "INK-004-BK.png",
+   "INK-005-BK.png"
+  ]
  },
  {
   "no": 20,
-  "kind": "無關",
-  "q": "How do I update the firmware?",
-  "expect": []
+  "kind": "該問哪一款",
+  "q": "Which toner cartridge should I order?",
+  "expect": "ask",
+  "targets": [
+   "TN-580.png",
+   "TN-620.png",
+   "TN-710.png"
+  ]
  },
  {
   "no": 21,
-  "kind": "無關",
-  "q": "What is the operating temperature range?",
-  "expect": []
+  "kind": "該問哪一款",
+  "q": "How do I clear a paper jam in the laser printer?",
+  "expect": "ask",
+  "targets": [
+   "PX-5800.png",
+   "PX-6200.png",
+   "PX-7100.png"
+  ]
  },
  {
   "no": 22,
-  "kind": "無關",
-  "q": "Who do I contact for service?",
-  "expect": []
+  "kind": "該問哪一款",
+  "q": "Show me the network switch.",
+  "expect": "ask",
+  "targets": [
+   "NS-8.png",
+   "NS-16.png"
+  ]
  },
  {
   "no": 23,
-  "kind": "無關",
-  "q": "How do I change the sleep timer?",
-  "expect": []
+  "kind": "該問哪一款",
+  "q": "Which cable goes into which port on the back of the switch?",
+  "expect": "ask",
+  "targets": [
+   "NS-8_rear_wiring.png",
+   "NS-16_rear_wiring.png"
+  ]
  },
  {
   "no": 24,
+  "kind": "該問哪一款",
+  "q": "I need a new cyan cartridge.",
+  "expect": "ask",
+  "targets": [
+   "INK-003-C.png",
+   "INK-004-C.png",
+   "INK-005-C.png"
+  ]
+ },
+ {
+  "no": 25,
+  "kind": "無關",
+  "q": "What is the warranty period?",
+  "expect": "none",
+  "targets": []
+ },
+ {
+  "no": 26,
+  "kind": "無關",
+  "q": "How do I reset the administrator password of the web panel?",
+  "expect": "none",
+  "targets": []
+ },
+ {
+  "no": 27,
+  "kind": "無關",
+  "q": "What are the office opening hours?",
+  "expect": "none",
+  "targets": []
+ },
+ {
+  "no": 28,
+  "kind": "無關",
+  "q": "How do I update the firmware?",
+  "expect": "none",
+  "targets": []
+ },
+ {
+  "no": 29,
+  "kind": "無關",
+  "q": "What is the operating temperature range?",
+  "expect": "none",
+  "targets": []
+ },
+ {
+  "no": 30,
+  "kind": "無關",
+  "q": "How do I change the sleep timer?",
+  "expect": "none",
+  "targets": []
+ },
+ {
+  "no": 31,
   "kind": "無關",
   "q": "What does error code E-07 mean?",
-  "expect": []
+  "expect": "none",
+  "targets": []
+ },
+ {
+  "no": 32,
+  "kind": "無關",
+  "q": "Can I return a product I bought last week?",
+  "expect": "none",
+  "targets": []
+ },
+ {
+  "no": 33,
+  "kind": "中文",
+  "q": "紅色墨水怎麼換？",
+  "expect": "ask",
+  "targets": [
+   "INK-003-M.png",
+   "INK-004-M.png",
+   "INK-005-M.png"
+  ]
+ },
+ {
+  "no": 34,
+  "kind": "中文",
+  "q": "PX-7100 一分鐘印幾張？",
+  "expect": "show",
+  "targets": [
+   "PX-7100.png"
+  ]
  }
 ]

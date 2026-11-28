@@ -217,24 +217,48 @@ def _item_view(c, d, how):
             "caption": d.get("caption") or "", "how": how}
 
 
-def related_items(user, q, answer, s, scope=None, sims=None):
-    """回答之後找要附上的品項圖。沒有權限的圖片在這裡就排除。
+def _label(it, d, c):
+    return it.get("model") or it.get("item_name") or (d.get("caption") or "")[:60] or c["doc"]
 
-    - match（乙）：問題或回答裡出現某張圖的型號（整個詞），或問題和圖的文字夠像（門檻在設定裡）。
-    - pick（丙）：先挑出候選（出現型號的、和問題最像的幾張），交給回答模型選要附哪幾張。
-    sims 是測試時傳進來的「問題和每張圖有多像」，避免重複計算。
-    回傳 (品項清單, 花了幾秒)。
+
+def related_items(user, q, answer, s, scope=None, sims=None, ctx=(), pick_cid=None, pending=()):
+    """回答之後找要附上的品項圖。沒有權限的圖片在這裡就排除。回傳 (要出的圖, 要客戶選的候選, 花了幾秒)。
+
+    match（乙）：
+    1. 客戶這一句裡有某張圖的型號（整個詞）→ 出那幾張。回答裡順口提到的型號不算。
+    2. 同一段對話前面講過型號（ctx 是前面幾句客戶的話）→ 只在那個型號和寫到那個型號的圖裡找。
+    3. 和這一句最像的那張要夠像（itemSim）。只有它明顯最像 → 出它；
+       好幾張跟它差不多像（差 itemGap 以內）→ 不出圖，列出候選請客戶選；都不夠像 → 不出也不問。
+    pick（丙）：先挑出候選，交給回答模型選。
+    pick_cid：客戶點了候選，直接出那一張。
+    pending：上一則回答列出、還沒選的候選。客戶自己打型號回答時，對到候選本身的型號，或描述裡寫到這個型號的那一張
+    （例如問「哪一款碳粉」時客戶回「PX-6200」，就出寫著 PX-6200 的那款碳粉）。
+    sims 是測試時傳進來的「這一句和每張圖有多像」，避免重複計算。
     """
     t0 = time.time()
     if s["itemMode"] == "off":
-        return [], 0.0
+        return [], [], 0.0
     ix = docs.index()
     can = access.allowed_docs(user)
     pick = can if scope is None else can & set(scope)
     pool = [c for c in ix["chunks"] if c["kind"] == "img" and c["doc_id"] in pick]
     if not pool:
-        return [], 0.0
-    text = q + "\n" + ("" if said_not_found(answer or "") else (answer or ""))
+        return [], [], 0.0
+    docs_ = ix["docs"]
+    item = lambda c: docs_[c["doc_id"]].get("item") or {}
+    view = lambda c, how: dict(_item_view(c, docs_[c["doc_id"]], how), label=_label(item(c), docs_[c["doc_id"]], c))
+    if pick_cid is not None:
+        hit = [c for c in pool if c["cid"] == pick_cid]
+        return [view(c, "chosen") for c in hit], [], round(time.time() - t0, 2)
+    by_model = [c for c in pool if _model_hit(item(c).get("model"), q)]
+    if s["itemMode"] == "match" and pending and by_model:
+        waiting = [c for c in pool if c["cid"] in set(pending)]
+        own = [c for c in waiting if _model_hit(item(c).get("model"), q)]
+        said = own or [c for c in waiting if any(_model_hit(item(m).get("model"), c["text"]) for m in by_model)]
+        if len(said) == 1:
+            return [view(said[0], "answered")], [], round(time.time() - t0, 2)
+    if s["itemMode"] == "match" and by_model:
+        return [view(c, "model") for c in by_model][:ITEM_MAX], [], round(time.time() - t0, 2)
     if sims is None:
         sims = {}
         with_vec = [c for c in pool if c["vec"] is not None]
@@ -242,15 +266,21 @@ def related_items(user, q, answer, s, scope=None, sims=None):
             v, _ = ollama.embed(s["embModel"], [q], "query")
             qv = search.normalize(v[0])
             sims = {c["cid"]: sc for c, sc in search.rank_embedding(with_vec, [c["vec"] for c in with_vec], qv)}
-    docs_ = ix["docs"]
-    by_model = [c for c in pool if _model_hit((docs_[c["doc_id"]].get("item") or {}).get("model"), text)]
     if s["itemMode"] == "match":
-        out = [_item_view(c, docs_[c["doc_id"]], "model") for c in by_model]
-        seen = {c["cid"] for c in by_model}
-        for c in sorted(pool, key=lambda c: -sims.get(c["cid"], 0)):
-            if c["cid"] not in seen and sims.get(c["cid"], 0) >= s["itemSim"] / 100:
-                out.append(_item_view(c, docs_[c["doc_id"]], "similar"))
-        return out[:ITEM_MAX], round(time.time() - t0, 2)
+        earlier = " ".join(ctx)
+        ctx_models = [item(c)["model"] for c in pool if _model_hit(item(c).get("model"), earlier)]
+        cand = pool
+        if ctx_models:      # 前面講過型號：那個型號本身，和描述裡寫到那個型號的圖（例如「PX-3250 用的墨水」）
+            near = [c for c in pool if any(_model_hit(m, c["text"]) for m in ctx_models)]
+            cand = near or pool
+        ranked = sorted(cand, key=lambda c: -sims.get(c["cid"], 0))
+        if not ranked or sims.get(ranked[0]["cid"], 0) < s["itemSim"] / 100:
+            return [], [], round(time.time() - t0, 2)
+        top = sims[ranked[0]["cid"]]
+        close = [c for c in ranked if sims.get(c["cid"], 0) >= top - s["itemGap"] / 100]
+        if len(close) == 1:
+            return [view(close[0], "similar")], [], round(time.time() - t0, 2)
+        return [], [view(c, "choice") for c in close[:5]], round(time.time() - t0, 2)
     cand = list(by_model)
     for c in sorted(pool, key=lambda c: -sims.get(c["cid"], 0)):
         if len(cand) >= 6:
@@ -260,8 +290,8 @@ def related_items(user, q, answer, s, scope=None, sims=None):
     lst = "\n".join(f"{i + 1}. {c['text'].replace(chr(10), '; ')}" for i, c in enumerate(cand))
     reply = ollama.chat(s["chatModel"], PICK, f"Question: {q}\n\nAnswer: {answer or NOT_FOUND}\n\nItems:\n{lst}", s["numCtx"], 0) or ""
     nums = [] if re.search(r"\bnone\b", reply, re.I) and not re.search(r"\d", reply) else [int(x) for x in re.findall(r"\d+", reply)]
-    out = [_item_view(cand[n - 1], docs_[cand[n - 1]["doc_id"]], "picked") for n in dict.fromkeys(nums) if 1 <= n <= len(cand)]
-    return out[:ITEM_MAX], round(time.time() - t0, 2)
+    out = [view(cand[n - 1], "picked") for n in dict.fromkeys(nums) if 1 <= n <= len(cand)]
+    return out[:ITEM_MAX], [], round(time.time() - t0, 2)
 
 
 # ---------------------------------------------------------------- 一次提問
@@ -321,7 +351,7 @@ def answer_rounds(q, ranked, s, t0, hist=None, should_stop=None):
     yield {"type": "_end", "final": final, "hits": hits, "groups": groups, "log": log, "shown_at": shown_at, "text_shown": text_shown}
 
 
-def ask(user, conv_id, q, scope=None, scope_label=None):
+def ask(user, conv_id, q, scope=None, scope_label=None, pick_cid=None):
     """處理一次提問。逐一送出事件：conv、round、token、done。"""
     s = db.settings()
     if not s["chatModel"]:
@@ -371,20 +401,23 @@ def ask(user, conv_id, q, scope=None, scope_label=None):
         stats = {"rounds_used": len(log), "ttft": round(shown_at, 2) if shown_at is not None else None, "total": round(time.time() - t0, 2),
                  "words_per_s": final.get("words_per_s"), "prompt_tokens": final.get("prompt_tokens"), "truncated": final.get("truncated"), "rewritten": rewritten,
                  "memory": len(hist), "neighbors": s["ctxNeighbors"]}
-    items = []
+    items, choices = [], []
     if state != "stopped" and s["itemMode"] != "off":
         yield {"type": "stage", "k": "items"}
         try:
-            items, took = related_items(user, q, answer, s, scope)
+            ctx = [m["content"] for m in hist if m["role"] == "user"]      # 同一段對話前面幾句客戶的話（跟記憶的則數一樣）
+            last = db.one("SELECT meta FROM messages WHERE conv_id = ? AND role = 'bot' ORDER BY id DESC LIMIT 1", (conv_id,))
+            pending = [x["cid"] for x in ((json.loads(last["meta"] or "{}") or {}).get("choices") or [])] if last and s["memN"] > 0 else []
+            items, choices, took = related_items(user, q, answer, s, scope, ctx=ctx, pick_cid=pick_cid, pending=pending)
             stats["items_s"] = took
         except ollama.OllamaError:
-            items = []          # 出圖失敗不影響回答
+            items, choices = [], []          # 出圖失敗不影響回答
     if not db.one("SELECT id FROM conversations WHERE id = ?", (conv_id,)):     # 回答途中這則對話被刪掉了：不再存回去
-        yield {"type": "done", "message": {"id": None, "role": "bot", "text": answer, "state": "stopped", "sources": [], "stats": stats, "items": []}}
+        yield {"type": "done", "message": {"id": None, "role": "bot", "text": answer, "state": "stopped", "sources": [], "stats": stats, "items": [], "choices": []}}
         return
     stats["total_with_items"] = round(time.time() - t0, 2)
-    mid = db.ex("INSERT INTO messages(conv_id, role, text, state, sources, stats, created, meta) VALUES(?, 'bot', ?, ?, ?, ?, ?, ?)", (conv_id, answer, state, json.dumps(sources), json.dumps(stats), db.now(), json.dumps({"items": items})))
+    mid = db.ex("INSERT INTO messages(conv_id, role, text, state, sources, stats, created, meta) VALUES(?, 'bot', ?, ?, ?, ?, ?, ?)", (conv_id, answer, state, json.dumps(sources), json.dumps(stats), db.now(), json.dumps({"items": items, "choices": choices})))
     cids = dict.fromkeys([x["cid"] for x in sources] + [x["cid"] for x in items])     # 附上的品項圖也記下來，之後才打得開（權限檢查同一套）
     db.many("INSERT INTO msg_sources(message_id, chunk_id, user_id) VALUES(?, ?, ?)", [(mid, cid, user["id"]) for cid in cids])
     db.ex("UPDATE conversations SET updated = ? WHERE id = ?", (db.now(), conv_id))
-    yield {"type": "done", "message": {"id": mid, "role": "bot", "text": answer, "state": state, "sources": sources, "stats": stats, "items": items}}
+    yield {"type": "done", "message": {"id": mid, "role": "bot", "text": answer, "state": state, "sources": sources, "stats": stats, "items": items, "choices": choices}}

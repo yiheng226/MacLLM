@@ -1,0 +1,235 @@
+[
+ {
+  "no": 1,
+  "name": "問紅色墨水 → 點候選",
+  "turns": [
+   {
+    "act": "say",
+    "text": "How do I change the red ink?",
+    "expect": "ask",
+    "targets": [
+     "INK-003-M.png",
+     "INK-004-M.png",
+     "INK-005-M.png"
+    ]
+   },
+   {
+    "act": "click",
+    "text": "INK-004-M.png",
+    "expect": "show",
+    "targets": [
+     "INK-004-M.png"
+    ]
+   }
+  ]
+ },
+ {
+  "no": 2,
+  "name": "雷射卡紙 → 打型號回答",
+  "turns": [
+   {
+    "act": "say",
+    "text": "How do I clear a paper jam in the laser printer?",
+    "expect": "ask",
+    "targets": [
+     "PX-5800.png",
+     "PX-6200.png",
+     "PX-7100.png"
+    ]
+   },
+   {
+    "act": "say",
+    "text": "It is the PX-7100.",
+    "expect": "show",
+    "targets": [
+     "PX-7100.png"
+    ]
+   }
+  ]
+ },
+ {
+  "no": 3,
+  "name": "先講型號 → 再問紅色墨水",
+  "turns": [
+   {
+    "act": "say",
+    "text": "How do I clean the print head of the PX-3250?",
+    "expect": "show",
+    "targets": [
+     "PX-3250.png"
+    ]
+   },
+   {
+    "act": "say",
+    "text": "Which red ink does it use?",
+    "expect": "show",
+    "targets": [
+     "INK-003-M.png"
+    ]
+   }
+  ]
+ },
+ {
+  "no": 4,
+  "name": "換碳粉 → 用「它」追問",
+  "turns": [
+   {
+    "act": "say",
+    "text": "How do I replace the toner in the PX-5800?",
+    "expect": "show",
+    "targets": [
+     "PX-5800.png"
+    ]
+   },
+   {
+    "act": "say",
+    "text": "How many pages does the new cartridge print?",
+    "expect": "show",
+    "targets": [
+     "TN-580.png"
+    ]
+   }
+  ]
+ },
+ {
+  "no": 5,
+  "name": "問碳粉 → 回答印表機型號",
+  "turns": [
+   {
+    "act": "say",
+    "text": "Which toner cartridge should I order?",
+    "expect": "ask",
+    "targets": [
+     "TN-580.png",
+     "TN-620.png",
+     "TN-710.png"
+    ]
+   },
+   {
+    "act": "say",
+    "text": "I have the PX-6200.",
+    "expect": "show",
+    "targets": [
+     "TN-620.png"
+    ]
+   }
+  ]
+ },
+ {
+  "no": 6,
+  "name": "交換器 → 點候選 → 問背面接線",
+  "turns": [
+   {
+    "act": "say",
+    "text": "Show me the network switch.",
+    "expect": "ask",
+    "targets": [
+     "NS-8.png",
+     "NS-16.png"
+    ]
+   },
+   {
+    "act": "click",
+    "text": "NS-16.png",
+    "expect": "show",
+    "targets": [
+     "NS-16.png"
+    ]
+   },
+   {
+    "act": "say",
+    "text": "Which cable goes into which port on the back?",
+    "expect": "show",
+    "targets": [
+     "NS-16_rear_wiring.png"
+    ]
+   }
+  ]
+ },
+ {
+  "no": 7,
+  "name": "無關 → 再補型號",
+  "turns": [
+   {
+    "act": "say",
+    "text": "What is the warranty period?",
+    "expect": "none",
+    "targets": []
+   },
+   {
+    "act": "say",
+    "text": "And what is the print speed of the PX-6200?",
+    "expect": "show",
+    "targets": [
+     "PX-6200.png"
+    ]
+   }
+  ]
+ },
+ {
+  "no": 8,
+  "name": "講機種不講型號 → 問黑色墨水",
+  "turns": [
+   {
+    "act": "say",
+    "text": "Show me the photo printer.",
+    "expect": "show",
+    "targets": [
+     "PX-3400.png"
+    ]
+   },
+   {
+    "act": "say",
+    "text": "Which black ink does it use?",
+    "expect": "show",
+    "targets": [
+     "INK-004-BK.png"
+    ]
+   }
+  ]
+ },
+ {
+  "no": 9,
+  "name": "問青色墨水 → 打型號回答",
+  "turns": [
+   {
+    "act": "say",
+    "text": "I need a new cyan cartridge.",
+    "expect": "ask",
+    "targets": [
+     "INK-003-C.png",
+     "INK-004-C.png",
+     "INK-005-C.png"
+    ]
+   },
+   {
+    "act": "say",
+    "text": "For the PX-3600.",
+    "expect": "show",
+    "targets": [
+     "INK-005-C.png"
+    ]
+   }
+  ]
+ },
+ {
+  "no": 10,
+  "name": "講型號 → 問無關的事",
+  "turns": [
+   {
+    "act": "say",
+    "text": "What paper sizes does the PX-3400 support?",
+    "expect": "show",
+    "targets": [
+     "PX-3400.png"
+    ]
+   },
+   {
+    "act": "say",
+    "text": "How do I update the firmware?",
+    "expect": "none",
+    "targets": []
+   }
+  ]
+ }
+]

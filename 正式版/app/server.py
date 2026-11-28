@@ -570,7 +570,8 @@ def conv(conv_id: int, request: Request):
             s["gone"] = s["cid"] not in alive                                   # 這份文件後來被刪除了
             s["denied"] = not s["gone"] and alive[s["cid"]] not in can          # 這個人後來被取消了權限
         out.append({"id": r["id"], "role": r["role"], "text": r["text"], "state": r["state"], "sources": src, "stats": json.loads(r["stats"] or "{}"), "scope": (json.loads(r["meta"] or "{}") or {}).get("scope"),
-                    "items": [x for x in ((json.loads(r["meta"] or "{}") or {}).get("items") or []) if x["doc_id"] in can and db.one("SELECT 1 AS x FROM chunks WHERE id = ?", (x["cid"],))]})
+                    "items": [x for x in ((json.loads(r["meta"] or "{}") or {}).get("items") or []) if x["doc_id"] in can and db.one("SELECT 1 AS x FROM chunks WHERE id = ?", (x["cid"],))],
+                    "choices": [x for x in ((json.loads(r["meta"] or "{}") or {}).get("choices") or []) if x["doc_id"] in can and db.one("SELECT 1 AS x FROM chunks WHERE id = ?", (x["cid"],))]})
     c = _own_conv(u, conv_id)
     return {"messages": out, "scope": json.loads(c["scope"]) if c.get("scope") else None}
 
@@ -592,7 +593,10 @@ async def ask(request: Request):
         return err("The selection of files is not valid.")
     if scope is not None and not scope:
         return err("Choose at least one file to ask a question.")
-    return ndjson(chat.ask(u, conv_id, q[:2000], scope, (b.get("scope_label") or "")[:200] or None))
+    pick = b.get("pick_cid")
+    if pick is not None and not isinstance(pick, int):
+        return err("The chosen item is not valid.")
+    return ndjson(chat.ask(u, conv_id, q[:2000], scope, (b.get("scope_label") or "")[:200] or None, pick))
 
 
 @app.post("/api/stop")
