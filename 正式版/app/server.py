@@ -268,6 +268,8 @@ async def items_check(request: Request):
         return items_import.check(await request.body(), unquote(request.headers.get("x-filename", "")))
     except ValueError as ex:
         return err(str(ex))
+    except Exception as ex:        # 表格格式出乎意料：說清楚，不要整個出錯
+        return err(f"The table could not be read ({type(ex).__name__}). Save it again as .xlsx or .csv.")
 
 
 @app.get("/api/suggest/all")

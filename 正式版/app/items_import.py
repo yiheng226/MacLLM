@@ -41,8 +41,9 @@ def _csv_rows(data):
             break
         except UnicodeDecodeError:
             continue
-    dialect = csv.Sniffer().sniff(text[:2000], delimiters=",;\t") if text.strip() else csv.excel
-    return [r for r in csv.reader(io.StringIO(text), dialect)]
+    head = text.lstrip().split("\n", 1)[0]          # 用表頭那一列決定分隔符號（逗號、分號或 Tab，哪個最多用哪個）；不用猜的，猜錯會整張讀不了
+    delim = max((",", ";", "\t"), key=head.count)
+    return [r for r in csv.reader(io.StringIO(text), delimiter=delim)]
 
 
 def _col(ref):
