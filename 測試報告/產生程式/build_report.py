@@ -28,9 +28,11 @@ B = [
  ("M03","2026-11-28 14:11","截圖檢查各頁畫面（你回報跑版後）",MAC,"不需模型","8b9a83e","否（截圖）",True,None,None,"之後你要求所有測試都開畫面"),
  ("M04","2026-11-28 14:17","修跑版後的畫面檢查（不同視窗寬度）",MAC,"不需模型","3fa7166","是",True,None,None,""),
  ("M05","2026-11-28 14:20","修跑版後的完整流程（確認沒改壞）",MAC,REAL,"3fa7166","是",True,None,None,""),
- ("B15","2026-11-28 約 22:50","正式版：圖片併入品項、出圖兩種方式、推薦問題（後端＋畫面）",CLOUD,FAKE,"deca137","否",True,None,None,"先在開發環境抓程式錯誤；準確率以 M06 真模型為準"),
- ("M06","2026-11-28 23:10","出圖比較（乙、丙）＋推薦問題準不準",MAC,"回答 phi4-mini、找資料 nomic-embed-text","deca137","是",True,None,None,"準確率和速度見「出圖比較」「推薦問題」兩頁"),
- ("M07","2026-11-28 23:20","加了出圖和推薦問題之後的完整流程（確認沒改壞）",MAC,REAL,"deca137","是",True,None,None,""),
+ ("B15","2026-11-28 約 14:50","正式版：圖片併入品項、出圖兩種方式、推薦問題（後端＋畫面）",CLOUD,FAKE,"deca137","否",True,None,None,"先在開發環境抓程式錯誤；準確率以 M06 真模型為準"),
+ ("M06","2026-11-28 15:00","出圖比較（乙、丙）＋推薦問題準不準",MAC,"回答 phi4-mini、找資料 nomic-embed-text","deca137","是",True,None,None,"準確率和速度見「出圖比較」「推薦問題」兩頁"),
+ ("M07","2026-11-28 15:05","加了出圖和推薦問題之後的完整流程（確認沒改壞）",MAC,REAL,"deca137","是",True,None,None,""),
+ ("M08","2026-11-28 15:15","出圖全面測試：多型號（25 張圖）、明確才出、不明確就問、一來一回的對話、權限、改資料、舊對話、關閉出圖、丙對照、推薦問題",MAC,"回答 phi4-mini、找資料 nomic-embed-text","c45d002","是",True,None,None,"每題結果見「出圖單句」「出圖對話」「出圖試算」「推薦問題」"),
+ ("M09","2026-11-28 15:44","改出圖規則之後的完整流程（確認沒改壞）",MAC,REAL,"c45d002","是",True,None,None,""),
 ]
 B.sort(key=lambda b: b[0])   # 照批次編號排
 P, F, N = "通過", "失敗", "未測到"
@@ -49,7 +51,7 @@ add("M01","引用","引用編號不超出出處數量","沒有超出","沒有超
 add("M01","速度","第一個字出來的時間","6 秒內（需求書）","第一題 3.7 秒（模型剛載入），之後 0.1～1.3 秒",P)
 add("M01","速度","回答速度","每秒至少 3 字（需求書）","每秒約 13～16 個英文單字",P)
 # M02 / M05 完整流程
-for b in ("M02","M05","M07"):
+for b in ("M02","M05","M07","M09"):
     add(b,"登入","第一次設定管理員並登入","進到主畫面","進到主畫面",P)
     add(b,"設定","設定回答和找資料的模型","存好","存好",P)
     add(b,"文件","放入測試手冊 PDF，用系統建議的切法","處理完成","處理完成",P)
@@ -59,7 +61,7 @@ for b in ("M02","M05","M07"):
         add(b,"出處",f"第 {i} 題點出處，右邊打開原頁面並框出段落","有框","有框",P)
     add(b,"回答","手冊沒有的題目（保固）說找不到","說找不到","說找不到",P,"模型多寫了一個 [1]，系統仍正確判斷為找不到，畫面沒有多出點不到的 [1]")
     add(b,"Test 分頁","用 gemma4:e4b 出題（3 題有答案、2 題沒答案）","出得出題目","出了 5 題",P)
-    stats = {"M02": ("3 of 3","3 of 3","3 of 3","2 of 2","0","1.1 秒","1.6 秒"), "M05": ("1 of 3","3 of 3","3 of 3","2 of 2","0","0.7 秒","1.4 秒"), "M07": ("3 of 3","3 of 3","3 of 3","2 of 2","0","1.1 秒","1.2 秒")}[b]
+    stats = {"M02": ("3 of 3","3 of 3","3 of 3","2 of 2","0","1.1 秒","1.6 秒"), "M05": ("1 of 3","3 of 3","3 of 3","2 of 2","0","0.7 秒","1.4 秒"), "M07": ("3 of 3","3 of 3","3 of 3","2 of 2","0","1.1 秒","1.2 秒"), "M09": ("3 of 3","3 of 3","3 of 3","2 of 2","0","0.8 秒","1.4 秒")}[b]
     add(b,"Test 分頁","有答案的題目全部答出","3 of 3",stats[2],P,f"正確段落排第 1：{stats[0]}；前 3 名內：{stats[1]}")
     add(b,"Test 分頁","沒有亂編","0",stats[4],P,f"正確拒答 {stats[3]}；第一個字中間值 {stats[5]}、整段 {stats[6]}")
     add(b,"畫面","整個流程沒有程式錯誤","沒有","沒有",P)
@@ -99,6 +101,30 @@ for item, exp, act, res, note in [
  ("點相關品項會放大","放大","放大",P,""),
  ("畫面沒有程式錯誤","沒有","沒有",P,"")]:
     add("M06","出圖與推薦",item,exp,act,res,note)
+# M08（Mac、真模型、全面）
+for item, exp, act, res, note in [
+ ("設定模型、出圖預設（乙、最像要 60%、差 3% 內算差不多）","存好","存好",P,""),
+ ("建 3 個資料夾，在畫面放入手冊＋ 25 張品項圖","26 份都處理完成","26 份都處理完成",P,""),
+ ("乙：34 題單句","判斷全對","30 題對、4 題錯",F,"錯的：問「紅色墨水」（系統不知道紅色＝洋紅色）2 題（含中文那題）、「照片印表機」沒直接出、「雷射卡紙」的候選混進碳粉。見「出圖單句」"),
+ ("一來一回的對話 10 組（21 句）","每一句都對","15 句對，5 組全對",F,"錯的：紅色墨水 2 句、「新的碳粉能印幾頁」問成二選一、「照片印表機」後問黑色墨水沒有接上。見「出圖對話」"),
+ ("點候選按鈕","出那一張","2 組都出對",P,""),
+ ("客戶自己打型號回答候選","出對的那一張","3 組都對（包括回答印表機型號、出那台的碳粉）",P,""),
+ ("前面講過型號，下一句不用再講","只在那個型號相關的圖裡找","有接上（PX-3250、PX-5800、NS-16 都只在相關的圖裡找）",P,"其中 2 句仍然列候選，沒直接出"),
+ ("舊對話打開：候選按鈕和圖都還在","在","在",P,""),
+ ("點圖放大、Esc 關掉","正常","正常",P,""),
+ ("不重傳改型號（NS-16 → NS-16P）再問","用新型號問會出圖","出圖",P,""),
+ ("bob 只看得到手冊和噴墨資料夾：問交換器、問 TN-710","不出圖、不問","不出圖、不問",P,""),
+ ("bob 問「該訂哪款碳粉」","不出圖、不問（他看不到碳粉）","列出 5 款墨水請他選",F,"不相干的候選：他看不到碳粉，墨水的分數還是過了 60%"),
+ ("bob 問「紅色墨水」","列 3 款洋紅色","列出不同顏色",F,"同上面「紅色＝洋紅色」的問題"),
+ ("bob 直接開沒權限的圖片網址","擋下","404 擋下",P,""),
+ ("關閉出圖：問有型號的題目、問紅色墨水","不出圖、不問","不出圖、不問",P,""),
+ ("丙：34 題單句（對照）","—","9 題對",F,"小模型選圖很不穩，不建議用。見「出圖單句」"),
+ ("推薦問題：34 題都出現、選了只填不送出","都對","都對",P,""),
+ ("推薦問題：1 個字不出、大寫也找得到、Tab、Esc、滑鼠點","都對","都對",P,""),
+ ("推薦問題：照被問過的次數排","多的在前","How do I c → 紅色墨水（5 次）排第一",P,""),
+ ("推薦問題：中文開頭「紅色」","推薦得到","推薦得到",P,""),
+ ("畫面沒有程式錯誤","沒有","沒有",P,"")]:
+    add("M08","出圖與推薦",item,exp,act,res,note)
 # M03
 add("M03","畫面","提問頁打開出處時的版面","三欄都夠寬","中間只剩 262 寬：問題泡泡擠成一行幾個字、出處檔名被切、Look in 的 All manuals 不見",F,"原因：長標題把左邊對話清單撐到 466（應為 264）")
 add("M03","畫面","Test 分頁四個欄位對齊","輸入框在同一條線","最右邊標題折兩行，它的輸入框低一截",F)
@@ -126,7 +152,7 @@ Q = [
  ("M01","What is the warranty coverage for this product?","沒有","",None,"Not found in the manual.",1.0,1.0,P,""),
  ("M01","How does this model perform compared to similar devices on the market?","沒有","",None,"（整批提問只記結果，沒記回答文字；系統判定為找不到）",0.9,0.9,P,""),
 ]
-for b in ("M02","M05","M07"):
+for b in ("M02","M05","M07","M09"):
     Q += [
      (b,"How far can I offset a narrow document from the center line?","有","12",None,"5 mm (0.20 inches) or less. [1]",None,None,P,"在提問頁問，沒記秒數"),
      (b,"What feed mode should I use if I'm scanning embossed plastic cards?","有","13",None,"Single feed mode. [2]",None,None,P,"在提問頁問，沒記秒數"),
@@ -232,7 +258,7 @@ for w_ in (ws, ws2, ws3):   # 列印時橫放、整張寬度縮進一頁
 
 # ---------- 出圖比較（M06）----------
 import json as _json
-QJ = _json.load(open("/home/claude/macllm/測試資料/出圖測試/題目.json"))
+QJ = _json.load(open("/home/claude/macllm/測試報告/產生程式/題目_M06.json"))   # M06 用的是舊的 24 題（GitHub 版本 deca137）
 G = {  # 題號: (乙出的圖, 丙出的圖, 乙第一個字, 乙整段, 乙出圖秒, 丙出圖秒)
  1:("INK-003-BK INK-003-C INK-003-M INK-003-Y","",1.71,2.29,0.27,0.42), 2:("INK-003-C PX-3250 PX-5800 TN-580","",1.16,1.16,0.01,0.42),
  3:("INK-003-Y PX-3250 PX-5800 TN-580","TN-580",0.24,0.79,0.01,0.44), 4:("NS-8 NS-8_rear_wiring","NS-8",0.24,0.49,0.01,1.41),
@@ -298,31 +324,164 @@ for k, (th, pr, rc, fa) in enumerate(SW):
         if j in (2, 3): c.number_format = "0%"
 ws4["A25"] = "門檻調到 75% 以上，精準就停在 77%：剩下多出來的圖是「回答裡提到型號」造成的，不是相近度。"; ws4.merge_cells("A25:H25")
 for i, w in enumerate([34, 18, 8, 8, 12, 12, 12, 56]): ws4.column_dimensions[chr(65 + i)].width = w
+# ---------- M08：出圖單句 ----------
+Q2 = _json.load(open("/home/claude/macllm/測試資料/出圖測試/題目.json"))
+DL = _json.load(open("/home/claude/macllm/測試資料/出圖測試/對話.json"))
+YI = {1:"show INK-004-C",2:"show TN-710",3:"show PX-3600",4:"show NS-16",5:"show PX-3400",6:"show PX-6200",7:"show INK-005-Y",8:"show TN-580 PX-7100",9:"show PX-5800",10:"show NS-8",
+ 11:"ask PX-3400 PX-3250 PX-3600 PX-6200 PX-5800",12:"show NS-16",13:"show PX-7100",14:"show PX-6200",15:"show PX-3600",16:"show NS-8",
+ 17:"ask INK-004-M INK-004-Y INK-004-C INK-003-Y INK-004-BK",18:"ask INK-003-M INK-005-M INK-004-M",19:"ask INK-005-BK INK-003-BK INK-004-BK",20:"ask TN-580 TN-620 TN-710",
+ 21:"ask PX-6200 PX-5800 PX-7100 TN-580 TN-710",22:"ask NS-16 NS-8",23:"ask NS-16_rear_wiring NS-8_rear_wiring",24:"ask INK-003-C INK-005-C INK-004-C",
+ 25:"none",26:"none",27:"none",28:"none",29:"none",30:"none",31:"none",32:"none",33:"none",34:"show PX-7100"}
+BING = {1:"none",2:"show TN-620",3:"show PX-3600 PX-3250 PX-5800 PX-6200",4:"show NS-16_rear_wiring",5:"show PX-3250 INK-004-M INK-004-Y INK-004-BK",6:"show TN-620",7:"show INK-005-Y",8:"none",9:"none",10:"show NS-8_rear_wiring",
+ 11:"show PX-3400 PX-6200",12:"show NS-16 NS-16_rear_wiring NS-8",13:"show PX-7100 PX-5800",14:"show PX-6200",15:"show PX-3250 INK-005-BK",16:"show NS-8",
+ 17:"none",18:"show INK-005-M INK-004-M INK-003-C",19:"show INK-003-BK INK-004-BK",20:"show TN-580",21:"none",22:"show NS-8 NS-8_rear_wiring",23:"show NS-8_rear_wiring NS-16",24:"show INK-003-C INK-004-C",
+ 25:"show NS-16",26:"none",27:"none",28:"show NS-8_rear_wiring NS-8",29:"none",30:"none",31:"none",32:"none",33:"none",34:"none"}
+SP = {1:(1.12,1.62,0.01),2:(0.61,0.79,0),3:(0.35,0.77,0),4:(0.24,0.5,0),5:(0.85,2.22,0),6:(1.23,1.43,0),7:(0.24,0.77,0),8:(0.82,0.82,0),9:(0.47,1,0),10:(0.24,0.57,0),11:(0.43,1.65,0.01),12:(0.23,1.09,0.01),
+ 13:(0.32,0.54,0.01),14:(0.6,0.82,0.01),15:(0.44,0.93,0.01),16:(0.24,0.75,0.01),17:(0.97,0.97,0.01),18:(0.22,0.98,0.01),19:(0.22,2.05,0.01),20:(0.55,1.02,0.01),21:(0.47,1.12,0.01),22:(0.27,0.57,0.01),
+ 23:(0.13,0.42,0.01),24:(0.22,0.61,0.01),25:(0.32,0.63,0.01),26:(1.06,1.06,0.01),27:(1.11,1.11,0.01),28:(0.16,1.04,0.01),29:(0.61,1.01,0.01),30:(0.46,1.16,0.01),31:(0.23,0.74,0.01),32:(0.74,0.74,0.01),33:(0.88,0.89,0.01),34:(0.8,0.8,0)}
+BINGT = [0.42,0.33,0.68,0.32,0.63,0.33,0.43,0.33,0.42,0.32,1.44,0.46,1.37,1.27,1.47,1.3,0.42,0.56,0.51,1.46,0.43,0.38,0.38,1.49,1.3,0.32,0.33,0.39,0.34,0.32,0.42,0.34,0.42,0.33]
+WORD = {"show": "出圖", "ask": "問哪一款", "none": "不出也不問"}
+def verdict(exp, targets, got):
+    d, *lst = got.split(); T = set(targets); L = set(lst)
+    if d != exp: return False
+    if d == "show": return L == T
+    if d == "ask": return len(L) >= 2 and L <= T
+    return True
+def fmt(got):
+    d, *lst = got.split(); return WORD[d] + ("：" + "、".join(lst) if lst else "")
+ws7 = wb.create_sheet("出圖單句")
+ws7["A1"] = "出圖單句（M08）：25 張圖（3 台噴墨各 4 色墨水、3 台雷射各 1 款碳粉、2 台交換器、2 張接線圖），34 題，每題開新對話"; ws7["A1"].font = Font(name=FONT, bold=True, size=13); ws7.merge_cells("A1:O1")
+ws7["A2"] = "乙：問題有型號就出那張；只有一張明顯最像就出；好幾張差不多像就列候選請客戶選；都不夠像就不出也不問（最像要 60%、差 3% 內算差不多）。丙：交給 phi4-mini 選，對照用。"; ws7.merge_cells("A2:O2"); ws7["A2"].alignment = Alignment(wrap_text=True, vertical="top")
+H7 = ["題號","類型","問題","應該","應出的圖或候選","乙的結果","乙對嗎","丙的結果","丙對嗎","第一個字（秒）","整段回答（秒）","乙出圖多花（秒）","丙出圖多花（秒）"]
+SR = 4
+for i, h in enumerate(["類型","題數","乙對幾題","丙對幾題"]):
+    c = ws7.cell(row=SR, column=i + 1, value=h); c.font = hdr_font; c.fill = hdr_fill
+kinds = ["有型號","沒型號但明確","該問哪一款","無關","中文"]
+top7 = SR + 9
+for k, kd in enumerate(kinds + ["合計"]):
+    r = SR + 1 + k; ws7.cell(row=r, column=1, value=kd)
+    if kd == "合計":
+        ws7.cell(row=r, column=2, value=f"=SUM(B{SR+1}:B{r-1})"); ws7.cell(row=r, column=3, value=f"=SUM(C{SR+1}:C{r-1})"); ws7.cell(row=r, column=4, value=f"=SUM(D{SR+1}:D{r-1})")
+    else:
+        rg = f"$B${top7+1}:$B${top7+len(Q2)}"
+        ws7.cell(row=r, column=2, value=f'=COUNTIF({rg},A{r})'); ws7.cell(row=r, column=3, value=f'=COUNTIFS({rg},A{r},$G${top7+1}:$G${top7+len(Q2)},"對")'); ws7.cell(row=r, column=4, value=f'=COUNTIFS({rg},A{r},$I${top7+1}:$I${top7+len(Q2)},"對")')
+    for col in range(1, 5): ws7.cell(row=r, column=col).font = Font(name=FONT, bold=(kd == "合計")); ws7.cell(row=r, column=col).border = border
+for i, h in enumerate(H7):
+    c = ws7.cell(row=top7, column=i + 1, value=h); c.font = hdr_font; c.fill = hdr_fill; c.alignment = Alignment(vertical="center", wrap_text=True)
+for k, x in enumerate(Q2):
+    r = top7 + 1 + k; no = x["no"]; tg = [t[:-4] for t in x["targets"]]
+    f1, tt, ib = SP[no]
+    vals = [no, x["kind"], x["q"], WORD[x["expect"]], "、".join(tg), fmt(YI[no]), "對" if verdict(x["expect"], tg, YI[no]) else "錯", fmt(BING[no]), "對" if verdict(x["expect"], tg, BING[no]) else "錯", f1, tt, ib, BINGT[k]]
+    for j, v in enumerate(vals):
+        c = ws7.cell(row=r, column=j + 1, value=v); c.font = Font(name=FONT); c.alignment = Alignment(vertical="top", wrap_text=True); c.border = border
+    for col in "JKLM": ws7[f"{col}{r}"].number_format = "0.00"
+for col in "GI":
+    rr = f"{col}{top7+1}:{col}{top7+len(Q2)}"
+    ws7.conditional_formatting.add(rr, FormulaRule(formula=[f'{col}{top7+1}="對"'], fill=green)); ws7.conditional_formatting.add(rr, FormulaRule(formula=[f'{col}{top7+1}="錯"'], fill=red))
+e7 = top7 + len(Q2)
+ws7[f"A{e7+2}"] = "速度（乙）"; ws7[f"A{e7+2}"].font = Font(name=FONT, bold=True)
+for k, (lab, f) in enumerate([("第一個字，中間值（秒）", f"=MEDIAN(J{top7+1}:J{e7})"), ("整段回答，中間值（秒）", f"=MEDIAN(K{top7+1}:K{e7})"), ("乙出圖多花，最多（秒）", f"=MAX(L{top7+1}:L{e7})"), ("丙出圖多花，中間值（秒）", f"=MEDIAN(M{top7+1}:M{e7})"), ("丙出圖多花，最多（秒）", f"=MAX(M{top7+1}:M{e7})")]):
+    ws7[f"A{e7+3+k}"] = lab; ws7[f"C{e7+3+k}"] = f; ws7[f"C{e7+3+k}"].number_format = "0.00"
+for i, w in enumerate([14, 14, 44, 12, 30, 40, 7, 40, 7, 10, 10, 10, 10]): ws7.column_dimensions[chr(65 + i)].width = w
+ws7.freeze_panes = f"A{top7+1}"
+
+# ---------- M08：出圖對話 ----------
+DG = [  # 每一句：實際結果
+ ["ask INK-004-M INK-004-Y INK-004-C INK-003-Y INK-004-BK", "show INK-004-M"],
+ ["ask PX-6200 PX-5800 PX-7100 TN-580 TN-710", "show PX-7100"],
+ ["show PX-3250", "ask INK-003-Y INK-003-M INK-003-C INK-003-BK"],
+ ["show PX-5800", "ask TN-580 PX-5800"],
+ ["ask TN-580 TN-620 TN-710", "show TN-620"],
+ ["ask NS-16 NS-8", "show NS-16", "show NS-16_rear_wiring"],
+ ["none", "show PX-6200"],
+ ["ask PX-3400 PX-3250 PX-3600 PX-6200 PX-5800", "ask INK-005-BK INK-003-BK INK-004-BK"],
+ ["ask INK-003-C INK-005-C INK-004-C", "show INK-005-C"],
+ ["show PX-3400", "none"]]
+DT = [[(0.92,0.92),(0.22,0.79)],[(0.34,1),(0.73,2.31)],[(0.64,1.98),(1.09,1.66)],[(0.19,1.43),(0.6,0.91)],[(0.48,0.95),(0.45,0.92)],[(0.25,0.56),(0.31,0.62),(0.33,0.81)],[(0.25,0.57),(0.34,0.85)],[(0.09,1.32),(0.26,0.77)],[(0.14,0.53),(0.45,0.94)],[(0.34,0.86),(0.72,1.51)]]
+ws8 = wb.create_sheet("出圖對話")
+H8 = ["組","這組在測什麼","第幾句","客戶做什麼","應該","應出的圖或候選","實際","對嗎","第一個字（秒）","整段回答（秒）"]
+for i, h in enumerate(H8):
+    c = ws8.cell(row=1, column=i + 1, value=h); c.font = hdr_font; c.fill = hdr_fill; c.alignment = Alignment(vertical="center", wrap_text=True)
+rows8 = []
+for d, got, tms in zip(DL, DG, DT):
+    for j, (tn, g, tm) in enumerate(zip(d["turns"], got, tms)):
+        tg = [t[:-4] for t in tn["targets"]]
+        act = ("點候選：" + tn["text"][:-4]) if tn["act"] == "click" else ("說：" + tn["text"])
+        rows8.append((d["no"], d["name"] if j == 0 else "", j + 1, act, WORD[tn["expect"]], "、".join(tg), fmt(g), "對" if verdict(tn["expect"], tg, g) else "錯", tm[0], tm[1]))
+rows8 = gap(rows8)
+grey = PatternFill("solid", start_color="EEF0F2")
+k8 = -1
+for i, row in enumerate(rows8):
+    r = 2 + i
+    if row[0] is None: continue
+    if row[1]: k8 += 1
+    for j, v in enumerate(row):
+        c = ws8.cell(row=r, column=j + 1, value=v); c.font = Font(name=FONT); c.alignment = Alignment(vertical="top", wrap_text=True); c.border = border
+        if k8 % 2 == 0: c.fill = grey
+    for col in "IJ": ws8[f"{col}{r}"].number_format = "0.00"
+e8 = 1 + len(rows8)
+ws8.conditional_formatting.add(f"H2:H{e8}", FormulaRule(formula=['H2="對"'], fill=green)); ws8.conditional_formatting.add(f"H2:H{e8}", FormulaRule(formula=['H2="錯"'], fill=red))
+ws8[f"A{e8+2}"] = "合計"; ws8[f"A{e8+2}"].font = Font(name=FONT, bold=True)
+ws8[f"D{e8+2}"] = f'=COUNTIF(H2:H{e8},"對")&" / "&COUNTA(H2:H{e8})&" 句對"'
+for i, w in enumerate([5, 26, 7, 46, 11, 30, 40, 7, 10, 10]): ws8.column_dimensions[chr(65 + i)].width = w
+ws8.freeze_panes = "A2"
+
+# ---------- M08：乙的兩個數字試算 ----------
+ws9 = wb.create_sheet("出圖試算")
+ws9["A1"] = "乙的兩個數字試算（M08 的 34 題單句，只改數字重算，不再問模型）：格子裡是 34 題中判斷對幾題"; ws9["A1"].font = Font(name=FONT, bold=True); ws9.merge_cells("A1:G1")
+SWP = {50: [26,25,24,24,21,16], 55: [31,30,29,29,26,21], 60: [32,31,30,30,27,22], 65: [31,30,30,30,27,22], 70: [29,28,28,28,26,22]}
+gaps = [1,2,3,4,5,7]
+ws9.cell(row=3, column=1, value="最像要幾 % ＼ 差幾 % 算差不多")
+for j, g in enumerate(gaps):
+    c = ws9.cell(row=3, column=2 + j, value=f"{g}%"); c.font = hdr_font; c.fill = hdr_fill
+ws9["A3"].font = hdr_font; ws9["A3"].fill = hdr_fill
+for i, (th, vals) in enumerate(SWP.items()):
+    ws9.cell(row=4 + i, column=1, value=f"{th}%").font = Font(name=FONT, bold=True)
+    for j, v in enumerate(vals):
+        c = ws9.cell(row=4 + i, column=2 + j, value=v); c.font = Font(name=FONT, color="0000FF")
+        if th == 60 and gaps[j] == 3: c.fill = amber
+ws9.conditional_formatting.add("B4:G8", FormulaRule(formula=["B4=MAX($B$4:$G$8)"], fill=green))
+ws9["A10"] = "黃底是現在的設定（60%、3%）；綠底是最多題對的組合。藍字是重算的結果（手動填）。"; ws9.merge_cells("A10:G10")
+ws9["A11"] = "最好的組合（60%、1%）也只多對 2 題：差 1% 時，「照片印表機」會直接出、「雷射卡紙」的候選不混碳粉；但真的差不多的情況（例如三款碳粉 75.7%、75.7%、74.8%）還是會問。"; ws9.merge_cells("A11:G11")
+ws9.column_dimensions["A"].width = 30
+for j in range(6): ws9.column_dimensions[chr(66 + j)].width = 9
+
 # ---------- 推薦問題（M06）----------
 ws5 = wb.create_sheet("推薦問題")
-SG = [(1,10,3),(2,2,1),(3,6,1),(4,5,2),(5,5,1),(6,10,5),(7,3,1),(8,3,5),(9,10,4),(10,2,1),(11,10,2),(12,2,5),(13,3,2),(14,2,1),(15,3,1),(16,2,4),(17,2,5),(18,2,3),(19,2,4),(20,2,2),(21,2,3),(22,2,2),(23,2,1),(24,2,1)]
-H5 = ["題號","問題","整題幾個字","打到第幾個字出現","出現時排第幾（共 5 個）","選了之後填進框","有沒有自己送出","省下幾成打字"]
+SG = [("M06", no, ch, rk) for no, ch, rk in [(1,10,3),(2,2,1),(3,6,1),(4,5,2),(5,5,1),(6,10,5),(7,3,1),(8,3,5),(9,10,4),(10,2,1),(11,10,2),(12,2,5),(13,3,2),(14,2,1),(15,3,1),(16,2,4),(17,2,5),(18,2,3),(19,2,4),(20,2,2),(21,2,3),(22,2,2),(23,2,1),(24,2,1)]]
+SG8 = [(1,5,5),(2,5,2),(3,6,1),(4,2,5),(5,2,4),(6,6,3),(7,3,1),(8,2,1),(9,11,3),(10,3,3),(11,2,2),(12,6,3),(13,2,4),(14,2,3),(15,3,2),(16,3,5),(17,2,1),(18,10,5),(19,2,1),(20,2,1),(21,2,3),(22,2,1),(23,3,2),(24,3,1),(25,2,2),(26,10,2),(27,2,5),(28,2,2),(29,2,4),(30,10,4),(31,2,3),(32,2,1),(33,2,1),(34,2,1)]
+QM06 = {x["no"]: x["q"] for x in QJ}; QM08 = {x["no"]: x["q"] for x in Q2}
+rows5 = [(b, no, QM06[no], ch, rk) for b, no, ch, rk in SG] + [("M08", no, QM08[no], ch, rk) for no, ch, rk in SG8]
+rows5 = gap(rows5)
+H5 = ["批次","題號","問題","整題幾個字","打到第幾個字出現","出現時排第幾（共 5 個）","選了之後填進框","有沒有自己送出","省下幾成打字"]
 for i, h in enumerate(H5):
     c = ws5.cell(row=1, column=i + 1, value=h); c.font = hdr_font; c.fill = hdr_fill; c.alignment = Alignment(vertical="center", wrap_text=True)
-for k, (no, ch, rk) in enumerate(SG):
-    r = 2 + k; q = QJ[no - 1]["q"]
-    for j, v in enumerate((no, q, f"=LEN(B{r})", ch, rk, "是", "沒有", f"=1-D{r}/C{r}")):
-        c = ws5.cell(row=r, column=j + 1, value=v); c.font = Font(name=FONT, color="0000FF" if j in (3, 4) else "000000"); c.alignment = Alignment(vertical="top", wrap_text=True); c.border = border
-    ws5[f"H{r}"].number_format = "0%"
-e = 2 + len(SG)
+for k, row in enumerate(rows5):
+    r = 2 + k
+    if row[0] is None: continue
+    b_, no, q, ch, rk = row
+    for j, v in enumerate((b_, no, q, f"=LEN(C{r})", ch, rk, "是", "沒有", f"=1-E{r}/D{r}")):
+        c = ws5.cell(row=r, column=j + 1, value=v); c.font = Font(name=FONT, color="0000FF" if j in (4, 5) else "000000"); c.alignment = Alignment(vertical="top", wrap_text=True); c.border = border
+        if b_ == "M08": c.fill = grey
+    ws5[f"I{r}"].number_format = "0%"
+e = 2 + len(rows5)
 ws5[f"A{e+1}"] = "合計"; ws5[f"A{e+1}"].font = Font(name=FONT, bold=True)
-ws5[f"D{e+1}"] = f"=AVERAGE(D2:D{e-1})"; ws5[f"D{e+1}"].number_format = "0.0"
-ws5[f"E{e+1}"] = f'=COUNTIF(E2:E{e-1},1)&" 題排第 1"'
-ws5[f"H{e+1}"] = f"=AVERAGE(H2:H{e-1})"; ws5[f"H{e+1}"].number_format = "0%"
-ws5[f"A{e+3}"] = "怎麼測的：乙、丙兩輪已經把 24 題各問過 2 次，再一個字一個字打，看想問的那題第幾個字出現在推薦裡、排第幾，用上下鍵選它按 Enter。"
-ws5[f"A{e+4}"] = "注意：每題被問的次數一樣（都是 2 次），所以排序只看最近問的時間；實際使用時常問的會排更前面。很多題都是 How do I… 開頭，所以要多打幾個字。"
-for rr in (e + 3, e + 4): ws5.merge_cells(f"A{rr}:H{rr}")
-for i, w in enumerate([7, 52, 10, 12, 14, 12, 12, 12]): ws5.column_dimensions[chr(65 + i)].width = w
+for b_ in ("M06", "M08"):
+    rr = e + 1 + (0 if b_ == "M06" else 1)
+    ws5[f"B{rr}"] = b_
+    ws5[f"E{rr}"] = f'=AVERAGEIF(A2:A{e-1},"{b_}",E2:E{e-1})'; ws5[f"E{rr}"].number_format = "0.0"
+    ws5[f"F{rr}"] = f'=COUNTIFS(A2:A{e-1},"{b_}",F2:F{e-1},1)&" 題排第 1"'
+    ws5[f"I{rr}"] = f'=AVERAGEIF(A2:A{e-1},"{b_}",I2:I{e-1})'; ws5[f"I{rr}"].number_format = "0%"
+ws5[f"A{e+4}"] = "怎麼測的：題目先被問過（M06 每題 2 次；M08 每題 2～5 次），再一個字一個字打，看想問的那題第幾個字出現在推薦裡、排第幾，用上下鍵選它按 Enter。"
+ws5[f"A{e+5}"] = "很多題都是 How do I… 或 What is… 開頭，所以要多打幾個字才分得出來；被問越多次的排越前面。"
+for rr in (e + 4, e + 5): ws5.merge_cells(f"A{rr}:I{rr}")
+for i, w in enumerate([7, 6, 52, 10, 12, 14, 12, 12, 12]): ws5.column_dimensions[chr(65 + i)].width = w
 ws5.freeze_panes = "A2"
-fit_rows(ws4, 1, 25); fit_rows(ws6); fit_rows(ws5); ws6.row_dimensions[last+2].height = 20
+fit_rows(ws4, 1, 25); fit_rows(ws6); fit_rows(ws5); fit_rows(ws7, 3); fit_rows(ws8); fit_rows(ws9, 3)
+ws7.row_dimensions[1].height = 20; ws7.row_dimensions[2].height = 34; ws9.row_dimensions[1].height = 20; ws9.row_dimensions[10].height = 18; ws9.row_dimensions[11].height = 34; ws6.row_dimensions[last+2].height = 20
 ws4.row_dimensions[2].height = 50; ws4.row_dimensions[10].height = 18; ws4.row_dimensions[25].height = 18
-for rr in (e + 3, e + 4): ws5.row_dimensions[rr].height = 34
-for w_ in (ws4, ws5, ws6):
+for rr in (e + 4, e + 5): ws5.row_dimensions[rr].height = 34
+for w_ in (ws4, ws5, ws6, ws7, ws8, ws9):
     w_.page_setup.orientation = "landscape"; w_.page_setup.fitToWidth = 1; w_.page_setup.fitToHeight = 0; w_.sheet_properties.pageSetUpPr.fitToPage = True
 
 wb.save(OUT); print("saved", len(B), "batches", len(D), "items", len(Q), "questions")
