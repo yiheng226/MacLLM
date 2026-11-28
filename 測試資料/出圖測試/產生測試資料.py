@@ -160,4 +160,71 @@ D = [
 ]
 json.dump([{"no": i + 1, "name": n, "turns": [{"act": a, "text": x, "expect": e, "targets": t} for a, x, e, t in turns]} for i, (n, turns) in enumerate(D)],
           open(HERE / "對話.json", "w"), ensure_ascii=False, indent=1)
+# ---- 只有描述的圖（不是產品，沒有牌子型號）和連結：測「只靠描述能不能叫出來」
+GUIDES = [
+ ("control_panel.png", "Control panel buttons on the inkjet printers: the power button on the left, the cancel button with an X to stop a print job, the Wi-Fi button with the wave symbol, and the ink drop light."),
+ ("paper_tray.png", "How to load paper into the tray: put the paper in with the print side facing down and the short edge first, then slide the paper guides against the stack."),
+ ("status_lights.png", "What the status lights mean: green steady means ready, orange blinking means a paper jam, red steady means the ink or toner is empty."),
+ ("box_contents.png", "What is in the box: the printer, a power cable, a USB cable, a setup guide and starter cartridges."),
+]
+for fn, cap in GUIDES:
+    im, d = base("")
+    if fn == "control_panel.png":
+        for i, (lab, col) in enumerate((("Power", (60, 60, 60)), ("X", (200, 60, 60)), ("WiFi", (30, 90, 200)), ("Ink", (220, 0, 130)))):
+            d.ellipse((90 + i * 130, 150, 170 + i * 130, 230), fill=col); d.text((100 + i * 130, 250), lab, fill=(20, 20, 20), font=f)
+    elif fn == "paper_tray.png":
+        d.rectangle((150, 120, 490, 330), outline=(40, 40, 40), width=4); d.rectangle((200, 150, 440, 300), fill=(255, 255, 255), outline=(120, 120, 120), width=2); d.line((320, 90, 320, 140), fill=(30, 90, 200), width=6); d.polygon([(305, 135), (335, 135), (320, 155)], fill=(30, 90, 200))
+    elif fn == "status_lights.png":
+        for i, col in enumerate(((40, 170, 80), (240, 150, 20), (210, 40, 40))):
+            d.ellipse((150 + i * 130, 160, 230 + i * 130, 240), fill=col)
+    else:
+        d.rectangle((140, 110, 500, 340), outline=(120, 90, 50), width=6); d.text((170, 200), "Printer / cables / guide", fill=(20, 20, 20), font=f)
+    im.save(IMG / fn)
+json.dump([{"file": fn, "folder": "Guides", "cap": cap} for fn, cap in GUIDES], open(HERE / "描述圖.json", "w"), ensure_ascii=False, indent=1)
+LINKS = [
+ ("ui", "https://intranet.example/drivers/windows", "Driver download page for Windows computers"),
+ ("ui", "https://intranet.example/drivers/mac", "Driver download page for Mac computers"),
+ ("ui", "https://intranet.example/warranty", "Warranty claim form: send a claim for a broken printer that is still under warranty"),
+ ("table", "https://intranet.example/prices", "Price list for ink and toner cartridges"),
+ ("table", "https://intranet.example/service", "Service centre contacts: phone numbers, email addresses and opening hours"),
+ ("table", "https://intranet.example/order", "Order form for new consumables and spare parts"),
+]
+json.dump([{"how": h, "url": u, "cap": c} for h, u, c in LINKS], open(HERE / "連結.json", "w"), ensure_ascii=False, indent=1)
+with open(HERE / "匯入_Links.csv", "w", newline="", encoding="utf-8-sig") as fh:
+    w = csv.writer(fh); w.writerow(["File", "Link", "Description"])
+    w.writerows([["", u, c] for h, u, c in LINKS if h == "table"] + [["", "ftp://intranet.example/old", "Old file server"]])
+inkjet = [row(i) for i in items if i["folder"] == "Inkjet"]
+wb2 = Workbook(); ws2 = wb2.active; ws2.append(COLS)
+for r in inkjet: ws2.append(r)
+wb2.save(HERE / "匯入_Inkjet.xlsx")
+IMPORT_EXPECT["匯入_Links.csv"] = {"ready": 3, "bad_rows": [5]}
+IMPORT_EXPECT["匯入_Inkjet.xlsx"] = {"ready": 15, "bad_rows": []}
+json.dump(IMPORT_EXPECT, open(HERE / "匯入_預期.json", "w"), ensure_ascii=False, indent=1)
+G = lambda n: n + ".png"
+WIN, MAC = "Driver download page for Windows computers", "Driver download page for Mac computers"
+WAR, PRICE = "Warranty claim form: send a claim for a broken printer that is still under warranty", "Price list for ink and toner cartridges"
+SERV, ORDER = "Service centre contacts: phone numbers, email addresses and opening hours", "Order form for new consumables and spare parts"
+DQ = [  # 問題, 圖片應該怎樣, 應出的圖, 連結應該怎樣, 應出的連結（寫描述）
+ ("只有描述的圖", "Which way up does the paper go in the tray?", "show", [G("paper_tray")], "none", []),
+ ("只有描述的圖", "How should I put paper in?", "show", [G("paper_tray")], "none", []),
+ ("只有描述的圖", "What does a blinking orange light mean?", "show", [G("status_lights")], "none", []),
+ ("只有描述的圖", "The red light stays on. What is wrong?", "show", [G("status_lights")], "none", []),
+ ("只有描述的圖", "Which button cancels a print job?", "show", [G("control_panel")], "none", []),
+ ("只有描述的圖", "Where is the Wi-Fi button?", "show", [G("control_panel")], "none", []),
+ ("只有描述的圖", "What comes in the box?", "show", [G("box_contents")], "none", []),
+ ("只有描述的圖", "Is a USB cable included?", "show", [G("box_contents")], "none", []),
+ ("連結", "Where can I download the driver for Windows?", "none", [], "show", [WIN]),
+ ("連結", "I need the Mac driver.", "none", [], "show", [MAC]),
+ ("連結", "Where can I download the printer driver?", "none", [], "ask", [WIN, MAC]),
+ ("連結", "How do I file a warranty claim?", "none", [], "show", [WAR]),
+ ("連結", "How much does a toner cartridge cost?", "none", [], "show", [PRICE]),
+ ("連結", "What are the service centre's opening hours?", "none", [], "show", [SERV]),
+ ("連結", "Who do I contact for service?", "none", [], "show", [SERV]),
+ ("連結", "How do I order spare parts?", "none", [], "show", [ORDER]),
+ ("都不該出", "What does error code E-07 mean?", "none", [], "none", []),
+ ("都不該出", "How do I change the sleep timer?", "none", [], "none", []),
+ ("都不該出", "How do I update the firmware?", "none", [], "none", []),
+ ("都不該出", "What is the operating temperature range?", "none", [], "none", []),
+]
+json.dump([{"no": i + 1, "kind": k, "q": q, "img": a, "img_targets": b, "link": c, "link_targets": d} for i, (k, q, a, b, c, d) in enumerate(DQ)], open(HERE / "描述與連結題目.json", "w"), ensure_ascii=False, indent=1)
 print(len(items), "items", len(S), "questions", len(D), "dialogues", doc.page_count, "pages")

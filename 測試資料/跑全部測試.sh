@@ -1,7 +1,7 @@
 #!/bin/zsh
-# 在 Mac 上跑全部測試：每一段都用乾淨的資料重新啟動系統，先跑原本那套完整流程（確認沒改壞），再跑出圖全面測試。
+# 在 Mac 上跑全部測試：每一段都用乾淨的資料重新啟動系統，先跑原本那套完整流程（確認沒改壞），再跑出圖全面測試、描述與連結測試。
 # 用法：zsh 測試資料/跑全部測試.sh 批次編號      例：zsh 測試資料/跑全部測試.sh M10
-# 結果存在 測試報告/結果/<批次編號>_回歸.json、<批次編號>_出圖.json；畫面紀錄在 /tmp/macllm_ui.log。
+# 結果存在 測試報告/結果/<批次編號>_回歸.json、_出圖.json、_描述連結.json；畫面紀錄在 /tmp/macllm_ui.log。
 # 原本的資料不會刪掉，會搬到 ~/MacLLM-test-data/ 底下。
 set -u
 B=${1:?請給批次編號，例如 M10}
@@ -19,4 +19,6 @@ echo "\n===== $B 回歸測試（原本的整套流程）=====" | tee -a /tmp/mac
 fresh; "$PY" -u "$ROOT/測試資料/回歸測試/完整流程測試.py" "$OUTDIR/${B}_回歸.json" 2>&1 | tee -a /tmp/macllm_ui.log
 echo "\n===== $B 出圖全面測試 =====" | tee -a /tmp/macllm_ui.log
 fresh; "$PY" -u "$ROOT/測試資料/出圖測試/出圖全面測試.py" "$OUTDIR/${B}_出圖.json" 2>&1 | tee -a /tmp/macllm_ui.log
+echo "\n===== $B 描述與連結測試 =====" | tee -a /tmp/macllm_ui.log
+fresh; "$PY" -u "$ROOT/測試資料/出圖測試/描述與連結測試.py" "$OUTDIR/${B}_描述連結.json" 2>&1 | tee -a /tmp/macllm_ui.log
 echo "\n===== $B 全部跑完 =====" | tee -a /tmp/macllm_ui.log

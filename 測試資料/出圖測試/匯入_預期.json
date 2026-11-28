@@ -11,5 +11,15 @@
    6,
    7
   ]
+ },
+ "匯入_Links.csv": {
+  "ready": 3,
+  "bad_rows": [
+   5
+  ]
+ },
+ "匯入_Inkjet.xlsx": {
+  "ready": 15,
+  "bad_rows": []
  }
 }

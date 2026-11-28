@@ -1,4 +1,4 @@
-"""品項一次匯入：讀一張表格（.csv 或 .xlsx），每一列一張圖。
+"""品項一次匯入：讀一張表格（.csv 或 .xlsx），每一列一張圖或一個連結。
 
 只負責「讀表格、檢查每一列」。真正放圖片還是走一張一張上傳的同一條路（docs.commit_image），不另外做一套。
 """
@@ -23,8 +23,9 @@ HEADERS = {
     "weight": ("weight", "item weight", "重量"),
     "unit": ("unit", "item unit", "單位"),
     "color": ("color", "colour", "item color", "顏色"),
+    "url": ("link", "url", "網址", "連結"),
 }
-COLUMNS = ["File", "Brand", "Model", "Description", "Group", "Category", "Item name", "Item code", "Weight", "Unit", "Color"]
+COLUMNS = ["File", "Link", "Brand", "Model", "Description", "Group", "Category", "Item name", "Item code", "Weight", "Unit", "Color"]
 _NS = {"m": "http://schemas.openxmlformats.org/spreadsheetml/2006/main"}
 
 
@@ -104,8 +105,8 @@ def read_table(data, name):
         keys.append(k)
         if k is None and h2:
             unknown.append(str(h).strip())
-    if "file" not in keys:
-        raise ValueError("The table needs a File column with the picture's file name.")
+    if "file" not in keys and "url" not in keys:
+        raise ValueError("The table needs a File column (picture file name) or a Link column.")
     out = []
     for i, r in enumerate(rows[1:], start=2):
         d = {k: str(r[j]).strip() for j, k in enumerate(keys) if k and j < len(r) and str(r[j]).strip()}
@@ -114,7 +115,8 @@ def read_table(data, name):
 
 
 def check(data, name):
-    """每一列檢查：有沒有檔名、牌子型號描述至少一個、型號有沒有重複（表格內或系統裡已經有）。"""
+    """每一列檢查。圖片：有沒有檔名、牌子型號描述至少一個、型號有沒有重複（表格內或系統裡已經有）。
+    連結（有 Link、沒有 File）：網址要是 http 或 https 開頭，要有描述。"""
     rows, unknown = read_table(data, name)
     seen = {}
     out = []
@@ -122,6 +124,15 @@ def check(data, name):
         item = docs.clean_item({k: v for k, v in r.items() if k in docs.ITEM_FIELDS})
         cap = r.get("caption", "")
         problems = []
+        if r.get("url") and not r.get("file"):
+            try:
+                docs.check_link(r["url"], cap)
+            except ValueError as ex:
+                problems.append(str(ex))
+            out.append({"row": r["row"], "kind": "link", "file": "", "url": r["url"], "item": {}, "caption": cap, "problems": problems})
+            continue
+        if r.get("url"):
+            problems.append("Use either File or Link on a row, not both.")
         if not r.get("file"):
             problems.append("No file name.")
         if not (item.get("brand") or item.get("model") or cap):
@@ -135,5 +146,5 @@ def check(data, name):
             owner = docs.model_owner(item["model"])
             if owner:
                 problems.append(f"Model {item['model']} is already used by {owner}.")
-        out.append({"row": r["row"], "file": r.get("file", ""), "item": item, "caption": cap, "problems": problems})
+        out.append({"row": r["row"], "kind": "img", "file": r.get("file", ""), "url": "", "item": item, "caption": cap, "problems": problems})
     return {"rows": out, "unknown": unknown}

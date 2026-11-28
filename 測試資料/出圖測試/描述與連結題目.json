@@ -1,0 +1,215 @@
+[
+ {
+  "no": 1,
+  "kind": "只有描述的圖",
+  "q": "Which way up does the paper go in the tray?",
+  "img": "show",
+  "img_targets": [
+   "paper_tray.png"
+  ],
+  "link": "none",
+  "link_targets": []
+ },
+ {
+  "no": 2,
+  "kind": "只有描述的圖",
+  "q": "How should I put paper in?",
+  "img": "show",
+  "img_targets": [
+   "paper_tray.png"
+  ],
+  "link": "none",
+  "link_targets": []
+ },
+ {
+  "no": 3,
+  "kind": "只有描述的圖",
+  "q": "What does a blinking orange light mean?",
+  "img": "show",
+  "img_targets": [
+   "status_lights.png"
+  ],
+  "link": "none",
+  "link_targets": []
+ },
+ {
+  "no": 4,
+  "kind": "只有描述的圖",
+  "q": "The red light stays on. What is wrong?",
+  "img": "show",
+  "img_targets": [
+   "status_lights.png"
+  ],
+  "link": "none",
+  "link_targets": []
+ },
+ {
+  "no": 5,
+  "kind": "只有描述的圖",
+  "q": "Which button cancels a print job?",
+  "img": "show",
+  "img_targets": [
+   "control_panel.png"
+  ],
+  "link": "none",
+  "link_targets": []
+ },
+ {
+  "no": 6,
+  "kind": "只有描述的圖",
+  "q": "Where is the Wi-Fi button?",
+  "img": "show",
+  "img_targets": [
+   "control_panel.png"
+  ],
+  "link": "none",
+  "link_targets": []
+ },
+ {
+  "no": 7,
+  "kind": "只有描述的圖",
+  "q": "What comes in the box?",
+  "img": "show",
+  "img_targets": [
+   "box_contents.png"
+  ],
+  "link": "none",
+  "link_targets": []
+ },
+ {
+  "no": 8,
+  "kind": "只有描述的圖",
+  "q": "Is a USB cable included?",
+  "img": "show",
+  "img_targets": [
+   "box_contents.png"
+  ],
+  "link": "none",
+  "link_targets": []
+ },
+ {
+  "no": 9,
+  "kind": "連結",
+  "q": "Where can I download the driver for Windows?",
+  "img": "none",
+  "img_targets": [],
+  "link": "show",
+  "link_targets": [
+   "Driver download page for Windows computers"
+  ]
+ },
+ {
+  "no": 10,
+  "kind": "連結",
+  "q": "I need the Mac driver.",
+  "img": "none",
+  "img_targets": [],
+  "link": "show",
+  "link_targets": [
+   "Driver download page for Mac computers"
+  ]
+ },
+ {
+  "no": 11,
+  "kind": "連結",
+  "q": "Where can I download the printer driver?",
+  "img": "none",
+  "img_targets": [],
+  "link": "ask",
+  "link_targets": [
+   "Driver download page for Windows computers",
+   "Driver download page for Mac computers"
+  ]
+ },
+ {
+  "no": 12,
+  "kind": "連結",
+  "q": "How do I file a warranty claim?",
+  "img": "none",
+  "img_targets": [],
+  "link": "show",
+  "link_targets": [
+   "Warranty claim form: send a claim for a broken printer that is still under warranty"
+  ]
+ },
+ {
+  "no": 13,
+  "kind": "連結",
+  "q": "How much does a toner cartridge cost?",
+  "img": "none",
+  "img_targets": [],
+  "link": "show",
+  "link_targets": [
+   "Price list for ink and toner cartridges"
+  ]
+ },
+ {
+  "no": 14,
+  "kind": "連結",
+  "q": "What are the service centre's opening hours?",
+  "img": "none",
+  "img_targets": [],
+  "link": "show",
+  "link_targets": [
+   "Service centre contacts: phone numbers, email addresses and opening hours"
+  ]
+ },
+ {
+  "no": 15,
+  "kind": "連結",
+  "q": "Who do I contact for service?",
+  "img": "none",
+  "img_targets": [],
+  "link": "show",
+  "link_targets": [
+   "Service centre contacts: phone numbers, email addresses and opening hours"
+  ]
+ },
+ {
+  "no": 16,
+  "kind": "連結",
+  "q": "How do I order spare parts?",
+  "img": "none",
+  "img_targets": [],
+  "link": "show",
+  "link_targets": [
+   "Order form for new consumables and spare parts"
+  ]
+ },
+ {
+  "no": 17,
+  "kind": "都不該出",
+  "q": "What does error code E-07 mean?",
+  "img": "none",
+  "img_targets": [],
+  "link": "none",
+  "link_targets": []
+ },
+ {
+  "no": 18,
+  "kind": "都不該出",
+  "q": "How do I change the sleep timer?",
+  "img": "none",
+  "img_targets": [],
+  "link": "none",
+  "link_targets": []
+ },
+ {
+  "no": 19,
+  "kind": "都不該出",
+  "q": "How do I update the firmware?",
+  "img": "none",
+  "img_targets": [],
+  "link": "none",
+  "link_targets": []
+ },
+ {
+  "no": 20,
+  "kind": "都不該出",
+  "q": "What is the operating temperature range?",
+  "img": "none",
+  "img_targets": [],
+  "link": "none",
+  "link_targets": []
+ }
+]

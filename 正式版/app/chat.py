@@ -94,7 +94,7 @@ def retrieve(user, q, depth, scope=None, prev_q=None, sticky=(), rewritten=None)
     ix = docs.index()
     can = access.allowed_docs(user)           # 沒權限的文件在這一步就排除，後面的回答與引用都碰不到
     pick = can if scope is None else can & set(scope)
-    pool = [c for c in ix["chunks"] if c["doc_id"] in pick]
+    pool = [c for c in ix["chunks"] if c["doc_id"] in pick and c["kind"] != "link"]     # 連結不是內容，不拿來回答，只在回答後列出來
     if not pool:
         return []
     if rewritten:
@@ -322,6 +322,35 @@ def related_items(user, q, answer, s, scope=None, sims=None, ctx=(), pick_cid=No
     return [], [view(c, "choice") for c in close[:5]], took()
 
 
+def related_links(user, q, s, scope=None, sims=None):
+    """回答之後找要附上的連結（客戶自己放的資料庫網址）。只看描述，規則和出圖一樣：
+    最像的那個要夠像（itemSim）；只有它明顯最像 → 出它；好幾個差不多（差 itemGap 以內）→ 全部列出來請客戶選；都不像 → 不出。
+    回傳 (連結清單, 是不是「好幾個差不多、請客戶選」, 花了幾秒)。
+    """
+    t0 = time.time()
+    if s["itemMode"] == "off":
+        return [], False, 0.0
+    ix = docs.index()
+    can = access.allowed_docs(user)
+    pick = can if scope is None else can & set(scope)
+    pool = [c for c in ix["chunks"] if c["kind"] == "link" and c["doc_id"] in pick]
+    if not pool:
+        return [], False, 0.0
+    if sims is None:
+        sims = {}
+        with_vec = [c for c in pool if c["vec"] is not None]
+        if with_vec and s["embModel"]:
+            v, _ = ollama.embed(s["embModel"], [q], "query")
+            sims = {c["cid"]: sc for c, sc in search.rank_embedding(with_vec, [c["vec"] for c in with_vec], search.normalize(v[0]))}
+    ranked = sorted(pool, key=lambda c: -sims.get(c["cid"], 0))
+    if sims.get(ranked[0]["cid"], 0) < s["itemSim"] / 100:
+        return [], False, round(time.time() - t0, 2)
+    top = sims[ranked[0]["cid"]]
+    close = [c for c in ranked if sims.get(c["cid"], 0) >= top - s["itemGap"] / 100][:5]
+    view = lambda c: {"cid": c["cid"], "doc_id": c["doc_id"], "url": (ix["docs"][c["doc_id"]].get("item") or {}).get("url", ""), "caption": ix["docs"][c["doc_id"]].get("caption") or c["text"]}
+    return [view(c) for c in close], len(close) > 1, round(time.time() - t0, 2)
+
+
 # ---------------------------------------------------------------- 一次提問
 def history_for(conv_id, n):
     """最近 n 則訊息（只帶問題和回答的文字，不帶先前找到的手冊段落）。"""
@@ -428,7 +457,7 @@ def ask(user, conv_id, q, scope=None, scope_label=None, pick_cid=None):
         stats = {"rounds_used": len(log), "ttft": round(shown_at, 2) if shown_at is not None else None, "total": round(time.time() - t0, 2),
                  "words_per_s": final.get("words_per_s"), "prompt_tokens": final.get("prompt_tokens"), "truncated": final.get("truncated"), "rewritten": rewritten,
                  "memory": len(hist), "neighbors": s["ctxNeighbors"]}
-    items, choices = [], []
+    items, choices, links, links_ask = [], [], [], False
     if state != "stopped" and s["itemMode"] != "off":
         yield {"type": "stage", "k": "items"}
         try:
@@ -438,17 +467,18 @@ def ask(user, conv_id, q, scope=None, scope_label=None, pick_cid=None):
             last = db.one("SELECT meta FROM messages WHERE conv_id = ? AND role = 'bot' ORDER BY id DESC LIMIT 1", (conv_id,))
             pending = [x["cid"] for x in ((json.loads(last["meta"] or "{}") or {}).get("choices") or [])] if last and s["memN"] > 0 else []
             items, choices, took = related_items(user, q, answer, s, scope, ctx=ctx, pick_cid=pick_cid, pending=pending)
-            stats["items_s"] = took
+            links, links_ask, took2 = ([], False, 0.0) if pick_cid is not None else related_links(user, q, s, scope)
+            stats["items_s"] = round(took + took2, 2)
         except ollama.OllamaError:
-            items, choices = [], []          # 出圖失敗不影響回答
+            items, choices, links, links_ask = [], [], [], False          # 出圖失敗不影響回答
     if not db.one("SELECT id FROM conversations WHERE id = ?", (conv_id,)):     # 回答途中這則對話被刪掉了：不再存回去
-        yield {"type": "done", "message": {"id": None, "role": "bot", "text": answer, "state": "stopped", "sources": [], "stats": stats, "items": [], "choices": []}}
+        yield {"type": "done", "message": {"id": None, "role": "bot", "text": answer, "state": "stopped", "sources": [], "stats": stats, "items": [], "choices": [], "links": [], "links_ask": False}}
         return
     stats["total_with_items"] = round(time.time() - t0, 2)
     if state == "done" and pick_cid is None:
         record_question(q)       # 只把答得出來的問題放進推薦；點候選送出的型號不算
-    mid = db.ex("INSERT INTO messages(conv_id, role, text, state, sources, stats, created, meta) VALUES(?, 'bot', ?, ?, ?, ?, ?, ?)", (conv_id, answer, state, json.dumps(sources), json.dumps(stats), db.now(), json.dumps({"items": items, "choices": choices})))
+    mid = db.ex("INSERT INTO messages(conv_id, role, text, state, sources, stats, created, meta) VALUES(?, 'bot', ?, ?, ?, ?, ?, ?)", (conv_id, answer, state, json.dumps(sources), json.dumps(stats), db.now(), json.dumps({"items": items, "choices": choices, "links": links, "links_ask": links_ask})))
     cids = dict.fromkeys([x["cid"] for x in sources] + [x["cid"] for x in items])     # 附上的品項圖也記下來，之後才打得開（權限檢查同一套）
     db.many("INSERT INTO msg_sources(message_id, chunk_id, user_id) VALUES(?, ?, ?)", [(mid, cid, user["id"]) for cid in cids])
     db.ex("UPDATE conversations SET updated = ? WHERE id = ?", (db.now(), conv_id))
-    yield {"type": "done", "message": {"id": mid, "role": "bot", "text": answer, "state": state, "sources": sources, "stats": stats, "items": items, "choices": choices}}
+    yield {"type": "done", "message": {"id": mid, "role": "bot", "text": answer, "state": state, "sources": sources, "stats": stats, "items": items, "choices": choices, "links": links, "links_ask": links_ask}}

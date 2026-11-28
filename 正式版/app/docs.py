@@ -232,16 +232,60 @@ def commit_image(data, name, caption, ext, replace_id=None, background=True, fol
     return doc_id
 
 
+# ---------------------------------------------------------------- 連結（客戶自己放的資料庫網址）：只有網址和描述，靠描述被找到
+def check_link(url, caption):
+    url, caption = (url or "").strip(), (caption or "").strip()
+    if not re.match(r"^https?://[^\s]+$", url, re.I):
+        raise ValueError("The link must start with http:// or https://.")
+    if not caption:
+        raise ValueError("Links need a description.")
+    return url[:2000], caption[:2000]
+
+
+def link_name(caption, folder_id, except_node=None):
+    """卡片名稱自動用描述的前幾個字；同一個位置已經有同名的，就加上 (2)、(3)。"""
+    base = re.sub(r"\s+", " ", caption).strip()
+    base = base if len(base) <= 40 else base[:40].rstrip() + "…"
+    name, n = base, 2
+    while access.name_taken(name, folder_id, except_node):
+        name, n = f"{base} ({n})", n + 1
+    return name
+
+
+def commit_link(url, caption, replace_id=None, background=True, folder_id=None):
+    url, caption = check_link(url, caption)
+    if replace_id:
+        folder_id = db.one("SELECT folder_id FROM docs WHERE id = ?", (replace_id,))["folder_id"]
+    name = link_name(caption, folder_id, f"d:{replace_id}" if replace_id else None)
+    doc_id, ver_id, ver = _new_version(replace_id, name, "link", folder_id, cut=None, pages=None, caption=caption, labels="[]", page_sizes="[]", item=json.dumps({"url": url}))
+    if replace_id:
+        db.ex("UPDATE docs SET name = ? WHERE id = ?", (name, doc_id))
+
+    def work(prog):
+        db.ex("INSERT INTO chunks(ver_id, doc_id, idx, title, text, pages, rects, words) VALUES(?, ?, 0, ?, ?, '[]', '{}', ?)", (ver_id, doc_id, name, caption, len(caption.split())))
+        prog(20)
+    t = threading.Thread(target=_run, args=(ver_id, doc_id, work), daemon=True)
+    t.start()
+    if not background:
+        t.join()
+    return doc_id
+
+
 def edit_item(doc_id, item, caption, background=True):
     """不用重新上傳照片，直接改品項資料和描述：改目前這一版的文字，重做比對。"""
-    d = db.one("SELECT d.kind, v.id AS ver_id, v.status FROM docs d JOIN versions v ON v.id = d.active_ver WHERE d.id = ?", (doc_id,))
-    if not d or d["kind"] != "img":
-        raise ValueError("No such image.")
+    d = db.one("SELECT d.kind, d.folder_id, v.id AS ver_id, v.status FROM docs d JOIN versions v ON v.id = d.active_ver WHERE d.id = ?", (doc_id,))
+    if not d or d["kind"] not in ("img", "link"):
+        raise ValueError("No such image or link.")
     if d["status"] == "processing":
         raise ValueError("This file is still being processed. Try again when it has finished.")
-    item, caption = clean_item(item), (caption or "").strip()
-    check_item(item, caption, doc_id)
-    text = image_text(item, caption)
+    if d["kind"] == "link":       # 連結只有網址和描述；名稱跟著描述改
+        url, caption = check_link((item or {}).get("url"), caption)
+        item, text = {"url": url}, caption
+        db.ex("UPDATE docs SET name = ? WHERE id = ?", (link_name(caption, d["folder_id"], f"d:{doc_id}"), doc_id))
+    else:
+        item, caption = clean_item(item), (caption or "").strip()
+        check_item(item, caption, doc_id)
+        text = image_text(item, caption)
     db.ex("UPDATE versions SET item = ?, caption = ?, status = 'processing', progress = 20 WHERE id = ?", (json.dumps(item), caption, d["ver_id"]))
     db.ex("DELETE FROM embeddings WHERE chunk_id IN (SELECT id FROM chunks WHERE ver_id = ?)", (d["ver_id"],))
     db.ex("UPDATE chunks SET text = ?, words = ? WHERE ver_id = ?", (text, len(text.split()), d["ver_id"]))

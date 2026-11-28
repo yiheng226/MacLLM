@@ -223,6 +223,19 @@ async def add_image(request: Request):
         return err(str(ex))
 
 
+@app.post("/api/docs/link")
+async def add_link(request: Request):
+    """連結：只有網址和描述。系統不會去打開或讀取這個網址。"""
+    u, e = need(request, True)
+    if e:
+        return e
+    b = await request.json()
+    try:
+        return {"id": docs.commit_link(b.get("url"), b.get("caption"), b.get("replace_id") or None, folder_id=b.get("folder_id") or None)}
+    except ValueError as ex:
+        return err(str(ex))
+
+
 @app.put("/api/docs/{doc_id}/item")
 async def edit_item(doc_id: int, request: Request):
     """改圖片的牌子、型號、描述等資料，不用重新上傳照片。"""
@@ -609,7 +622,9 @@ def conv(conv_id: int, request: Request):
             s["denied"] = not s["gone"] and alive[s["cid"]] not in can          # 這個人後來被取消了權限
         out.append({"id": r["id"], "role": r["role"], "text": r["text"], "state": r["state"], "sources": src, "stats": json.loads(r["stats"] or "{}"), "scope": (json.loads(r["meta"] or "{}") or {}).get("scope"),
                     "items": [x for x in ((json.loads(r["meta"] or "{}") or {}).get("items") or []) if x["doc_id"] in can and db.one("SELECT 1 AS x FROM chunks WHERE id = ?", (x["cid"],))],
-                    "choices": [x for x in ((json.loads(r["meta"] or "{}") or {}).get("choices") or []) if x["doc_id"] in can and db.one("SELECT 1 AS x FROM chunks WHERE id = ?", (x["cid"],))]})
+                    "choices": [x for x in ((json.loads(r["meta"] or "{}") or {}).get("choices") or []) if x["doc_id"] in can and db.one("SELECT 1 AS x FROM chunks WHERE id = ?", (x["cid"],))],
+                    "links": [x for x in ((json.loads(r["meta"] or "{}") or {}).get("links") or []) if x["doc_id"] in can and db.one("SELECT 1 AS x FROM chunks WHERE id = ?", (x["cid"],))],
+                    "links_ask": bool((json.loads(r["meta"] or "{}") or {}).get("links_ask"))})
     c = _own_conv(u, conv_id)
     return {"messages": out, "scope": json.loads(c["scope"]) if c.get("scope") else None}
 

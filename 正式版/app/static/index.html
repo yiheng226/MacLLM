@@ -578,6 +578,9 @@ input[type=checkbox]{width:17px;height:17px;accent-color:var(--blue);margin:0;fl
 .impwrap{max-height:50vh;overflow:auto;margin-bottom:12px}.impwrap tr.bad td{background:#fbe6e3}.impskip{margin:0 0 12px;padding-left:18px;max-height:40vh;overflow:auto}
 .sugcard{margin-top:16px}.sugadmin{list-style:none;margin:0;padding:0;max-height:320px;overflow:auto}.sugadmin li{display:flex;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid #e3e6e9}
 .sugadmin li span{flex:1;min-width:0;overflow-wrap:anywhere}.sugadmin li small{color:#5d594d;white-space:nowrap}
+.links{margin-top:14px}.links h3{font-size:.85rem;margin:0 0 8px;color:#5d594d;font-family:var(--ui)}.links ul{margin:0;padding:0;list-style:none;display:grid;gap:6px}
+.links li{padding:8px 12px;background:#fff;border:1.5px solid #c9ccc4;border-radius:8px}.links a{font-weight:600;overflow-wrap:anywhere}.links small{display:block;color:#5d594d;overflow-wrap:anywhere}
+.badge.link{color:#1f4e8c}
 </style>
 </head>
 <body>
@@ -822,12 +825,14 @@ Object.assign(T.en,{caption:"Description", itBrand:"Brand", itModel:"Model", itD
   itMore:"More details (optional)", itGroup:"Group", itCategory:"Category", itName:"Item name", itCode:"Item code", itWeight:"Weight", itUnit:"Unit", itColor:"Color",
   itOneHint:"Fill in at least one of Brand, Model or Description.", itNeedOne:"Fill in at least one of Brand, Model or Description.",
   itEdit:"Edit details", itEditOf:n=>`Details for ${n}`, fxDetailsFor:n=>`Details for ${n}`, itRelated:"Related items", itEnlarge:n=>`Enlarge ${n}`, itWait:"Finding related pictures",
-  setItems:"Pictures under answers", itemMatch:"By model number or description", itemMatchHelp:"Shows a picture when its model number is in the question, or when one picture is clearly the closest. If several are equally close, asks which one is meant. Adds almost no time.",
+  setItems:"Pictures and links under answers", itemMatch:"By model number or description", itemMatchHelp:"Shows a picture when its model number is in the question, or when one picture is clearly the closest. If several are equally close, asks which one is meant. Adds almost no time.",
   itemPick:"Let the answer model choose", itemPickHelp:"The answer model reads the closest pictures' details and picks which to show. Adds a few seconds to every question.",
-  itemOff:"Do not show pictures", itemOffHelp:"Answers never show related pictures. Pictures can still be cited as sources.",
+  itemOff:"Do not show pictures or links", itemOffHelp:"Answers never show related pictures or links. Pictures can still be cited as sources.",
   setItemSim:"How close the closest picture must be (%)", setItemSimHelp:"Used only by “By model number or description”, when the question has no model number. Below this, no picture is shown and nothing is asked.",
   fxMetaItem:(b,v)=>`${b}, v${v}`, sugLabel:"Suggested questions", itWhich:"Which one do you mean?",
-  impBtn:"Import items", impTitle:"Import items from a table", impLead:"One row per picture. The File column must match a picture's file name. Fill in at least one of Brand, Model or Description. The pictures go into the folder that is open now.",
+  lnBtn:"Add link", lnTitle:"Add a link", lnEditOf:n=>`Link: ${n}`, lnUrl:"Link (starts with http:// or https://)", lnDesc:"Description", lnDescHelp:"What this page is and when it is needed. The assistant finds links by these words. The system never opens the link; people open it from their own computer.",
+  lnRelated:"Related links", lnWhich:"Which one do you mean?", lnMeta:v=>`Link, v${v}`, lnKind:"Link", lnOpen:"Open the link",
+  impBtn:"Import items", impTitle:"Import items from a table", impLead:"One row per picture or link. For a picture, the File column must match a picture's file name; fill in at least one of Brand, Model or Description. For a link, fill in Link and Description and leave File empty. Everything goes into the folder that is open now.",
   impTable:"Table (.csv or .xlsx)", impPics:"Pictures (PNG or JPG, choose several at once)", impTemplate:"Download a blank table", impChoose:"Choose", impNoTable:"Choose a table first.", impNoPics:"Choose the pictures first.",
   impCheck:"Check", impRow:"Row", impFile:"File", impStatus:"Status", impOk:"Ready", impMissing:"No picture with this file name was chosen.", impUnknown:c=>`Columns not used: ${c}`,
   impGo:n=>`Import ${n} ${n===1?"item":"items"}`, impBack:"Back", impRunning:(a,b)=>`Importing ${a} of ${b}…`, impDone:(a,b)=>`${a} imported, ${b} skipped.`, impNone:"No row is ready to import.",
@@ -838,12 +843,14 @@ Object.assign(T.ms,{caption:"Keterangan", itBrand:"Jenama", itModel:"Model", itD
   itMore:"Butiran lain (pilihan)", itGroup:"Kumpulan", itCategory:"Kategori", itName:"Nama item", itCode:"Kod item", itWeight:"Berat", itUnit:"Unit", itColor:"Warna",
   itOneHint:"Isi sekurang-kurangnya satu: Jenama, Model atau Keterangan.", itNeedOne:"Isi sekurang-kurangnya satu: Jenama, Model atau Keterangan.",
   itEdit:"Sunting butiran", itEditOf:n=>`Butiran untuk ${n}`, fxDetailsFor:n=>`Butiran untuk ${n}`, itRelated:"Item berkaitan", itEnlarge:n=>`Besarkan ${n}`, itWait:"Mencari gambar berkaitan",
-  setItems:"Gambar di bawah jawapan", itemMatch:"Melalui nombor model atau keterangan", itemMatchHelp:"Menunjukkan gambar apabila nombor modelnya ada dalam soalan, atau satu gambar jelas paling hampir. Jika beberapa sama hampir, bertanya yang mana satu. Hampir tiada masa tambahan.",
+  setItems:"Gambar dan pautan di bawah jawapan", itemMatch:"Melalui nombor model atau keterangan", itemMatchHelp:"Menunjukkan gambar apabila nombor modelnya ada dalam soalan, atau satu gambar jelas paling hampir. Jika beberapa sama hampir, bertanya yang mana satu. Hampir tiada masa tambahan.",
   itemPick:"Biar model jawapan memilih", itemPickHelp:"Model jawapan membaca butiran gambar yang paling hampir dan memilih yang hendak ditunjukkan. Menambah beberapa saat bagi setiap soalan.",
   itemOff:"Jangan tunjukkan gambar", itemOffHelp:"Jawapan tidak menunjukkan gambar berkaitan. Gambar masih boleh dipetik sebagai sumber.",
   setItemSim:"Sehampir mana gambar paling hampir mesti (%)", setItemSimHelp:"Digunakan hanya oleh “Melalui nombor model atau keterangan”, apabila soalan tiada nombor model. Di bawah ini, tiada gambar ditunjukkan dan tiada soalan ditanya.",
   fxMetaItem:(b,v)=>`${b}, v${v}`, sugLabel:"Soalan dicadangkan", itWhich:"Yang mana satu maksud anda?",
-  impBtn:"Import item", impTitle:"Import item daripada jadual", impLead:"Satu baris bagi setiap gambar. Lajur File mesti sama dengan nama fail gambar. Isi sekurang-kurangnya satu: Jenama, Model atau Keterangan. Gambar dimasukkan ke folder yang sedang dibuka.",
+  lnBtn:"Tambah pautan", lnTitle:"Tambah pautan", lnEditOf:n=>`Pautan: ${n}`, lnUrl:"Pautan (bermula dengan http:// atau https://)", lnDesc:"Keterangan", lnDescHelp:"Apakah halaman ini dan bila ia diperlukan. Pembantu mencari pautan melalui perkataan ini. Sistem tidak pernah membuka pautan; orang membukanya dari komputer sendiri.",
+  lnRelated:"Pautan berkaitan", lnWhich:"Yang mana satu maksud anda?", lnMeta:v=>`Pautan, v${v}`, lnKind:"Pautan", lnOpen:"Buka pautan",
+  impBtn:"Import item", impTitle:"Import item daripada jadual", impLead:"Satu baris bagi setiap gambar atau pautan. Bagi gambar, lajur File mesti sama dengan nama fail gambar; isi sekurang-kurangnya satu: Jenama, Model atau Keterangan. Bagi pautan, isi Link dan Keterangan dan biarkan File kosong. Semuanya dimasukkan ke folder yang sedang dibuka.",
   impTable:"Jadual (.csv atau .xlsx)", impPics:"Gambar (PNG atau JPG, pilih beberapa sekali gus)", impTemplate:"Muat turun jadual kosong", impChoose:"Pilih", impNoTable:"Pilih jadual dahulu.", impNoPics:"Pilih gambar dahulu.",
   impCheck:"Semak", impRow:"Baris", impFile:"Fail", impStatus:"Status", impOk:"Sedia", impMissing:"Tiada gambar dengan nama fail ini dipilih.", impUnknown:c=>`Lajur tidak digunakan: ${c}`,
   impGo:n=>`Import ${n} item`, impBack:"Kembali", impRunning:(a,b)=>`Mengimport ${a} daripada ${b}…`, impDone:(a,b)=>`${a} diimport, ${b} dilangkau.`, impNone:"Tiada baris yang sedia untuk diimport.",
@@ -886,7 +893,7 @@ function importHTML(M,err){
   if(M.running) return `<h2>${t("impTitle")}</h2><p role="status">${t("impRunning")(M.running.at,M.running.of)}</p><progress max="${M.running.of}" value="${M.running.at-1}" style="width:100%"></progress>`;
   if(M.rows) return `<h2>${t("impTitle")}</h2>${err}${M.unknown&&M.unknown.length?`<p class="sethelp">${t("impUnknown")(esc(M.unknown.join(", ")))}</p>`:""}
     <div class="tablewrap impwrap"><table class="grid"><thead><tr><th>${t("impRow")}</th><th>${t("impFile")}</th><th>${t("itBrand")}</th><th>${t("itModel")}</th><th>${t("impStatus")}</th></tr></thead><tbody>
-    ${M.rows.map(r=>`<tr class="${r.problems.length?"bad":""}"><td>${r.row}</td><td>${esc(r.file)}</td><td>${esc(r.item.brand||"")}</td><td>${esc(r.item.model||"")}</td><td>${r.problems.length?esc(r.problems.join(" ")):t("impOk")}</td></tr>`).join("")}</tbody></table></div>
+    ${M.rows.map(r=>`<tr class="${r.problems.length?"bad":""}"><td>${r.row}</td><td>${r.kind==="link"?`${t("lnKind")}: ${esc(r.url)}`:esc(r.file)}</td><td>${esc(r.item.brand||"")}</td><td>${esc(r.item.model||"")}</td><td>${r.problems.length?esc(r.problems.join(" ")):t("impOk")}</td></tr>`).join("")}</tbody></table></div>
     <div class="row"><button type="button" class="btn" data-act="impback">${t("impBack")}</button><button type="button" class="btn primary" data-act="impgo" ${ready.length?"":"disabled"}>${ready.length?t("impGo")(ready.length):t("impNone")}</button></div>`;
   return `<h2>${t("impTitle")}</h2>${err}<p class="sethelp">${t("impLead")}</p><p><a href="/api/items/template.csv" download>${t("impTemplate")}</a></p>
     <div class="field"><span>${t("impTable")}</span><input id="impTable" type="file" accept=".csv,.xlsx" data-change="imptable" class="sr" tabindex="-1" aria-hidden="true"><div class="filepick"><button type="button" class="btn" data-act="impbtn" data-for="impTable" data-autofocus>${t("impChoose")}</button><span id="impTableName">${M.table?esc(M.table.name):t("noFile")}</span></div></div>
@@ -894,22 +901,29 @@ function importHTML(M,err){
     <div class="row"><button type="button" class="btn" data-act="closemodal">${t("cancel")}</button><button type="button" class="btn primary" data-act="impcheck">${t("impCheck")}</button></div>`;
 }
 async function importCheck(){ const M=S.modal; M.err=null;
-  if(!M.table){ M.err=t("impNoTable"); render(); return; } if(!M.pics||!M.pics.length){ M.err=t("impNoPics"); render(); return; }
+  if(!M.table){ M.err=t("impNoTable"); render(); return; }
   try{ const r=await api("POST","/api/items/check",undefined,{headers:{"X-Filename":encodeURIComponent(M.table.name)},body:M.table});
-    const have=new Map(M.pics.map(f=>[f.name.toLowerCase(),f]));
-    r.rows.forEach(x=>{ if(x.file&&!have.has(x.file.toLowerCase())) x.problems.push(t("impMissing")); x.pic=have.get((x.file||"").toLowerCase()); });
+    const have=new Map((M.pics||[]).map(f=>[f.name.toLowerCase(),f]));   /* 只匯入連結時可以不選圖片 */
+    r.rows.forEach(x=>{ if(x.kind==="img"&&x.file&&!have.has(x.file.toLowerCase())) x.problems.push(t("impMissing")); x.pic=have.get((x.file||"").toLowerCase()); });
     M.rows=r.rows; M.unknown=r.unknown; }catch(er){ M.err=er.message; }
   render(); }
 async function importRun(){ const M=S.modal, todo=M.rows.filter(r=>!r.problems.length), skip=M.rows.filter(r=>r.problems.length).map(r=>({row:r.row,file:r.file,why:r.problems.join(" ")})); let ok=0;
   for(let i=0;i<todo.length;i++){ const r=todo[i]; M.running={at:i+1,of:todo.length}; render();
-    const hd={"X-Filename":encodeURIComponent(r.pic.name),"X-Caption":encodeURIComponent(r.caption||""),"X-Item":encodeURIComponent(JSON.stringify(r.item))}; if(S.cur!=null) hd["X-Folder-Id"]=String(S.cur);
-    try{ await api("POST","/api/docs/image",undefined,{headers:hd,body:r.pic}); ok++; }catch(er){ skip.push({row:r.row,file:r.file,why:er.message}); } }
+    try{
+      if(r.kind==="link") await api("POST","/api/docs/link",{url:r.url,caption:r.caption,folder_id:S.cur});
+      else { const hd={"X-Filename":encodeURIComponent(r.pic.name),"X-Caption":encodeURIComponent(r.caption||""),"X-Item":encodeURIComponent(JSON.stringify(r.item))}; if(S.cur!=null) hd["X-Folder-Id"]=String(S.cur);
+        await api("POST","/api/docs/image",undefined,{headers:hd,body:r.pic}); }
+      ok++; }catch(er){ skip.push({row:r.row,file:r.file||r.url,why:er.message}); } }
   M.running=null; M.done={ok,skip:skip.sort((a,b)=>a.row-b.row)}; render(); }
+function linksHTML(m){ if(!m.links||!m.links.length) return "";
+  return `<div class="links"><h3>${m.links_ask?t("lnWhich"):t("lnRelated")}</h3><ul>${m.links.map(x=>`<li><a href="${esc(safeUrl(x.url))}" target="_blank" rel="noopener noreferrer">${esc(x.caption)}</a><small>${esc(x.url)}</small></li>`).join("")}</ul></div>`; }
 function choicesHTML(m){ if(!m.choices||!m.choices.length) return "";
   return `<div class="choices"><h3>${t("itWhich")}</h3><div class="chrow">${m.choices.map(x=>`<button class="chbtn" data-act="pickitem" data-cid="${x.cid}" data-label="${esc(x.label)}">${esc(x.label)}</button>`).join("")}</div></div>`; }
 function zoomHTML(){ const m=S.msgs.find(x=>x.key===S.zoom.m), x=m&&m.items[S.zoom.i]; if(!x) return "";
   return `<div class="lightbox" data-act="zoomclose" role="dialog" aria-modal="true" aria-label="${esc(itemTitle(x))}"><figure><img src="/api/chunk/${x.cid}/page.png" alt="${esc(itemTitle(x))}"><figcaption><b>${esc(itemTitle(x))}</b>${x.caption?`<br>${esc(x.caption)}`:""}</figcaption></figure><button class="btn" data-act="zoomclose" data-autofocus>${t("close")}</button></div>`; }
-const kindBadge=k=>`<span class="badge ${k}">${k==="img"?t("image"):k.toUpperCase()}</span>`;
+const kindBadge=k=>`<span class="badge ${k}">${k==="img"?t("image"):k==="link"?t("lnKind"):k.toUpperCase()}</span>`;
+const LINK_SVG='<svg class="fx-fi" viewBox="0 0 70 58" aria-hidden="true"><path d="M30 34a9 9 0 0 0 13 0l9-9a9 9 0 0 0-13-13l-4 4M40 24a9 9 0 0 0-13 0l-9 9a9 9 0 0 0 13 13l4-4" fill="none" stroke="#1f4e8c" stroke-width="5" stroke-linecap="round"/></svg>';
+const safeUrl=u=>/^https?:\/\//i.test(u||"")?u:"#";
 
 /* ---------- 和後端溝通的唯一入口 ---------- */
 async function api(method,path,body,raw){
@@ -1074,14 +1088,14 @@ function msgHTML(m){
   let body="";
   if(m.state==="searching") body=progHTML(m);
   else if(m.state==="error") body=`<div class="notfound"><b>${t("errLabel")}</b>${esc(m.text)}</div>`;
-  else if(m.state==="notfound") body=`<div class="notfound"><b>${t("nfTitle")}</b>${t("nfBody")}</div>${itemsHTML(m)}${choicesHTML(m)}`;
+  else if(m.state==="notfound") body=`<div class="notfound"><b>${t("nfTitle")}</b>${t("nfBody")}</div>${itemsHTML(m)}${choicesHTML(m)}${linksHTML(m)}`;
   else { body=bodyText(m);
     if(m.state==="stopped") body+=`<p class="stoppednote">${t("stopped")}</p>`;
     if(m.state==="done"&&m.id){ const srcs=cited(m);
       if(S.citeMode==="always") body+=`<div class="srccards"><h3>${t("fromManual")}</h3>${srcs.map(s=>`<div class="srccard" id="sc${m.id}-${s.n}"><div class="cap"><b>${s.n}</b>${kindBadge(s.kind)}<span>${esc(s.doc)}${dead(s)?" "+goneNote(s):where(s)}</span><span class="grow"></span>${s.kind==="img"||s.kind==="docx"||dead(s)?"":`<button class="linkbtn" data-act="open" data-m="${m.id}" data-n="${s.n}">${t("viewFull")}</button>`}</div>
           ${dead(s)?"":s.kind==="docx"?dxSlot(s,"card"):`<img class="crop" loading="lazy" src="/api/chunk/${s.cid}/crop.png" alt="${esc(s.doc)}">${s.kind==="img"?`<p class="capt"><b>${t("caption")}</b><br>${esc(s.caption)}</p>`:""}`}</div>`).join("")}</div>`;
       else body+=`<div class="srcs"><h3>${t("sources")}</h3><ol>${srcs.map(s=>`<li><button data-act="open" data-m="${m.id}" data-n="${s.n}" aria-pressed="${isOpen(m,s.n)}" ${dead(s)?"disabled":""}><span class="n">${s.n}</span>${kindBadge(s.kind)}<span>${esc(s.doc)}${dead(s)?" "+goneNote(s):where(s)}</span></button></li>`).join("")}</ol></div>`; }
-    if(m.state==="done") body+=itemsHTML(m)+choicesHTML(m);
+    if(m.state==="done") body+=itemsHTML(m)+choicesHTML(m)+linksHTML(m);
     if(m.state==="streaming"&&m.itemsWait) body+=`<p class="itwait"><span class="spin"></span>${t("itWait")}</p>`; }
   return `<div class="msg bot" id="m${m.key}"><div class="body">${body}</div></div>`;
 }
@@ -1166,7 +1180,7 @@ function fxContentHTML(){
   const fs=subFolders(S.folders,S.cur), ds=subDocs(S.manuals,S.cur);
   if(!fs.length&&!ds.length) return `<div class="fx-empty"><b>${S.manuals.length||S.folders.length?t("fxEmpty"):t("noDocs")}</b>${t("fxEmptyDrop")}</div>`;
   if(S.fview==="icons") return `<div class="fx-icons">${fs.map(f=>`<div class="fx-card" ${fxDragAttr("f:"+f.id)} ${fxDropAttr(f.id)}><button class="fx-open" data-act="fxgo" data-id="${f.id}"><span class="fx-thumb">${FOLDER_SVG}</span><span class="fx-nm">${esc(f.name)}</span><span class="fx-meta">${t("fxItems")(fxCount(f.id))}</span></button>${fxMore("f:"+f.id,f.name)}</div>`).join("")}
-    ${ds.map(x=>`<div class="fx-card" ${fxDragAttr("d:"+x.id)}><button class="fx-open" data-act="pvopen" data-id="${x.id}" ${x.usable?"":"disabled"}><span class="fx-thumb">${x.kind==="docx"?DOC_SVG:`<img draggable="false" loading="lazy" src="/api/docs/${x.id}/thumb.png?v=${x.version}-${x.status}" alt="">`}</span><span class="fx-nm">${esc(x.name)}</span><span class="fx-meta">${x.kind==="img"?(itemTitle({brand:(x.item||{}).brand,model:(x.item||{}).model})?t("fxMetaItem")(itemTitle({brand:x.item.brand,model:x.item.model}),x.version):t("fxMetaImg")(x.version)):x.kind==="docx"?t("fxMetaDoc")(x.chunks,x.version):t("fxMeta")(x.pages,x.version)}</span>${x.status==="ready"?"":`<span class="fx-st">${fxStatus(x)}</span>`}</button>${fxMore("d:"+x.id,x.name)}</div>`).join("")}</div>`;
+    ${ds.map(x=>`<div class="fx-card" ${fxDragAttr("d:"+x.id)}><button class="fx-open" data-act="pvopen" data-id="${x.id}" ${x.usable?"":"disabled"}><span class="fx-thumb">${x.kind==="docx"?DOC_SVG:x.kind==="link"?LINK_SVG:`<img draggable="false" loading="lazy" src="/api/docs/${x.id}/thumb.png?v=${x.version}-${x.status}" alt="">`}</span><span class="fx-nm">${esc(x.name)}</span><span class="fx-meta">${x.kind==="link"?t("lnMeta")(x.version):x.kind==="img"?(itemTitle({brand:(x.item||{}).brand,model:(x.item||{}).model})?t("fxMetaItem")(itemTitle({brand:x.item.brand,model:x.item.model}),x.version):t("fxMetaImg")(x.version)):x.kind==="docx"?t("fxMetaDoc")(x.chunks,x.version):t("fxMeta")(x.pages,x.version)}</span>${x.status==="ready"?"":`<span class="fx-st">${fxStatus(x)}</span>`}</button>${fxMore("d:"+x.id,x.name)}</div>`).join("")}</div>`;
   return `<div class="tablewrap"><table class="grid"><thead><tr><th>${t("file")}</th><th>${t("type")}</th><th>${t("cutBy")}</th><th>${t("version")}</th><th>${t("pages")}</th><th>${t("chunksCol")}</th><th>${t("updated")}</th><th>${t("status")}</th><th><span class="sr">${t("actions")}</span></th></tr></thead><tbody id="manrows">
     ${fs.map(f=>`<tr ${fxDragAttr("f:"+f.id)} ${fxDropAttr(f.id)}><td><button class="fx-row" data-act="fxgo" data-id="${f.id}">${FOLDER_SVG}<span>${esc(f.name)}</span></button></td><td>${t("fxFolder")}</td><td colspan="6" style="color:var(--muted)">${t("fxItems")(fxCount(f.id))}</td><td class="acts">${fxMore("f:"+f.id,f.name)}</td></tr>`).join("")}
     ${ds.map(x=>`<tr ${fxDragAttr("d:"+x.id)}><td><button class="fx-row" data-act="pvopen" data-id="${x.id}" ${x.usable?"":"disabled"}><span>${esc(x.name)}</span></button>${fxNote(x)}</td><td>${kindBadge(x.kind)}</td><td>${x.cut?t(CUTKEY[x.cut]):""}</td><td>${x.version}</td><td>${x.pages??""}</td><td>${x.chunks}</td><td>${esc(x.updated)}</td><td>${fxStatus(x)}</td><td class="acts">${fxMore("d:"+x.id,x.name)}</td></tr>`).join("")}</tbody></table></div>`;
@@ -1176,7 +1190,7 @@ function fxMenuHTML(){
     return `<div class="fx-menu" id="fxmenu" role="menu" style="left:${S.menu.x}px;top:${S.menu.y}px">${items.map(([a,l,c2,extra])=>`<button role="menuitem" class="${c2||""}" data-act="${a}" ${extra||""}><span>${esc(l)}</span></button>`).join("")}</div>`; }
   const k=S.menu.k, x=fxGet(k); if(!x) return "";
   const items=k.startsWith("f:")?[["fxgo",t("fxOpen"),"",`data-id="${x.id}"`],["fxrename",t("fxRename"),"","","F2"],["fxmove",t("fxMove")],["fxdel",t("del"),"danger","","Del"]]
-    :[["pvopen",t("preview"),"",`data-id="${x.id}" ${x.usable?"":"disabled"}`]].concat(x.kind==="img"?[["itemedit",t("itEdit"),"",x.status==="processing"||!x.usable?"disabled":""]]:[]).concat([["fxrename",t("fxRename"),"","","F2"],["fxmove",t("fxMove")],["fxreplace",t("replace"),"",x.status==="processing"?"disabled":""],["fxdel",t("del"),"danger",x.status==="processing"?"disabled":"","Del"]]);
+    :[["pvopen",t("preview"),"",`data-id="${x.id}" ${x.usable?"":"disabled"}`]].concat(x.kind==="img"||x.kind==="link"?[["itemedit",t("itEdit"),"",x.status==="processing"||!x.usable?"disabled":""]]:[]).concat([["fxrename",t("fxRename"),"","","F2"],["fxmove",t("fxMove")],["fxreplace",t("replace"),"",x.status==="processing"?"disabled":""],["fxdel",t("del"),"danger",x.status==="processing"?"disabled":"","Del"]]);
   return `<div class="fx-menu" id="fxmenu" role="menu" style="left:${S.menu.x}px;top:${S.menu.y}px">${items.map(([a,l,c,extra,key])=>`<button role="menuitem" class="${c||""}" data-act="${a}" data-k="${k}" ${extra||""}><span>${l}</span>${key?`<small>${key}</small>`:""}</button>`).join("")}</div>`;
 }
 function fxDestHTML(M){   /* 可以搬去的地方：最上層和所有資料夾；資料夾不能搬進自己或自己底下 */
@@ -1195,6 +1209,7 @@ function pvListHTML(){
 function pvDocHTML(){
   const P=S.pv, d=P.doc;
   if(d.kind==="docx") return `<div class="dxsheet pv">${P.chunks.map(c=>{ const hit=P.hits&&P.hits[c.cid]; return `<button class="dxp ${P.sel===c.cid?"on":""} ${c.enabled?"":"isoff"} ${hit?"hit":""}" data-act="pvpick" data-c="${c.cid}"><i>${c.n}</i>${esc(c.text||"")}</button>`; }).join("")}</div>`;
+  if(d.kind==="link") return `<div class="photo"><p><b>${t("lnUrl").split(" (")[0]}</b><br><a href="${esc(safeUrl((d.item||{}).url))}" target="_blank" rel="noopener noreferrer">${esc((d.item||{}).url||"")}</a></p><p><b>${t("lnDesc")}</b><br>${esc(d.caption||"")}</p></div>`;
   if(d.kind==="img") return `<div class="photo"><img src="/api/docs/${d.id}/page/1.png?v=${P.stamp}" alt="${esc(d.name)}" style="display:block;width:100%;height:auto">${itemDlHTML(d.item)}${d.caption?`<p><b>${t("caption")}</b><br>${esc(d.caption)}</p>`:""}</div>`;
   const here=P.chunks.filter(c=>c.rects[P.page]); const lab=d.labels[P.page-1];
   return `<div class="pvnav"><button class="btn small" data-act="pvpage" data-d="-1" ${P.page<=1?"disabled":""}>${t("pvPrev")}</button><span>${t("pvPage")(P.page,d.pages)}${lab!=null?` (${t("pvPrinted")(esc(lab))})`:""}</span><button class="btn small" data-act="pvpage" data-d="1" ${P.page>=d.pages?"disabled":""}>${t("pvNext")}</button></div>
@@ -1216,7 +1231,7 @@ function pvFocusList(){ const b=document.getElementById("li-"+S.pv.sel), box=doc
 function viewManuals(){
   if(S.pv) return viewPreview();
   return `<h1>${t("tabManuals")}</h1><p class="lead">${t("manualsLead")}</p>${errLine()}
-  <div class="bar">${fxCrumbs()}<span class="grow"></span><div class="seg" role="group" aria-label="View"><button data-act="fxview" data-v="icons" aria-pressed="${S.fview==="icons"}">${t("fxIcons")}</button><button data-act="fxview" data-v="list" aria-pressed="${S.fview==="list"}">${t("fxList")}</button></div><button class="btn" data-act="modal" data-m="newFolder">${t("fxNewFolder")}</button><button class="btn" data-act="modal" data-m="import">${t("impBtn")}</button><button class="btn primary" data-act="modal" data-m="upload">${t("upload")}</button></div>
+  <div class="bar">${fxCrumbs()}<span class="grow"></span><div class="seg" role="group" aria-label="View"><button data-act="fxview" data-v="icons" aria-pressed="${S.fview==="icons"}">${t("fxIcons")}</button><button data-act="fxview" data-v="list" aria-pressed="${S.fview==="list"}">${t("fxList")}</button></div><button class="btn" data-act="modal" data-m="newFolder">${t("fxNewFolder")}</button><button class="btn" data-act="modal" data-m="addlink">${t("lnBtn")}</button><button class="btn" data-act="modal" data-m="import">${t("impBtn")}</button><button class="btn primary" data-act="modal" data-m="upload">${t("upload")}</button></div>
   <div class="fx-panes">
     <section class="fx-pane fx-left" aria-label="${t("fxFolders")}"><div class="fx-ph"><span>${t("fxFolders")}</span><span>${S.folders.length}</span></div><div class="fx-pb"><nav class="fx-tree"><div class="fx-tn"><span class="fx-tw"></span><button class="fx-go" data-act="fxgo" data-id="" ${fxDropAttr(null)} aria-current="${S.cur==null}">${FOLDER_SVG}<span>${t("fxRoot")}</span><small>${fxCount(null)}</small></button></div><div style="padding-left:16px">${fxTreeNode(null)}</div></nav></div></section>
     <section class="fx-pane fx-right" id="fxright" aria-label="${esc(fxFolderName(S.cur))}" ${fxDropAttr(S.cur)} data-pane="1"><div class="fx-ph"><span class="fx-phname">${FOLDER_SVG}<b>${esc(fxFolderName(S.cur))}</b><small id="fxcount">${t("fxItems")(fxCount(S.cur))}</small></span>
@@ -1325,7 +1340,10 @@ function viewModal(){
     <div class="row"><button type="button" class="btn" data-act="upskip">${t("fxSkip")}</button><button type="button" class="btn primary" data-act="submit">${t("startUpload")}</button></div></div>`;
   if(M.type==="upload"&&M.queued) h=`<p class="fx-qpos">${t("fxQueue")(M.pos,S.upTotal)}</p><h2>${t("loading")}…</h2>`;
   if(M.type==="import") h=importHTML(M,err);
-  if(M.type==="itemedit"){ const x=S.manuals.find(a=>a.id===M.id); h=`<h2>${t("itEditOf")(esc(x.name))}</h2>${err}<div data-form="itemedit">${itemFieldsHTML(x.item,x.caption,true)}${two(t("save"))}</div>`; }
+  const linkFields=(u,c)=>`<label class="field"><span>${t("lnUrl")}</span><input name="url" value="${esc(u||"")}" autocomplete="off" inputmode="url" data-autofocus></label><label class="field"><span>${t("lnDesc")}</span><textarea name="cap">${esc(c||"")}</textarea><small>${t("lnDescHelp")}</small></label>`;
+  if(M.type==="addlink") h=`<h2>${t("lnTitle")}</h2>${err}<div data-form="addlink">${linkFields("","")}${two(t("create"))}</div>`;
+  if(M.type==="itemedit"&&S.manuals.find(a=>a.id===M.id).kind==="link"){ const x=S.manuals.find(a=>a.id===M.id); h=`<h2>${t("lnEditOf")(esc(x.name))}</h2>${err}<div data-form="itemedit">${linkFields((x.item||{}).url,x.caption)}${two(t("save"))}</div>`; }
+  else if(M.type==="itemedit"){ const x=S.manuals.find(a=>a.id===M.id); h=`<h2>${t("itEditOf")(esc(x.name))}</h2>${err}<div data-form="itemedit">${itemFieldsHTML(x.item,x.caption,true)}${two(t("save"))}</div>`; }
   if(M.type==="newFolder") h=`<h2>${t("fxNewFolder")}</h2>${err}<div data-form="newFolder"><label class="field"><span>${t("fxFolderName")}</span><input name="name" autocomplete="off" data-autofocus></label>${two(t("create"))}</div>`;
   if(M.type==="fxrename"){ const x=fxGet(M.k); h=`<h2>${t("fxRenameOf")(esc(x.name))}</h2>${err}<div data-form="fxrename"><label class="field"><span>${t("fxNewName")}</span><input name="name" value="${esc(x.name)}" autocomplete="off" data-autofocus data-select></label>${two(t("save"))}</div>`; }
   if(M.type==="fxmove"){ const x=fxGet(M.k); h=`<h2>${t("fxMoveOf")(esc(x.name))}</h2>${err}<p>${t("fxMoveLead")}</p><div data-form="fxmove">${fxDestHTML(M)}${two(t("fxMove"))}</div>`; }
@@ -1545,6 +1563,8 @@ async function submitForm(f){
     if(kind==="setup"||kind==="login"){ await api("POST","/api/"+kind,d); S.err=null; S.phase="loading"; render(); await boot(); }
     else if(kind==="ask"){ const q=d.q; sugClose(); if(!q.trim()) return; await ask(q); }
     else if(kind==="pvtest"){ S.pv.q=d.q.trim(); if(!S.pv.q){ S.pv.hits=null; render(); return; } const r=await pvTest(); if(r.hits.length){ const c=S.pv.chunks.find(x=>x.cid===r.hits[0].cid); S.pv.sel=c.cid; S.pv.page=c.pages[0]; } S.err=null; render(); pvFocusList(); }
+    else if(kind==="addlink"){ await api("POST","/api/docs/link",{url:d.url,caption:d.cap,folder_id:S.cur}); S.modal=null; await loadManuals(); await refreshMe(); render(); pollManuals(); }
+    else if(kind==="itemedit"&&"url" in d){ await api("PUT","/api/docs/"+S.modal.id+"/item",{item:{url:d.url},caption:d.cap}); S.modal=null; await loadManuals(); render(); pollManuals(); }
     else if(kind==="itemedit"){ const it=itemFrom(d); if(!itemOk(it,d.cap)) throw new Error(t("itNeedOne")); await api("PUT","/api/docs/"+S.modal.id+"/item",{item:it,caption:d.cap.trim()}); S.modal=null; await loadManuals(); render(); pollManuals(); }
     else if(kind==="dropimg"){ const M=S.modal, it=itemFrom(d); if(!itemOk(it,d.cap)) throw new Error(t("itNeedOne")); const hd={"X-Filename":encodeURIComponent(M.file.name),"X-Caption":encodeURIComponent(d.cap.trim()),"X-Item":encodeURIComponent(JSON.stringify(it))}; if(M.folder!=null) hd["X-Folder-Id"]=String(M.folder);
       await api("POST","/api/docs/image",undefined,{headers:hd,body:M.file}); await fxNextUpload(); }

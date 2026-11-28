@@ -1,0 +1,32 @@
+[
+ {
+  "how": "ui",
+  "url": "https://intranet.example/drivers/windows",
+  "cap": "Driver download page for Windows computers"
+ },
+ {
+  "how": "ui",
+  "url": "https://intranet.example/drivers/mac",
+  "cap": "Driver download page for Mac computers"
+ },
+ {
+  "how": "ui",
+  "url": "https://intranet.example/warranty",
+  "cap": "Warranty claim form: send a claim for a broken printer that is still under warranty"
+ },
+ {
+  "how": "table",
+  "url": "https://intranet.example/prices",
+  "cap": "Price list for ink and toner cartridges"
+ },
+ {
+  "how": "table",
+  "url": "https://intranet.example/service",
+  "cap": "Service centre contacts: phone numbers, email addresses and opening hours"
+ },
+ {
+  "how": "table",
+  "url": "https://intranet.example/order",
+  "cap": "Order form for new consumables and spare parts"
+ }
+]

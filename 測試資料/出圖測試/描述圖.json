@@ -1,0 +1,22 @@
+[
+ {
+  "file": "control_panel.png",
+  "folder": "Guides",
+  "cap": "Control panel buttons on the inkjet printers: the power button on the left, the cancel button with an X to stop a print job, the Wi-Fi button with the wave symbol, and the ink drop light."
+ },
+ {
+  "file": "paper_tray.png",
+  "folder": "Guides",
+  "cap": "How to load paper into the tray: put the paper in with the print side facing down and the short edge first, then slide the paper guides against the stack."
+ },
+ {
+  "file": "status_lights.png",
+  "folder": "Guides",
+  "cap": "What the status lights mean: green steady means ready, orange blinking means a paper jam, red steady means the ink or toner is empty."
+ },
+ {
+  "file": "box_contents.png",
+  "folder": "Guides",
+  "cap": "What is in the box: the printer, a power cable, a USB cable, a setup guide and starter cartridges."
+ }
+]
