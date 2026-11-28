@@ -212,13 +212,38 @@ async def add_image(request: Request):
     is_img = data[:8] == b"\x89PNG\r\n\x1a\n" or data[:3] == b"\xff\xd8\xff"      # 看檔案內容，不只看副檔名
     if not ext or not is_img:
         return err("Only PNG or JPG images are accepted.")
-    if not caption:
-        return err("Images need a caption.")
+    try:
+        item = json.loads(unquote(request.headers.get("x-item", "")) or "{}")
+    except ValueError:
+        return err("The item details could not be read.")
     rid, fid = request.headers.get("x-replace-id"), request.headers.get("x-folder-id")
     try:
-        return {"id": docs.commit_image(data, name, caption, ext, int(rid) if rid else None, folder_id=int(fid) if fid else None)}
+        return {"id": docs.commit_image(data, name, caption, ext, int(rid) if rid else None, folder_id=int(fid) if fid else None, item=item if isinstance(item, dict) else {})}
     except ValueError as ex:
         return err(str(ex))
+
+
+@app.put("/api/docs/{doc_id}/item")
+async def edit_item(doc_id: int, request: Request):
+    """改圖片的牌子、型號、描述等資料，不用重新上傳照片。"""
+    u, e = need(request, True)
+    if e:
+        return e
+    b = await request.json()
+    try:
+        docs.edit_item(doc_id, b.get("item") if isinstance(b.get("item"), dict) else {}, b.get("caption") or "")
+    except ValueError as ex:
+        return err(str(ex))
+    return {"ok": True}
+
+
+@app.get("/api/suggest")
+def suggest(request: Request, q: str = ""):
+    """打字時的推薦問題：所有人問過的整句，照被問過的次數排。"""
+    u, e = need(request)
+    if e:
+        return e
+    return {"items": chat.suggestions(q)}
 
 
 @app.post("/api/docs/word")
@@ -487,7 +512,7 @@ async def put_settings(request: Request):
     bad = [k for k, (lo, hi) in db.RANGES.items() if not (isinstance(new.get(k), int) and not isinstance(new.get(k), bool) and lo <= new[k] <= hi)]
     if "fxOver" not in bad and "fxSize" not in bad and new["fxOver"] >= new["fxSize"]:
         bad.append("fxOver")
-    if new.get("mode") not in ("kw", "emb", "both") or new.get("citeMode") not in ("side", "always") or new.get("cutDefault") not in ("auto", "toc", "heading", "item", "page", "fixed"):
+    if new.get("mode") not in ("kw", "emb", "both") or new.get("citeMode") not in ("side", "always") or new.get("cutDefault") not in ("auto", "toc", "heading", "item", "page", "fixed") or new.get("itemMode") not in ("match", "pick", "off"):
         bad.append("choice")
     if bad:
         return JSONResponse({"error": "Some values are out of range.", "bad": bad}, status_code=400)
@@ -544,7 +569,8 @@ def conv(conv_id: int, request: Request):
         for s in src:
             s["gone"] = s["cid"] not in alive                                   # 這份文件後來被刪除了
             s["denied"] = not s["gone"] and alive[s["cid"]] not in can          # 這個人後來被取消了權限
-        out.append({"id": r["id"], "role": r["role"], "text": r["text"], "state": r["state"], "sources": src, "stats": json.loads(r["stats"] or "{}"), "scope": (json.loads(r["meta"] or "{}") or {}).get("scope")})
+        out.append({"id": r["id"], "role": r["role"], "text": r["text"], "state": r["state"], "sources": src, "stats": json.loads(r["stats"] or "{}"), "scope": (json.loads(r["meta"] or "{}") or {}).get("scope"),
+                    "items": [x for x in ((json.loads(r["meta"] or "{}") or {}).get("items") or []) if x["doc_id"] in can and db.one("SELECT 1 AS x FROM chunks WHERE id = ?", (x["cid"],))]})
     c = _own_conv(u, conv_id)
     return {"messages": out, "scope": json.loads(c["scope"]) if c.get("scope") else None}
 

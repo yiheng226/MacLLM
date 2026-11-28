@@ -34,9 +34,9 @@ def rebuild_index():
     """從資料庫重建索引。處理完成、切換版本、改設定之後都要呼叫。"""
     model = db.settings()["embModel"]
     chunks, docs = [], {}
-    for d in db.q("SELECT d.id, d.name, d.kind, d.folder_id, v.id AS ver_id, v.labels, v.page_sizes, v.caption, v.path FROM docs d JOIN versions v ON v.id = d.active_ver WHERE v.status = 'ready'"):
+    for d in db.q("SELECT d.id, d.name, d.kind, d.folder_id, v.id AS ver_id, v.labels, v.page_sizes, v.caption, v.item, v.path FROM docs d JOIN versions v ON v.id = d.active_ver WHERE v.status = 'ready'"):
         labels, sizes = json.loads(d["labels"] or "[]"), json.loads(d["page_sizes"] or "[]")
-        docs[d["id"]] = {"id": d["id"], "name": d["name"], "kind": d["kind"], "folder_id": d["folder_id"], "ver_id": d["ver_id"], "labels": labels, "sizes": sizes, "path": d["path"], "caption": d["caption"]}
+        docs[d["id"]] = {"id": d["id"], "name": d["name"], "kind": d["kind"], "folder_id": d["folder_id"], "ver_id": d["ver_id"], "labels": labels, "sizes": sizes, "path": d["path"], "caption": d["caption"], "item": json.loads(d["item"] or "{}")}
         vecs = {r["chunk_id"]: db.unpack(r["vec"]) for r in db.q("SELECT e.chunk_id, e.vec FROM embeddings e JOIN chunks c ON c.id = e.chunk_id WHERE c.ver_id = ? AND e.model = ?", (d["ver_id"], model))} if model else {}
         for c in db.q("SELECT * FROM chunks WHERE ver_id = ? AND enabled = 1 ORDER BY idx", (d["ver_id"],)):
             pages = json.loads(c["pages"])
@@ -176,20 +176,67 @@ def commit_word(data, name, replace_id=None, background=True, folder_id=None):
     return doc_id
 
 
-def commit_image(data, name, caption, ext, replace_id=None, background=True, folder_id=None):
-    doc_id, ver_id, ver = _new_version(replace_id, name, "img", folder_id, cut=None, pages=1, caption=caption, labels="[]", page_sizes="[]")
+ITEM_FIELDS = ("brand", "model", "group", "category", "item_name", "item_code", "weight", "unit", "color")
+ITEM_LABELS = {"brand": "Brand", "model": "Model", "group": "Group", "category": "Category", "item_name": "Item name", "item_code": "Item code", "weight": "Weight", "unit": "Unit", "color": "Color"}
+
+
+def clean_item(item):
+    """只留認得的欄位，去掉前後空白，空的不存。"""
+    item = item or {}
+    return {k: str(item.get(k) or "").strip()[:200] for k in ITEM_FIELDS if str(item.get(k) or "").strip()}
+
+
+def check_item(item, caption):
+    """照片必填之外，牌子、型號、描述至少要有一個，不然沒有任何東西可以拿來找到這張圖。"""
+    if not (item.get("brand") or item.get("model") or (caption or "").strip()):
+        raise ValueError("Fill in at least one of Brand, Model or Description.")
+
+
+def image_text(item, caption):
+    """圖片那一段的文字：品項資料加描述。找資料和比對都看這段文字。"""
+    lines = [f"{ITEM_LABELS[k]}: {item[k]}" for k in ITEM_FIELDS if item.get(k)]
+    if caption:
+        lines.append(caption)
+    return "\n".join(lines)
+
+
+def commit_image(data, name, caption, ext, replace_id=None, background=True, folder_id=None, item=None):
+    item, caption = clean_item(item), (caption or "").strip()
+    check_item(item, caption)
+    doc_id, ver_id, ver = _new_version(replace_id, name, "img", folder_id, cut=None, pages=1, caption=caption, labels="[]", page_sizes="[]", item=json.dumps(item))
     path = db.DATA / "files" / f"doc{doc_id}_v{ver}.{ext}"
     path.write_bytes(data)
     db.ex("UPDATE versions SET path = ? WHERE id = ?", (str(path), ver_id))
+    text = image_text(item, caption)
 
-    def work(prog):   # 單張圖片本身就是一段，靠說明文字被找到
-        db.ex("INSERT INTO chunks(ver_id, doc_id, idx, title, text, pages, rects, words) VALUES(?, ?, 0, ?, ?, '[1]', '{}', ?)", (ver_id, doc_id, name, caption, len(caption.split())))
+    def work(prog):   # 單張圖片本身就是一段，靠品項資料和描述被找到
+        db.ex("INSERT INTO chunks(ver_id, doc_id, idx, title, text, pages, rects, words) VALUES(?, ?, 0, ?, ?, '[1]', '{}', ?)", (ver_id, doc_id, name, text, len(text.split())))
         prog(20)
     t = threading.Thread(target=_run, args=(ver_id, doc_id, work), daemon=True)
     t.start()
     if not background:
         t.join()
     return doc_id
+
+
+def edit_item(doc_id, item, caption, background=True):
+    """不用重新上傳照片，直接改品項資料和描述：改目前這一版的文字，重做比對。"""
+    d = db.one("SELECT d.kind, v.id AS ver_id, v.status FROM docs d JOIN versions v ON v.id = d.active_ver WHERE d.id = ?", (doc_id,))
+    if not d or d["kind"] != "img":
+        raise ValueError("No such image.")
+    if d["status"] == "processing":
+        raise ValueError("This file is still being processed. Try again when it has finished.")
+    item, caption = clean_item(item), (caption or "").strip()
+    check_item(item, caption)
+    text = image_text(item, caption)
+    db.ex("UPDATE versions SET item = ?, caption = ?, status = 'processing', progress = 20 WHERE id = ?", (json.dumps(item), caption, d["ver_id"]))
+    db.ex("DELETE FROM embeddings WHERE chunk_id IN (SELECT id FROM chunks WHERE ver_id = ?)", (d["ver_id"],))
+    db.ex("UPDATE chunks SET text = ?, words = ? WHERE ver_id = ?", (text, len(text.split()), d["ver_id"]))
+    db.ex("UPDATE docs SET updated = ? WHERE id = ?", (db.now(), doc_id))
+    t = threading.Thread(target=_run, args=(d["ver_id"], doc_id, lambda prog: None), daemon=True)
+    t.start()
+    if not background:
+        t.join()
 
 
 def reprocess(recut):
@@ -218,7 +265,7 @@ def list_docs():
         act = db.one("SELECT * FROM versions WHERE id = ?", (d["active_ver"],)) if d["active_ver"] else None
         n = db.one("SELECT COUNT(*) AS n FROM chunks WHERE ver_id = ?", ((act or latest)["id"],))["n"]
         out.append({"id": d["id"], "name": d["name"], "kind": d["kind"], "folder_id": d["folder_id"], "updated": d["updated"], "version": (act or latest)["version"], "pages": (act or latest)["pages"] if d["kind"] == "pdf" else None,
-                    "cut": (act or latest)["cut"], "caption": (act or latest)["caption"], "chunks": n, "usable": bool(act),
+                    "cut": (act or latest)["cut"], "caption": (act or latest)["caption"], "item": json.loads((act or latest)["item"] or "{}"), "chunks": n, "usable": bool(act),
                     "status": latest["status"] if latest["status"] in ("processing", "error") else "ready", "progress": latest["progress"], "error": latest["error"],
                     "pending_version": latest["version"] if latest["status"] in ("processing", "error") and act and latest["id"] != act["id"] else None})
     return out
@@ -226,7 +273,7 @@ def list_docs():
 
 # ---------------------------------------------------------------- 預覽、停用、刪除（管理員）
 def preview(doc_id):
-    d = db.one("SELECT d.id, d.name, d.kind, v.id AS ver_id, v.pages, v.labels, v.page_sizes, v.caption, v.cut FROM docs d JOIN versions v ON v.id = d.active_ver WHERE d.id = ?", (doc_id,))
+    d = db.one("SELECT d.id, d.name, d.kind, v.id AS ver_id, v.pages, v.labels, v.page_sizes, v.caption, v.item, v.cut FROM docs d JOIN versions v ON v.id = d.active_ver WHERE d.id = ?", (doc_id,))
     if not d:
         return None
     labels, sizes = json.loads(d["labels"] or "[]"), json.loads(d["page_sizes"] or "[]")
@@ -239,7 +286,7 @@ def preview(doc_id):
             rects[p] = [r[0] / w, r[1] / h, (r[2] - r[0]) / w, (min(r[3], h) - r[1]) / h]
         out.append({"cid": c["id"], "n": c["idx"] + 1, "title": c["title"], "words": c["words"], "pages": pages, "enabled": bool(c["enabled"]), "rects": rects, "preview": c["text"][:200], "text": c["text"] if d["kind"] == "docx" else None,
                     "labels": [labels[p - 1] if 0 < p <= len(labels) and labels[p - 1] is not None else str(p) for p in pages]})
-    return {"doc": {"id": d["id"], "name": d["name"], "kind": d["kind"], "pages": d["pages"], "labels": labels, "caption": d["caption"], "cut": d["cut"]}, "chunks": out}
+    return {"doc": {"id": d["id"], "name": d["name"], "kind": d["kind"], "pages": d["pages"], "labels": labels, "caption": d["caption"], "item": json.loads(d["item"] or "{}"), "cut": d["cut"]}, "chunks": out}
 
 
 def set_chunk_enabled(cid, enabled):

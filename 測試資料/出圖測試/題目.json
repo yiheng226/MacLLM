@@ -1,0 +1,183 @@
+[
+ {
+  "no": 1,
+  "kind": "有型號",
+  "q": "How do I replace the INK-003-C cartridge?",
+  "expect": [
+   "INK-003-C"
+  ]
+ },
+ {
+  "no": 2,
+  "kind": "有型號",
+  "q": "Is the TN-580 toner compatible with the PX-3250?",
+  "expect": [
+   "TN-580",
+   "PX-3250"
+  ]
+ },
+ {
+  "no": 3,
+  "kind": "有型號",
+  "q": "What paper sizes does the PX-5800 support?",
+  "expect": [
+   "PX-5800"
+  ]
+ },
+ {
+  "no": 4,
+  "kind": "有型號",
+  "q": "How many ports does the NS-8 switch have?",
+  "expect": [
+   "NS-8"
+  ]
+ },
+ {
+  "no": 5,
+  "kind": "有型號",
+  "q": "How many pages does an INK-003-BK cartridge print?",
+  "expect": [
+   "INK-003-BK"
+  ]
+ },
+ {
+  "no": 6,
+  "kind": "有型號",
+  "q": "How do I clean the print head of the PX-3250?",
+  "expect": [
+   "PX-3250"
+  ]
+ },
+ {
+  "no": 7,
+  "kind": "有型號",
+  "q": "Where do I insert the INK-003-Y cartridge?",
+  "expect": [
+   "INK-003-Y"
+  ]
+ },
+ {
+  "no": 8,
+  "kind": "有型號",
+  "q": "What is the print speed of the PX-5800?",
+  "expect": [
+   "PX-5800"
+  ]
+ },
+ {
+  "no": 9,
+  "kind": "沒型號但相關",
+  "q": "How do I change the magenta ink?",
+  "expect": [
+   "INK-003-M"
+  ]
+ },
+ {
+  "no": 10,
+  "kind": "沒型號但相關",
+  "q": "The black ink is running low. What should I order?",
+  "expect": [
+   "INK-003-BK"
+  ]
+ },
+ {
+  "no": 11,
+  "kind": "沒型號但相關",
+  "q": "How do I replace the toner in the laser printer?",
+  "expect": [
+   "TN-580"
+  ]
+ },
+ {
+  "no": 12,
+  "kind": "沒型號但相關",
+  "q": "How do I connect the printer to the network switch?",
+  "expect": [
+   "NS-8",
+   "NS-8_rear_wiring.png"
+  ]
+ },
+ {
+  "no": 13,
+  "kind": "沒型號但相關",
+  "q": "Which cable goes into which port on the back of the switch?",
+  "expect": [
+   "NS-8_rear_wiring.png"
+  ]
+ },
+ {
+  "no": 14,
+  "kind": "沒型號但相關",
+  "q": "Show me the office inkjet printer.",
+  "expect": [
+   "PX-3250"
+  ]
+ },
+ {
+  "no": 15,
+  "kind": "沒型號但相關",
+  "q": "Which ink cartridges does the inkjet printer use?",
+  "expect": [
+   "INK-003-BK",
+   "INK-003-C",
+   "INK-003-Y",
+   "INK-003-M"
+  ]
+ },
+ {
+  "no": 16,
+  "kind": "沒型號但相關",
+  "q": "How do I clear a paper jam in the laser printer?",
+  "expect": [
+   "PX-5800"
+  ]
+ },
+ {
+  "no": 17,
+  "kind": "無關",
+  "q": "What is the warranty period?",
+  "expect": []
+ },
+ {
+  "no": 18,
+  "kind": "無關",
+  "q": "How do I reset the administrator password of the web panel?",
+  "expect": []
+ },
+ {
+  "no": 19,
+  "kind": "無關",
+  "q": "What are the office opening hours?",
+  "expect": []
+ },
+ {
+  "no": 20,
+  "kind": "無關",
+  "q": "How do I update the firmware?",
+  "expect": []
+ },
+ {
+  "no": 21,
+  "kind": "無關",
+  "q": "What is the operating temperature range?",
+  "expect": []
+ },
+ {
+  "no": 22,
+  "kind": "無關",
+  "q": "Who do I contact for service?",
+  "expect": []
+ },
+ {
+  "no": 23,
+  "kind": "無關",
+  "q": "How do I change the sleep timer?",
+  "expect": []
+ },
+ {
+  "no": 24,
+  "kind": "無關",
+  "q": "What does error code E-07 mean?",
+  "expect": []
+ }
+]

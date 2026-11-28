@@ -1,0 +1,88 @@
+[
+ {
+  "file": "PX-3250.png",
+  "brand": "Printex",
+  "model": "PX-3250",
+  "category": "Printer",
+  "item_name": "Office inkjet printer",
+  "item_code": "PRX-P3250",
+  "weight": "7.2",
+  "unit": "kg",
+  "color": "Grey",
+  "cap": "Front view of the PX-3250 office inkjet printer with the paper tray and control panel."
+ },
+ {
+  "file": "PX-5800.png",
+  "brand": "Printex",
+  "model": "PX-5800",
+  "category": "Printer",
+  "item_name": "Laser printer",
+  "item_code": "PRX-P5800",
+  "weight": "14.5",
+  "unit": "kg",
+  "color": "Grey",
+  "cap": "Front view of the PX-5800 monochrome laser printer."
+ },
+ {
+  "file": "INK-003-BK.png",
+  "brand": "Printex",
+  "model": "INK-003-BK",
+  "group": "Consumables",
+  "category": "Ink",
+  "item_name": "Black ink cartridge",
+  "color": "Black",
+  "cap": "Black ink cartridge for the PX-3250."
+ },
+ {
+  "file": "INK-003-C.png",
+  "brand": "Printex",
+  "model": "INK-003-C",
+  "group": "Consumables",
+  "category": "Ink",
+  "item_name": "Cyan ink cartridge",
+  "color": "Cyan",
+  "cap": "Cyan ink cartridge for the PX-3250."
+ },
+ {
+  "file": "INK-003-Y.png",
+  "brand": "Printex",
+  "model": "INK-003-Y",
+  "group": "Consumables",
+  "category": "Ink",
+  "item_name": "Yellow ink cartridge",
+  "color": "Yellow",
+  "cap": "Yellow ink cartridge for the PX-3250."
+ },
+ {
+  "file": "INK-003-M.png",
+  "brand": "Printex",
+  "model": "INK-003-M",
+  "group": "Consumables",
+  "category": "Ink",
+  "item_name": "Magenta ink cartridge",
+  "color": "Magenta",
+  "cap": "Magenta ink cartridge for the PX-3250."
+ },
+ {
+  "file": "TN-580.png",
+  "brand": "Printex",
+  "model": "TN-580",
+  "group": "Consumables",
+  "category": "Toner",
+  "item_name": "Toner cartridge",
+  "color": "Black",
+  "cap": "Toner cartridge for the PX-5800 laser printer."
+ },
+ {
+  "file": "NS-8.png",
+  "brand": "NetLink",
+  "model": "NS-8",
+  "category": "Network",
+  "item_name": "8-port network switch",
+  "cap": "NetLink NS-8 eight-port network switch used to connect the printers to the office network."
+ },
+ {
+  "file": "NS-8_rear_wiring.png",
+  "cap": "Wiring diagram of the network switch rear panel: which cable goes into which port, and where the power cable goes."
+ }
+]

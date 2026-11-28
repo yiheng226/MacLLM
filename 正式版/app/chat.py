@@ -177,6 +177,93 @@ def source_view(c, n, parts=()):
             "caption": c["text"] if c["kind"] == "img" else None}
 
 
+# ---------------------------------------------------------------- 推薦問題（打字時）
+def _key(q):
+    return re.sub(r"\s+", " ", q).strip().lower()
+
+
+def record_question(q):
+    k = _key(q)
+    if len(k) < 2:
+        return
+    db.ex("INSERT INTO asked(key, text, n, last) VALUES(?, ?, 1, ?) ON CONFLICT(key) DO UPDATE SET n = n + 1, text = excluded.text, last = excluded.last",
+          (k, re.sub(r"\s+", " ", q).strip()[:300], time.strftime("%Y-%m-%d %H:%M:%S")))
+
+
+def suggestions(prefix, n=5):
+    """打的字是開頭、不分大小寫；至少兩個字才給。和打的字完全一樣的不給（給了也沒用）。"""
+    k = _key(prefix)
+    if len(k) < 2:
+        return []
+    esc = k.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+    rows = db.q("SELECT text, n FROM asked WHERE key LIKE ? ESCAPE '\\' AND key <> ? ORDER BY n DESC, last DESC LIMIT ?", (esc + "%", k, n))
+    return [{"text": r["text"], "n": r["n"]} for r in rows]
+
+
+# ---------------------------------------------------------------- 出圖（回答下面的相關品項）
+ITEM_MAX = 4
+PICK = ("You choose which product pictures to show under an answer. You get the question, the answer and a numbered list of items. "
+        "Show an item only if the question or answer is about that item or clearly needs its picture. "
+        "Reply with the item numbers separated by commas, for example: 2, 4. If none fits, reply: none")
+
+
+def _model_hit(model, text):
+    return bool(model) and re.search(r"(?<![A-Za-z0-9])" + re.escape(model) + r"(?![A-Za-z0-9])", text, re.I) is not None
+
+
+def _item_view(c, d, how):
+    it = d.get("item") or {}
+    return {"cid": c["cid"], "doc_id": c["doc_id"], "doc": c["doc"], "brand": it.get("brand", ""), "model": it.get("model", ""), "item_name": it.get("item_name", ""),
+            "caption": d.get("caption") or "", "how": how}
+
+
+def related_items(user, q, answer, s, scope=None, sims=None):
+    """回答之後找要附上的品項圖。沒有權限的圖片在這裡就排除。
+
+    - match（乙）：問題或回答裡出現某張圖的型號（整個詞），或問題和圖的文字夠像（門檻在設定裡）。
+    - pick（丙）：先挑出候選（出現型號的、和問題最像的幾張），交給回答模型選要附哪幾張。
+    sims 是測試時傳進來的「問題和每張圖有多像」，避免重複計算。
+    回傳 (品項清單, 花了幾秒)。
+    """
+    t0 = time.time()
+    if s["itemMode"] == "off":
+        return [], 0.0
+    ix = docs.index()
+    can = access.allowed_docs(user)
+    pick = can if scope is None else can & set(scope)
+    pool = [c for c in ix["chunks"] if c["kind"] == "img" and c["doc_id"] in pick]
+    if not pool:
+        return [], 0.0
+    text = q + "\n" + ("" if said_not_found(answer or "") else (answer or ""))
+    if sims is None:
+        sims = {}
+        with_vec = [c for c in pool if c["vec"] is not None]
+        if with_vec and s["embModel"]:
+            v, _ = ollama.embed(s["embModel"], [q], "query")
+            qv = search.normalize(v[0])
+            sims = {c["cid"]: sc for c, sc in search.rank_embedding(with_vec, [c["vec"] for c in with_vec], qv)}
+    docs_ = ix["docs"]
+    by_model = [c for c in pool if _model_hit((docs_[c["doc_id"]].get("item") or {}).get("model"), text)]
+    if s["itemMode"] == "match":
+        out = [_item_view(c, docs_[c["doc_id"]], "model") for c in by_model]
+        seen = {c["cid"] for c in by_model}
+        for c in sorted(pool, key=lambda c: -sims.get(c["cid"], 0)):
+            if c["cid"] not in seen and sims.get(c["cid"], 0) >= s["itemSim"] / 100:
+                out.append(_item_view(c, docs_[c["doc_id"]], "similar"))
+        return out[:ITEM_MAX], round(time.time() - t0, 2)
+    cand = list(by_model)
+    for c in sorted(pool, key=lambda c: -sims.get(c["cid"], 0)):
+        if len(cand) >= 6:
+            break
+        if c not in cand:
+            cand.append(c)
+    lst = "\n".join(f"{i + 1}. {c['text'].replace(chr(10), '; ')}" for i, c in enumerate(cand))
+    reply = ollama.chat(s["chatModel"], PICK, f"Question: {q}\n\nAnswer: {answer or NOT_FOUND}\n\nItems:\n{lst}", s["numCtx"], 0) or ""
+    nums = [] if re.search(r"\bnone\b", reply, re.I) and not re.search(r"\d", reply) else [int(x) for x in re.findall(r"\d+", reply)]
+    out = [_item_view(cand[n - 1], docs_[cand[n - 1]["doc_id"]], "picked") for n in dict.fromkeys(nums) if 1 <= n <= len(cand)]
+    return out[:ITEM_MAX], round(time.time() - t0, 2)
+
+
 # ---------------------------------------------------------------- 一次提問
 def history_for(conv_id, n):
     """最近 n 則訊息（只帶問題和回答的文字，不帶先前找到的手冊段落）。"""
@@ -245,6 +332,7 @@ def ask(user, conv_id, q, scope=None, scope_label=None):
     hist, prev_q, sticky = history_for(conv_id, s["memN"])
     db.ex("INSERT INTO messages(conv_id, role, text, state, created, meta) VALUES(?, 'user', ?, 'done', ?, ?)", (conv_id, q, db.now(), json.dumps({"scope": scope_label})))
     db.ex("UPDATE conversations SET updated = ?, scope = ? WHERE id = ?", (db.now(), json.dumps(scope), conv_id))
+    record_question(q)
     yield {"type": "conv", "conv_id": conv_id, "title": q[:80] if new else None}
     with _stop_lock:
         STOP.discard(conv_id)
@@ -283,10 +371,20 @@ def ask(user, conv_id, q, scope=None, scope_label=None):
         stats = {"rounds_used": len(log), "ttft": round(shown_at, 2) if shown_at is not None else None, "total": round(time.time() - t0, 2),
                  "words_per_s": final.get("words_per_s"), "prompt_tokens": final.get("prompt_tokens"), "truncated": final.get("truncated"), "rewritten": rewritten,
                  "memory": len(hist), "neighbors": s["ctxNeighbors"]}
+    items = []
+    if state != "stopped" and s["itemMode"] != "off":
+        yield {"type": "stage", "k": "items"}
+        try:
+            items, took = related_items(user, q, answer, s, scope)
+            stats["items_s"] = took
+        except ollama.OllamaError:
+            items = []          # 出圖失敗不影響回答
     if not db.one("SELECT id FROM conversations WHERE id = ?", (conv_id,)):     # 回答途中這則對話被刪掉了：不再存回去
-        yield {"type": "done", "message": {"id": None, "role": "bot", "text": answer, "state": "stopped", "sources": [], "stats": stats}}
+        yield {"type": "done", "message": {"id": None, "role": "bot", "text": answer, "state": "stopped", "sources": [], "stats": stats, "items": []}}
         return
-    mid = db.ex("INSERT INTO messages(conv_id, role, text, state, sources, stats, created) VALUES(?, 'bot', ?, ?, ?, ?, ?)", (conv_id, answer, state, json.dumps(sources), json.dumps(stats), db.now()))
-    db.many("INSERT INTO msg_sources(message_id, chunk_id, user_id) VALUES(?, ?, ?)", [(mid, x["cid"], user["id"]) for x in sources])
+    stats["total_with_items"] = round(time.time() - t0, 2)
+    mid = db.ex("INSERT INTO messages(conv_id, role, text, state, sources, stats, created, meta) VALUES(?, 'bot', ?, ?, ?, ?, ?, ?)", (conv_id, answer, state, json.dumps(sources), json.dumps(stats), db.now(), json.dumps({"items": items})))
+    cids = dict.fromkeys([x["cid"] for x in sources] + [x["cid"] for x in items])     # 附上的品項圖也記下來，之後才打得開（權限檢查同一套）
+    db.many("INSERT INTO msg_sources(message_id, chunk_id, user_id) VALUES(?, ?, ?)", [(mid, cid, user["id"]) for cid in cids])
     db.ex("UPDATE conversations SET updated = ? WHERE id = ?", (db.now(), conv_id))
-    yield {"type": "done", "message": {"id": mid, "role": "bot", "text": answer, "state": state, "sources": sources, "stats": stats}}
+    yield {"type": "done", "message": {"id": mid, "role": "bot", "text": answer, "state": state, "sources": sources, "stats": stats, "items": items}}

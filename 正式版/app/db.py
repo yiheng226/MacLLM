@@ -32,8 +32,9 @@ CREATE INDEX IF NOT EXISTS msg_sources_u ON msg_sources(user_id, chunk_id);
 CREATE TABLE IF NOT EXISTS folders(id INTEGER PRIMARY KEY, name TEXT, parent INTEGER);
 CREATE TABLE IF NOT EXISTS grants(user_id INTEGER, node TEXT, PRIMARY KEY(user_id, node));
 CREATE TABLE IF NOT EXISTS meta(k TEXT PRIMARY KEY, v TEXT);
+CREATE TABLE IF NOT EXISTS asked(key TEXT PRIMARY KEY, text TEXT, n INTEGER DEFAULT 0, last TEXT);
 """)
-for _sql in ("ALTER TABLE docs ADD COLUMN folder_id INTEGER", "ALTER TABLE conversations ADD COLUMN scope TEXT", "ALTER TABLE messages ADD COLUMN meta TEXT"):
+for _sql in ("ALTER TABLE docs ADD COLUMN folder_id INTEGER", "ALTER TABLE conversations ADD COLUMN scope TEXT", "ALTER TABLE messages ADD COLUMN meta TEXT", "ALTER TABLE versions ADD COLUMN item TEXT"):
     try:                       # 舊版的資料庫沒有這些欄位，補上；已經有的話會出錯，略過即可
         _con.execute(_sql)
         _con.commit()
@@ -80,8 +81,9 @@ def unpack(blob):
 
 # ---------------------------------------------------------------- 設定（全系統共用，只有管理員能改）
 DEFAULTS = {"chatModel": "", "embModel": "", "numCtx": 8192, "mode": "both", "topk": 3, "fbOn": True, "fbRounds": 1,
-            "cutDefault": "auto", "fxSize": 220, "fxOver": 40, "maxWords": 600, "citeMode": "side", "memN": 4, "memRewrite": False, "ctxNeighbors": 0}
-RANGES = {"numCtx": (2048, 65536), "topk": (1, 10), "fbRounds": (1, 5), "fxSize": (40, 2000), "fxOver": (0, 500), "maxWords": (100, 5000), "memN": (0, 20), "ctxNeighbors": (0, 2)}
+            "cutDefault": "auto", "fxSize": 220, "fxOver": 40, "maxWords": 600, "citeMode": "side", "memN": 4, "memRewrite": False, "ctxNeighbors": 0,
+            "itemMode": "match", "itemSim": 60}
+RANGES = {"numCtx": (2048, 65536), "topk": (1, 10), "fbRounds": (1, 5), "fxSize": (40, 2000), "fxOver": (0, 500), "maxWords": (100, 5000), "memN": (0, 20), "ctxNeighbors": (0, 2), "itemSim": (30, 95)}
 
 
 def settings():

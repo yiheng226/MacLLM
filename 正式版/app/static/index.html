@@ -546,6 +546,31 @@ input[type=checkbox]{width:17px;height:17px;accent-color:var(--blue);margin:0;fl
 .side li button.cvdel:hover{background:#fbe6e3;border-color:var(--red);color:var(--red)}
 .side li button.cvdel:disabled{opacity:.25;cursor:not-allowed;background:none;border-color:transparent;color:var(--muted)}
 .side li button.cvdel svg{width:14px;height:14px}
+/* 推薦問題 */
+.sug{position:absolute;left:8px;right:8px;bottom:calc(100% + 6px);margin:0;padding:4px 0;list-style:none;background:#fff;border:1.5px solid #8d98a3;border-radius:10px;box-shadow:0 6px 18px rgba(23,33,43,.14);z-index:6;max-height:240px;overflow:auto}
+.sug li{padding:7px 14px;cursor:pointer;line-height:1.35;overflow-wrap:anywhere}
+.sug li span{font-weight:400}.sug li b{font-weight:700}
+.sug li[aria-selected="true"],.sug li:hover{background:#e8eff7}
+/* 品項資料 */
+.itgrid{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+.itgrid .field{min-width:0}
+.ithint{margin:0 0 10px;font-size:.85rem;color:#5d594d}
+.itmore{margin:0 0 14px}.itmore summary{cursor:pointer;font-weight:600;margin-bottom:10px}
+.itdl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:10px 0 0;font-size:.9rem}.itdl dt{color:#5d594d}.itdl dd{margin:0;overflow-wrap:anywhere}
+/* 回答下面的相關品項 */
+.items{margin-top:14px}.items h3{font-size:.85rem;margin:0 0 8px;color:#5d594d;font-family:var(--ui)}
+.itrow{display:flex;flex-wrap:wrap;gap:10px}
+.itcard{display:flex;flex-direction:column;align-items:stretch;width:150px;padding:6px;background:#fff;border:1.5px solid #c9ccc4;border-radius:8px;cursor:zoom-in;text-align:left;font:inherit}
+.itcard:hover{border-color:var(--blue)}
+.itcard .ph{display:grid;place-items:center;height:110px;background:#f6f5f1;border-radius:4px;overflow:hidden}
+.itcard img{max-width:100%;max-height:110px;display:block}
+.itcard .b{font-size:.78rem;color:#5d594d;margin-top:6px;min-height:1em}.itcard .md{font-weight:700;font-size:.9rem;overflow-wrap:anywhere}
+.itwait{display:flex;gap:8px;align-items:center;font-size:.85rem;color:#5d594d;margin-top:12px}
+.lightbox{position:fixed;inset:0;background:rgba(23,33,43,.78);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:20px;z-index:30;cursor:zoom-out}
+.lightbox figure{margin:0;background:#fff;border-radius:8px;padding:12px;max-width:min(900px,100%);max-height:calc(100vh - 110px);display:flex;flex-direction:column;cursor:default}
+.lightbox img{max-width:100%;max-height:calc(100vh - 190px);object-fit:contain;display:block;margin:0 auto}
+.lightbox figcaption{margin-top:8px;font-size:.92rem;overflow-wrap:anywhere}
+@media (max-width:520px){ .itgrid{grid-template-columns:1fr} .itcard{width:calc(50% - 5px)} }
 </style>
 </head>
 <body>
@@ -785,6 +810,27 @@ Object.assign(T.ms,{
   pvPage:(a,b)=>`Halaman ${a} daripada ${b}`, pvPrinted:l=>`halaman bercetak ${l}`, pvPrev:"Halaman sebelumnya", pvNext:"Halaman seterusnya", pvRank:n=>`Kedudukan ${n}`, pvLater:"Digunakan hanya apabila mencari lebih jauh"
 });
 
+Object.assign(T.en,{caption:"Description", itBrand:"Brand", itModel:"Model", itDesc:"Description",
+  itDescHelp:"What the picture shows and when it is needed. The assistant finds pictures by these words, not by looking at them.",
+  itMore:"More details (optional)", itGroup:"Group", itCategory:"Category", itName:"Item name", itCode:"Item code", itWeight:"Weight", itUnit:"Unit", itColor:"Color",
+  itOneHint:"Fill in at least one of Brand, Model or Description.", itNeedOne:"Fill in at least one of Brand, Model or Description.",
+  itEdit:"Edit details", itEditOf:n=>`Details for ${n}`, fxDetailsFor:n=>`Details for ${n}`, itRelated:"Related items", itEnlarge:n=>`Enlarge ${n}`, itWait:"Finding related pictures",
+  setItems:"Pictures under answers", itemMatch:"By model number or description", itemMatchHelp:"Shows a picture when its model number appears in the question or answer, or when its description is close enough to the question. Adds almost no time.",
+  itemPick:"Let the answer model choose", itemPickHelp:"The answer model reads the closest pictures' details and picks which to show. Adds a few seconds to every question.",
+  itemOff:"Do not show pictures", itemOffHelp:"Answers never show related pictures. Pictures can still be cited as sources.",
+  setItemSim:"How close the description must be (%)", setItemSimHelp:"Used only by “By model number or description”. Higher shows fewer, more certain pictures.",
+  fxMetaItem:(b,v)=>`${b}, v${v}`, sugLabel:"Suggested questions"});
+Object.assign(T.ms,{caption:"Keterangan", itBrand:"Jenama", itModel:"Model", itDesc:"Keterangan",
+  itDescHelp:"Apa yang ditunjukkan gambar ini dan bila ia diperlukan. Pembantu mencari gambar melalui perkataan ini, bukan dengan melihatnya.",
+  itMore:"Butiran lain (pilihan)", itGroup:"Kumpulan", itCategory:"Kategori", itName:"Nama item", itCode:"Kod item", itWeight:"Berat", itUnit:"Unit", itColor:"Warna",
+  itOneHint:"Isi sekurang-kurangnya satu: Jenama, Model atau Keterangan.", itNeedOne:"Isi sekurang-kurangnya satu: Jenama, Model atau Keterangan.",
+  itEdit:"Sunting butiran", itEditOf:n=>`Butiran untuk ${n}`, fxDetailsFor:n=>`Butiran untuk ${n}`, itRelated:"Item berkaitan", itEnlarge:n=>`Besarkan ${n}`, itWait:"Mencari gambar berkaitan",
+  setItems:"Gambar di bawah jawapan", itemMatch:"Melalui nombor model atau keterangan", itemMatchHelp:"Menunjukkan gambar apabila nombor modelnya muncul dalam soalan atau jawapan, atau keterangannya cukup hampir dengan soalan. Hampir tiada masa tambahan.",
+  itemPick:"Biar model jawapan memilih", itemPickHelp:"Model jawapan membaca butiran gambar yang paling hampir dan memilih yang hendak ditunjukkan. Menambah beberapa saat bagi setiap soalan.",
+  itemOff:"Jangan tunjukkan gambar", itemOffHelp:"Jawapan tidak menunjukkan gambar berkaitan. Gambar masih boleh dipetik sebagai sumber.",
+  setItemSim:"Sehampir mana keterangan mesti (%)", setItemSimHelp:"Digunakan hanya oleh “Melalui nombor model atau keterangan”. Lebih tinggi menunjukkan lebih sedikit gambar yang lebih pasti.",
+  fxMetaItem:(b,v)=>`${b}, v${v}`, sugLabel:"Soalan dicadangkan"});
+
 function tqFresh(){ return {opt:null,doc:null,model:null,n:20,none:5,gen:null,note:null,qs:null,qdoc:null,run:null,res:[],meta:null,sum:null}; }
 const S={lang:"en",phase:"loading",me:null,view:"ask",citeMode:"side",docs:[],convs:[],conv:null,msgs:[],busy:false,round:null,open:null,side:window.innerWidth>860,draft:"",scope:"",modal:null,err:null,
   users:[],manuals:[],folders:[],fold:[],cur:null,fview:(()=>{try{return localStorage.getItem("fview")||"icons";}catch(_){return "icons";}})(),fopen:new Set(),menu:null,drag:null,toast:null,upq:[],upTotal:0,upAuto:false,upSkipped:0,scopeSel:null,scopeOpen:false,scopeFind:"",acc:{people:[],total:0,user:null,view:null,from:null},poll:null,pv:null,set:null,setDraft:null,setTried:false,setSavedFlash:false,tq:tqFresh()};
@@ -802,6 +848,20 @@ const subDocs=(ds,p)=>ds.filter(d=>(d.folder_id||null)===p).sort(byName);
 const folderPath=(fs,id)=>{ const out=[]; for(let x=fs.find(f=>f.id===id);x;x=fs.find(f=>f.id===x.parent)) out.unshift(x); return out; };
 const docsUnder=(fs,ds,p)=>subDocs(ds,p).map(d=>d.id).concat(subFolders(fs,p).flatMap(f=>docsUnder(fs,ds,f.id)));
 const foldersUnder=(fs,p)=>subFolders(fs,p).flatMap(f=>[f.id].concat(foldersUnder(fs,f.id)));
+const IT_MAIN=[["brand","itBrand"],["model","itModel"]], IT_MORE=[["group","itGroup"],["category","itCategory"],["item_name","itName"],["item_code","itCode"],["weight","itWeight"],["unit","itUnit"],["color","itColor"]];
+function itemFieldsHTML(v,cap,af){ v=v||{};   /* 圖片的品項資料：上傳、拖進來、事後修改共用同一份 */
+  const inp=([k,l],a)=>`<label class="field"><span>${t(l)}</span><input name="it_${k}" value="${esc(v[k]||"")}" autocomplete="off" ${a?"data-autofocus":""}></label>`;
+  return `<p class="ithint">${t("itOneHint")}</p><div class="itgrid">${IT_MAIN.map((x,i)=>inp(x,af&&i===0)).join("")}</div>
+    <label class="field"><span>${t("itDesc")}</span><textarea name="cap">${esc(cap||"")}</textarea><small>${t("itDescHelp")}</small></label>
+    <details class="itmore" ${IT_MORE.some(([k])=>v[k])?"open":""}><summary>${t("itMore")}</summary><div class="itgrid">${IT_MORE.map(x=>inp(x)).join("")}</div></details>`; }
+const itemFrom=d=>Object.fromEntries([...IT_MAIN,...IT_MORE].map(([k])=>[k,(d["it_"+k]||"").trim()]).filter(([,v])=>v));
+const itemOk=(it,cap)=>!!(it.brand||it.model||(cap||"").trim());
+const itemTitle=x=>[x.brand,x.model].filter(Boolean).join(" ")||x.item_name||x.doc||x.name||"";
+function itemDlHTML(it){ const rows=[...IT_MAIN,...IT_MORE].filter(([k])=>it&&it[k]); return rows.length?`<dl class="itdl">${rows.map(([k,l])=>`<dt>${t(l)}</dt><dd>${esc(it[k])}</dd>`).join("")}</dl>`:""; }
+function itemsHTML(m){ if(!m.items||!m.items.length) return "";
+  return `<div class="items"><h3>${t("itRelated")}</h3><div class="itrow">${m.items.map((x,i)=>`<button class="itcard" data-act="itzoom" data-m="${m.key}" data-i="${i}" aria-label="${esc(t("itEnlarge")(itemTitle(x)))}"><span class="ph"><img loading="lazy" src="/api/chunk/${x.cid}/page.png" alt=""></span><span class="b">${esc(x.brand||"")}</span><span class="md">${esc(x.model||x.item_name||x.doc)}</span></button>`).join("")}</div></div>`; }
+function zoomHTML(){ const m=S.msgs.find(x=>x.key===S.zoom.m), x=m&&m.items[S.zoom.i]; if(!x) return "";
+  return `<div class="lightbox" data-act="zoomclose" role="dialog" aria-modal="true" aria-label="${esc(itemTitle(x))}"><figure><img src="/api/chunk/${x.cid}/page.png" alt="${esc(itemTitle(x))}"><figcaption><b>${esc(itemTitle(x))}</b>${x.caption?`<br>${esc(x.caption)}`:""}</figcaption></figure><button class="btn" data-act="zoomclose" data-autofocus>${t("close")}</button></div>`; }
 const kindBadge=k=>`<span class="badge ${k}">${k==="img"?t("image"):k.toUpperCase()}</span>`;
 
 /* ---------- 和後端溝通的唯一入口 ---------- */
@@ -841,7 +901,7 @@ function render(){
       <nav class="tabs" aria-label="Main">${tabs.map(([v,k])=>`<button data-act="view" data-v="${v}" ${S.view===v?'aria-current="page"':""}>${t(k)}</button>`).join("")}</nav>
       ${langSwitch()}<span class="who">${esc(S.me.name)}</span><button class="btn small" data-act="signout">${t("signOut")}</button></div>
     ${S.view==="ask"?viewAsk():`<main class="adm ${S.view==="manuals"&&!S.pv?"fxmode":""}"><div class="adm-inner ${S.view==="manuals"&&!S.pv?"wide":""}">${({users:viewUsers,access:viewAccess,manuals:viewManuals,test:viewTest,settings:viewSettings})[S.view]()}</div></main>`}
-    ${S.menu?fxMenuHTML():""}${S.modal?viewModal():""}${S.toast?`<div class="fx-toast ${S.toast.err?"err":""}" role="status">${esc(S.toast.msg)}</div>`:""}`;
+    ${S.menu?fxMenuHTML():""}${S.modal?viewModal():""}${S.zoom?zoomHTML():""}${S.toast?`<div class="fx-toast ${S.toast.err?"err":""}" role="status">${esc(S.toast.msg)}</div>`:""}`;
   root.querySelectorAll('[data-ind="true"]').forEach(e=>e.indeterminate=true);
   if(S.view==="ask"){ autosize(); syncComposer(); scrollThread(true); }
   focusAuto();
@@ -884,7 +944,8 @@ function sideHTML(){
 const heroHTML=()=>`<div class="hero"><h2>${t("emptyTitle")}</h2>${S.ready?"":`<p class="err" style="text-align:center">${t("noModel")}</p>`}${composerHTML()}</div>`;
 function composerHTML(){
   return `<div class="composer"><div class="cbox" data-form="ask">${S.scopeOpen?scopePop():""}<label class="sr" for="q">${t("placeholder")}</label>
-    <textarea id="q" name="q" rows="1" placeholder="${t("placeholder")}" data-autofocus>${esc(S.draft)}</textarea>
+    <textarea id="q" name="q" rows="1" placeholder="${t("placeholder")}" data-autofocus role="combobox" aria-autocomplete="list" aria-controls="sug" aria-expanded="false">${esc(S.draft)}</textarea>
+    <ul id="sug" class="sug" role="listbox" aria-label="${t("sugLabel")}" hidden></ul>
     <div class="crow"><button type="button" class="sp-btn" id="spbtn" data-act="sctoggle" aria-haspopup="dialog" aria-expanded="${S.scopeOpen}">${scopeBtnInner()}</button><span class="grow"></span>
       <button type="button" class="stopbtn" id="stopbtn" data-act="stop" hidden><i aria-hidden="true"></i>${t("stop")}</button>
       <button type="button" class="sendbtn" id="sendbtn" data-act="submit" aria-label="${t("send")}" disabled><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M9 15V3M4 8l5-5 5 5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div></div>
@@ -916,6 +977,18 @@ function scopeSync(){   /* 勾選後只更新面板和按鈕上的文字，面�
   const b=document.getElementById("spbtn"); if(b) b.innerHTML=scopeBtnInner(); const n=document.getElementById("cnote"); if(n) n.textContent=scopeNote(); syncComposer();
 }
 function scopeSetTo(set){ S.scopeSel=set.size===S.docs.length?null:set; scopeSync(); }
+/* 推薦問題：所有人問過的整句，照次數排。點、Tab、上下鍵加 Enter 只會填進框裡，不會送出 */
+const SG={items:[],i:-1,seq:0,typed:"",t:null};
+function sugFetch(){ const q=S.draft, seq=++SG.seq; clearTimeout(SG.t);
+  if(q.trim().length<2||q.includes("\n")||S.busy){ sugClose(); return; }
+  SG.t=setTimeout(async()=>{ try{ const r=await api("GET","/api/suggest?q="+encodeURIComponent(q)); if(seq!==SG.seq||S.draft!==q) return; SG.items=r.items; SG.i=-1; SG.typed=q; sugDraw(); }catch(_){ } },120); }
+function sugDraw(){ const el=document.getElementById("sug"), q=document.getElementById("q"); if(!el||!q) return;
+  if(!SG.items.length){ el.hidden=true; el.innerHTML=""; q.setAttribute("aria-expanded","false"); q.removeAttribute("aria-activedescendant"); return; }
+  const lead=SG.typed.replace(/\s+/g," ").trimStart().length;
+  el.innerHTML=SG.items.map((x,i)=>`<li role="option" id="sug${i}" aria-selected="${i===SG.i}" data-act="sugpick" data-i="${i}"><span>${esc(x.text.slice(0,lead))}</span><b>${esc(x.text.slice(lead))}</b></li>`).join("");
+  el.hidden=false; q.setAttribute("aria-expanded","true"); if(SG.i>=0) q.setAttribute("aria-activedescendant","sug"+SG.i); else q.removeAttribute("aria-activedescendant"); }
+function sugClose(){ SG.seq++; clearTimeout(SG.t); SG.items=[]; SG.i=-1; sugDraw(); }
+function sugPick(i){ const x=SG.items[i]; if(!x) return; const q=document.getElementById("q"); S.draft=x.text; sugClose(); if(q){ q.value=x.text; q.focus(); q.setSelectionRange(x.text.length,x.text.length); } autosize(); syncComposer(); }
 function autosize(){ const q=document.getElementById("q"); if(!q) return; q.style.height="27px"; q.style.height=Math.min(q.scrollHeight,162)+"px"; }
 function syncComposer(){ const s=document.getElementById("sendbtn"), p=document.getElementById("stopbtn"); if(!s) return; s.disabled=!S.draft.trim()||S.busy||!scopeSet().size; p.hidden=!S.busy; }
 const cited=m=>(m.sources||[]).filter(x=>x.cited);
@@ -954,13 +1027,15 @@ function msgHTML(m){
   let body="";
   if(m.state==="searching") body=progHTML(m);
   else if(m.state==="error") body=`<div class="notfound"><b>${t("errLabel")}</b>${esc(m.text)}</div>`;
-  else if(m.state==="notfound") body=`<div class="notfound"><b>${t("nfTitle")}</b>${t("nfBody")}</div>`;
+  else if(m.state==="notfound") body=`<div class="notfound"><b>${t("nfTitle")}</b>${t("nfBody")}</div>${itemsHTML(m)}`;
   else { body=bodyText(m);
     if(m.state==="stopped") body+=`<p class="stoppednote">${t("stopped")}</p>`;
     if(m.state==="done"&&m.id){ const srcs=cited(m);
       if(S.citeMode==="always") body+=`<div class="srccards"><h3>${t("fromManual")}</h3>${srcs.map(s=>`<div class="srccard" id="sc${m.id}-${s.n}"><div class="cap"><b>${s.n}</b>${kindBadge(s.kind)}<span>${esc(s.doc)}${dead(s)?" "+goneNote(s):where(s)}</span><span class="grow"></span>${s.kind==="img"||s.kind==="docx"||dead(s)?"":`<button class="linkbtn" data-act="open" data-m="${m.id}" data-n="${s.n}">${t("viewFull")}</button>`}</div>
           ${dead(s)?"":s.kind==="docx"?dxSlot(s,"card"):`<img class="crop" loading="lazy" src="/api/chunk/${s.cid}/crop.png" alt="${esc(s.doc)}">${s.kind==="img"?`<p class="capt"><b>${t("caption")}</b><br>${esc(s.caption)}</p>`:""}`}</div>`).join("")}</div>`;
-      else body+=`<div class="srcs"><h3>${t("sources")}</h3><ol>${srcs.map(s=>`<li><button data-act="open" data-m="${m.id}" data-n="${s.n}" aria-pressed="${isOpen(m,s.n)}" ${dead(s)?"disabled":""}><span class="n">${s.n}</span>${kindBadge(s.kind)}<span>${esc(s.doc)}${dead(s)?" "+goneNote(s):where(s)}</span></button></li>`).join("")}</ol></div>`; } }
+      else body+=`<div class="srcs"><h3>${t("sources")}</h3><ol>${srcs.map(s=>`<li><button data-act="open" data-m="${m.id}" data-n="${s.n}" aria-pressed="${isOpen(m,s.n)}" ${dead(s)?"disabled":""}><span class="n">${s.n}</span>${kindBadge(s.kind)}<span>${esc(s.doc)}${dead(s)?" "+goneNote(s):where(s)}</span></button></li>`).join("")}</ol></div>`; }
+    if(m.state==="done") body+=itemsHTML(m);
+    if(m.state==="streaming"&&m.itemsWait) body+=`<p class="itwait"><span class="spin"></span>${t("itWait")}</p>`; }
   return `<div class="msg bot" id="m${m.key}"><div class="body">${body}</div></div>`;
 }
 const isOpen=(m,n)=>!!(S.open&&S.open.m===m.id&&S.open.n===n);
@@ -986,15 +1061,16 @@ async function ask(text){
   text=text.trim(); if(!text||S.busy) return;
   const sel=scopeSet(); if(!sel.size) return; const scope=S.scopeSel?[...sel]:null, lab=scopeLabel(), scopeLabelTxt=scope&&!/^\d+ /.test(lab)?`${lab} (${t("scFiles")(sel.size)})`:lab;
   S.scopeOpen=false; const first=S.msgs.length===0; const um=keyed({role:"user",text,scope:scopeLabelTxt}), bot=keyed({role:"bot",state:"searching",text:"",sources:[],prog:progNew()});
-  S.msgs.push(um,bot); S.draft=""; S.busy=true;
+  S.msgs.push(um,bot); S.draft=""; S.busy=true; sugClose();
   { const side=document.querySelector(".side"); if(side&&!first) side.outerHTML=sideHTML(); }   /* 正在回答的那則，刪除鈕先關掉 */
   if(first) render(); else { document.getElementById("thread-inner").insertAdjacentHTML("beforeend",msgHTML(um)+msgHTML(bot)); scrollThread(true); const q=document.getElementById("q"); if(q){ q.value=""; autosize(); } syncComposer(); }
   const mine=S.msgs;
   try{ await stream("/api/ask",{conv_id:S.conv,q:text,scope,scope_label:scopeLabelTxt},o=>{
       if(o.type==="conv"){ if(S.msgs===mine) S.conv=o.conv_id; S.asking=o.conv_id; }
+      else if(o.type==="stage"&&o.k==="items"){ bot.itemsWait=true; if(bot.state==="streaming") updateMsg(bot); }
       else if(o.type==="stage"||o.type==="found"||o.type==="round"){ if(bot.state==="searching"){ progEvent(bot,o); updateMsg(bot); } }
       else if(o.type==="token"){ bot.state="streaming"; bot.text+=o.t; updateMsg(bot); }
-      else if(o.type==="done"){ Object.assign(bot,o.message); updateMsg(bot); } });
+      else if(o.type==="done"){ Object.assign(bot,o.message,{itemsWait:false}); updateMsg(bot); } });
   }catch(e){ bot.state="error"; bot.text=e.message; updateMsg(bot); }
   S.busy=false; S.asking=null; try{ await loadConvs(); }catch(_){ }
   const side=document.querySelector(".side"); if(side&&S.view==="ask") side.outerHTML=sideHTML(); syncComposer();
@@ -1043,7 +1119,7 @@ function fxContentHTML(){
   const fs=subFolders(S.folders,S.cur), ds=subDocs(S.manuals,S.cur);
   if(!fs.length&&!ds.length) return `<div class="fx-empty"><b>${S.manuals.length||S.folders.length?t("fxEmpty"):t("noDocs")}</b>${t("fxEmptyDrop")}</div>`;
   if(S.fview==="icons") return `<div class="fx-icons">${fs.map(f=>`<div class="fx-card" ${fxDragAttr("f:"+f.id)} ${fxDropAttr(f.id)}><button class="fx-open" data-act="fxgo" data-id="${f.id}"><span class="fx-thumb">${FOLDER_SVG}</span><span class="fx-nm">${esc(f.name)}</span><span class="fx-meta">${t("fxItems")(fxCount(f.id))}</span></button>${fxMore("f:"+f.id,f.name)}</div>`).join("")}
-    ${ds.map(x=>`<div class="fx-card" ${fxDragAttr("d:"+x.id)}><button class="fx-open" data-act="pvopen" data-id="${x.id}" ${x.usable?"":"disabled"}><span class="fx-thumb">${x.kind==="docx"?DOC_SVG:`<img draggable="false" loading="lazy" src="/api/docs/${x.id}/thumb.png?v=${x.version}-${x.status}" alt="">`}</span><span class="fx-nm">${esc(x.name)}</span><span class="fx-meta">${x.kind==="img"?t("fxMetaImg")(x.version):x.kind==="docx"?t("fxMetaDoc")(x.chunks,x.version):t("fxMeta")(x.pages,x.version)}</span>${x.status==="ready"?"":`<span class="fx-st">${fxStatus(x)}</span>`}</button>${fxMore("d:"+x.id,x.name)}</div>`).join("")}</div>`;
+    ${ds.map(x=>`<div class="fx-card" ${fxDragAttr("d:"+x.id)}><button class="fx-open" data-act="pvopen" data-id="${x.id}" ${x.usable?"":"disabled"}><span class="fx-thumb">${x.kind==="docx"?DOC_SVG:`<img draggable="false" loading="lazy" src="/api/docs/${x.id}/thumb.png?v=${x.version}-${x.status}" alt="">`}</span><span class="fx-nm">${esc(x.name)}</span><span class="fx-meta">${x.kind==="img"?(itemTitle({brand:(x.item||{}).brand,model:(x.item||{}).model})?t("fxMetaItem")(itemTitle({brand:x.item.brand,model:x.item.model}),x.version):t("fxMetaImg")(x.version)):x.kind==="docx"?t("fxMetaDoc")(x.chunks,x.version):t("fxMeta")(x.pages,x.version)}</span>${x.status==="ready"?"":`<span class="fx-st">${fxStatus(x)}</span>`}</button>${fxMore("d:"+x.id,x.name)}</div>`).join("")}</div>`;
   return `<div class="tablewrap"><table class="grid"><thead><tr><th>${t("file")}</th><th>${t("type")}</th><th>${t("cutBy")}</th><th>${t("version")}</th><th>${t("pages")}</th><th>${t("chunksCol")}</th><th>${t("updated")}</th><th>${t("status")}</th><th><span class="sr">${t("actions")}</span></th></tr></thead><tbody id="manrows">
     ${fs.map(f=>`<tr ${fxDragAttr("f:"+f.id)} ${fxDropAttr(f.id)}><td><button class="fx-row" data-act="fxgo" data-id="${f.id}">${FOLDER_SVG}<span>${esc(f.name)}</span></button></td><td>${t("fxFolder")}</td><td colspan="6" style="color:var(--muted)">${t("fxItems")(fxCount(f.id))}</td><td class="acts">${fxMore("f:"+f.id,f.name)}</td></tr>`).join("")}
     ${ds.map(x=>`<tr ${fxDragAttr("d:"+x.id)}><td><button class="fx-row" data-act="pvopen" data-id="${x.id}" ${x.usable?"":"disabled"}><span>${esc(x.name)}</span></button>${fxNote(x)}</td><td>${kindBadge(x.kind)}</td><td>${x.cut?t(CUTKEY[x.cut]):""}</td><td>${x.version}</td><td>${x.pages??""}</td><td>${x.chunks}</td><td>${esc(x.updated)}</td><td>${fxStatus(x)}</td><td class="acts">${fxMore("d:"+x.id,x.name)}</td></tr>`).join("")}</tbody></table></div>`;
@@ -1053,7 +1129,7 @@ function fxMenuHTML(){
     return `<div class="fx-menu" id="fxmenu" role="menu" style="left:${S.menu.x}px;top:${S.menu.y}px">${items.map(([a,l,c2,extra])=>`<button role="menuitem" class="${c2||""}" data-act="${a}" ${extra||""}><span>${esc(l)}</span></button>`).join("")}</div>`; }
   const k=S.menu.k, x=fxGet(k); if(!x) return "";
   const items=k.startsWith("f:")?[["fxgo",t("fxOpen"),"",`data-id="${x.id}"`],["fxrename",t("fxRename"),"","","F2"],["fxmove",t("fxMove")],["fxdel",t("del"),"danger","","Del"]]
-    :[["pvopen",t("preview"),"",`data-id="${x.id}" ${x.usable?"":"disabled"}`],["fxrename",t("fxRename"),"","","F2"],["fxmove",t("fxMove")],["fxreplace",t("replace"),"",x.status==="processing"?"disabled":""],["fxdel",t("del"),"danger",x.status==="processing"?"disabled":"","Del"]];
+    :[["pvopen",t("preview"),"",`data-id="${x.id}" ${x.usable?"":"disabled"}`]].concat(x.kind==="img"?[["itemedit",t("itEdit"),"",x.status==="processing"||!x.usable?"disabled":""]]:[]).concat([["fxrename",t("fxRename"),"","","F2"],["fxmove",t("fxMove")],["fxreplace",t("replace"),"",x.status==="processing"?"disabled":""],["fxdel",t("del"),"danger",x.status==="processing"?"disabled":"","Del"]]);
   return `<div class="fx-menu" id="fxmenu" role="menu" style="left:${S.menu.x}px;top:${S.menu.y}px">${items.map(([a,l,c,extra,key])=>`<button role="menuitem" class="${c||""}" data-act="${a}" data-k="${k}" ${extra||""}><span>${l}</span>${key?`<small>${key}</small>`:""}</button>`).join("")}</div>`;
 }
 function fxDestHTML(M){   /* 可以搬去的地方：最上層和所有資料夾；資料夾不能搬進自己或自己底下 */
@@ -1072,7 +1148,7 @@ function pvListHTML(){
 function pvDocHTML(){
   const P=S.pv, d=P.doc;
   if(d.kind==="docx") return `<div class="dxsheet pv">${P.chunks.map(c=>{ const hit=P.hits&&P.hits[c.cid]; return `<button class="dxp ${P.sel===c.cid?"on":""} ${c.enabled?"":"isoff"} ${hit?"hit":""}" data-act="pvpick" data-c="${c.cid}"><i>${c.n}</i>${esc(c.text||"")}</button>`; }).join("")}</div>`;
-  if(d.kind==="img") return `<div class="photo"><img src="/api/docs/${d.id}/page/1.png?v=${P.stamp}" alt="${esc(d.name)}" style="display:block;width:100%;height:auto"><p><b>${t("caption")}</b><br>${esc(d.caption||"")}</p></div>`;
+  if(d.kind==="img") return `<div class="photo"><img src="/api/docs/${d.id}/page/1.png?v=${P.stamp}" alt="${esc(d.name)}" style="display:block;width:100%;height:auto">${itemDlHTML(d.item)}${d.caption?`<p><b>${t("caption")}</b><br>${esc(d.caption)}</p>`:""}</div>`;
   const here=P.chunks.filter(c=>c.rects[P.page]); const lab=d.labels[P.page-1];
   return `<div class="pvnav"><button class="btn small" data-act="pvpage" data-d="-1" ${P.page<=1?"disabled":""}>${t("pvPrev")}</button><span>${t("pvPage")(P.page,d.pages)}${lab!=null?` (${t("pvPrinted")(esc(lab))})`:""}</span><button class="btn small" data-act="pvpage" data-d="1" ${P.page>=d.pages?"disabled":""}>${t("pvNext")}</button></div>
     <div class="pagesheet"><img src="/api/docs/${d.id}/page/${P.page}.png?v=${P.stamp}" alt="${esc(d.name)}, ${t("page")} ${P.page}">${here.map(c=>{ const r=c.rects[P.page], hit=P.hits&&P.hits[c.cid]; return `<button class="pf ${P.sel===c.cid?"on":""} ${c.enabled?"":"isoff"} ${hit?"hit":""}" data-act="pvpick" data-c="${c.cid}" title="#${c.n}" style="left:${r[0]*100}%;top:${r[1]*100}%;width:${r[2]*100}%;height:${r[3]*100}%"><i>${c.n}</i></button>`; }).join("")}</div>`;
@@ -1133,7 +1209,7 @@ function analyseHTML(M){   /* 上傳後的分析：數字來自後端，說明�
 }
 
 /* ---------- 管理：設定 ---------- */
-const SET_LABEL={chatModel:"setChat",embModel:"setEmb",numCtx:"setCtx",mode:"setMode",topk:"setTopk",fbOn:"setFbShort",fbRounds:"setFbRounds",ctxNeighbors:"setNb",memN:"setMemN",memRewrite:"setMemRewrite",cutDefault:"setCutDefault",fxSize:"setFx",fxOver:"setOver",maxWords:"setMax",citeMode:"setCite"};
+const SET_LABEL={chatModel:"setChat",embModel:"setEmb",numCtx:"setCtx",mode:"setMode",topk:"setTopk",fbOn:"setFbShort",fbRounds:"setFbRounds",ctxNeighbors:"setNb",memN:"setMemN",memRewrite:"setMemRewrite",cutDefault:"setCutDefault",fxSize:"setFx",fxOver:"setOver",maxWords:"setMax",citeMode:"setCite",itemMode:"setItems",itemSim:"setItemSim"};
 async function loadSettings(){ S.set=await api("GET","/api/settings"); S.setDraft={...S.set.settings}; S.setTried=false; }
 const setChanged=()=>S.set?Object.keys(SET_LABEL).filter(k=>S.setDraft[k]!==S.set.settings[k]):[];
 const setDirty=()=>S.view==="settings"&&setChanged().length>0;
@@ -1163,6 +1239,8 @@ function viewSettings(){
     <section class="setcard"><h2>${t("setFind")}</h2>${sel("mode",[["kw",t("modeKw")],["emb",t("modeEmb")],["both",t("modeBoth")]])}${num("topk")}${ck("fbOn")}${num("fbRounds")}<div id="fbHelp">${setFbHelpHTML()}</div>${num("ctxNeighbors")}<p class="sethelp">${t("setNbHelp")}</p></section>
     <section class="setcard"><h2>${t("setMem")}</h2>${num("memN")}<p class="sethelp">${t("setMemHelp")}</p>${ck("memRewrite","setMemRewriteHelp")}</section>
     <section class="setcard"><h2>${t("setCite")}</h2><div class="cutopts" role="radiogroup" aria-label="${t("setCite")}">${[["side","citeSide","citeSideHelp"],["always","citeAlways","citeAlwaysHelp"]].map(([v,a,b])=>`<label class="cutopt ${d.citeMode===v?"on":""}"><input type="radio" name="citeMode" value="${v}" data-change="set" data-k="citeMode" ${d.citeMode===v?"checked":""}><span><b>${t(a)}</b><small>${t(b)}</small></span></label>`).join("")}</div></section>
+    <section class="setcard"><h2>${t("setItems")}</h2><div class="cutopts" role="radiogroup" aria-label="${t("setItems")}">${[["match","itemMatch","itemMatchHelp"],["pick","itemPick","itemPickHelp"],["off","itemOff","itemOffHelp"]].map(([v,a,b])=>`<label class="cutopt ${d.itemMode===v?"on":""}"><input type="radio" name="itemMode" value="${v}" data-change="set" data-k="itemMode" ${d.itemMode===v?"checked":""}><span><b>${t(a)}</b><small>${t(b)}</small></span></label>`).join("")}</div>
+      ${d.itemMode==="match"?`${num("itemSim")}<p class="sethelp">${t("setItemSimHelp")}</p>`:""}</section>
     <section class="setcard"><h2>${t("setCut")}</h2>${sel("cutDefault",[["auto",t("cutAuto")]].concat(CUTS.map(c=>[c,t(CUTKEY[c])])))}<p class="sethelp">${t("setCutHelp")}</p>${num("fxSize")}${num("fxOver")}${num("maxWords")}</section>
   </div>
   <div id="setWarnBox">${setWarnHTML()}</div>
@@ -1190,12 +1268,13 @@ function viewModal(){
     h=`<h2>${x?t("replaceOf")(esc(x.name)):t("upload")}</h2>${err}<div data-form="upload">
     <div class="field"><span>${t("chooseFile")}</span><input name="file" id="fileIn" type="file" accept=".pdf,.png,.jpg,.jpeg,.docx" data-change="pickfile" class="sr" tabindex="-1" aria-hidden="true">
       <div class="filepick"><button type="button" class="btn" data-act="pickbtn" data-autofocus>${t("chooseBtn")}</button><span id="fileName">${t("noFile")}</span></div><small>${t("fileTypes")}</small></div>
-    <label class="field" id="capfield" ${M.isImg?"":"hidden"}><span>${t("captionLabel")}</span><textarea name="cap">${esc(M.cap||"")}</textarea><small>${t("captionHelp")}</small></label>
+    <div id="capfield" ${M.isImg?"":"hidden"}>${itemFieldsHTML(M.item,M.cap)}</div>
     <div class="row"><button type="button" class="btn" data-act="closemodal">${t("cancel")}</button><button type="button" class="btn primary" data-act="submit" ${M.wait?"disabled":""}>${M.wait?t("loading")+"…":x?t("startReplace"):t("startUpload")}</button></div></div>`; }
   if(M.type==="analyse") h=analyseHTML(M);
-  if(M.type==="dropimg") h=`${S.upTotal>1?`<p class="fx-qpos">${t("fxQueue")(M.pos,S.upTotal)}</p>`:""}<h2>${t("fxCaptionFor")(esc(M.file.name))}</h2>${err}<div data-form="dropimg"><label class="field"><span>${t("captionLabel")}</span><textarea name="cap" data-autofocus></textarea><small>${t("captionHelp")}</small></label>
+  if(M.type==="dropimg") h=`${S.upTotal>1?`<p class="fx-qpos">${t("fxQueue")(M.pos,S.upTotal)}</p>`:""}<h2>${t("fxDetailsFor")(esc(M.file.name))}</h2>${err}<div data-form="dropimg">${itemFieldsHTML(null,"",true)}
     <div class="row"><button type="button" class="btn" data-act="upskip">${t("fxSkip")}</button><button type="button" class="btn primary" data-act="submit">${t("startUpload")}</button></div></div>`;
   if(M.type==="upload"&&M.queued) h=`<p class="fx-qpos">${t("fxQueue")(M.pos,S.upTotal)}</p><h2>${t("loading")}…</h2>`;
+  if(M.type==="itemedit"){ const x=S.manuals.find(a=>a.id===M.id); h=`<h2>${t("itEditOf")(esc(x.name))}</h2>${err}<div data-form="itemedit">${itemFieldsHTML(x.item,x.caption,true)}${two(t("save"))}</div>`; }
   if(M.type==="newFolder") h=`<h2>${t("fxNewFolder")}</h2>${err}<div data-form="newFolder"><label class="field"><span>${t("fxFolderName")}</span><input name="name" autocomplete="off" data-autofocus></label>${two(t("create"))}</div>`;
   if(M.type==="fxrename"){ const x=fxGet(M.k); h=`<h2>${t("fxRenameOf")(esc(x.name))}</h2>${err}<div data-form="fxrename"><label class="field"><span>${t("fxNewName")}</span><input name="name" value="${esc(x.name)}" autocomplete="off" data-autofocus data-select></label>${two(t("save"))}</div>`; }
   if(M.type==="fxmove"){ const x=fxGet(M.k); h=`<h2>${t("fxMoveOf")(esc(x.name))}</h2>${err}<p>${t("fxMoveLead")}</p><div data-form="fxmove">${fxDestHTML(M)}${two(t("fxMove"))}</div>`; }
@@ -1332,6 +1411,10 @@ document.addEventListener("click",async e=>{
     else if(a==="fxtw"){ const id=+el.dataset.id; S.fopen.has(id)?S.fopen.delete(id):S.fopen.add(id); render(); }
     else if(a==="fxview"){ S.fview=el.dataset.v; try{ localStorage.setItem("fview",S.fview); }catch(_){ } render(); }
     else if(a==="fxrename"||a==="fxmove"){ S.modal={type:a,k:el.dataset.k}; render(); }
+    else if(a==="itemedit"){ S.modal={type:"itemedit",id:+el.dataset.k.slice(2)}; render(); }
+    else if(a==="itzoom"){ S.zoom={m:+el.dataset.m,i:+el.dataset.i}; render(); }
+    else if(a==="zoomclose"){ if(el.classList.contains("lightbox")&&e.target.closest("figure")) return; S.zoom=null; render(); }
+    else if(a==="sugpick"){ sugPick(+el.dataset.i); }
     else if(a==="fxreplace"){ S.modal={type:"upload",id:+el.dataset.k.slice(2)}; render(); }
     else if(a==="fxdel"){ const k=el.dataset.k; S.modal=k.startsWith("f:")?{type:"delFolder",k}:{type:"delDoc",id:+k.slice(2)}; render(); }
     else if(a==="delfolder"){ const M=S.modal, x=fxGet(M.k); try{ await api("DELETE","/api/folders/"+x.id); }catch(er){ M.err=er.message; render(); return; } if(S.cur===x.id) S.cur=x.parent||null; S.modal=null; await loadManuals(); await refreshMe(); render(); }
@@ -1400,9 +1483,10 @@ async function submitForm(f){
   const d={}; f.querySelectorAll("[name]").forEach(el=>{ if(el.type!=="file") d[el.name]=el.value; }); const kind=f.dataset.form;
   try{
     if(kind==="setup"||kind==="login"){ await api("POST","/api/"+kind,d); S.err=null; S.phase="loading"; render(); await boot(); }
-    else if(kind==="ask"){ const q=d.q; if(!q.trim()) return; await ask(q); }
+    else if(kind==="ask"){ const q=d.q; sugClose(); if(!q.trim()) return; await ask(q); }
     else if(kind==="pvtest"){ S.pv.q=d.q.trim(); if(!S.pv.q){ S.pv.hits=null; render(); return; } const r=await pvTest(); if(r.hits.length){ const c=S.pv.chunks.find(x=>x.cid===r.hits[0].cid); S.pv.sel=c.cid; S.pv.page=c.pages[0]; } S.err=null; render(); pvFocusList(); }
-    else if(kind==="dropimg"){ const M=S.modal; if(!d.cap.trim()) throw new Error("Images need a caption."); const hd={"X-Filename":encodeURIComponent(M.file.name),"X-Caption":encodeURIComponent(d.cap.trim())}; if(M.folder!=null) hd["X-Folder-Id"]=String(M.folder);
+    else if(kind==="itemedit"){ const it=itemFrom(d); if(!itemOk(it,d.cap)) throw new Error(t("itNeedOne")); await api("PUT","/api/docs/"+S.modal.id+"/item",{item:it,caption:d.cap.trim()}); S.modal=null; await loadManuals(); render(); pollManuals(); }
+    else if(kind==="dropimg"){ const M=S.modal, it=itemFrom(d); if(!itemOk(it,d.cap)) throw new Error(t("itNeedOne")); const hd={"X-Filename":encodeURIComponent(M.file.name),"X-Caption":encodeURIComponent(d.cap.trim()),"X-Item":encodeURIComponent(JSON.stringify(it))}; if(M.folder!=null) hd["X-Folder-Id"]=String(M.folder);
       await api("POST","/api/docs/image",undefined,{headers:hd,body:M.file}); await fxNextUpload(); }
     else if(kind==="newFolder"){ const r=await api("POST","/api/folders",{name:d.name,parent:S.cur}); if(S.cur!=null) S.fopen.add(S.cur); S.modal=null; await loadManuals(); render(); }
     else if(kind==="fxrename"){ const k=S.modal.k, id=+k.slice(2); await api("PATCH",(k.startsWith("f:")?"/api/folders/":"/api/docs/")+id,{name:d.name}); S.modal=null; await loadManuals(); await refreshMe(); render(); }
@@ -1414,8 +1498,8 @@ async function submitForm(f){
       if(!file){ M.err=t("needFile"); M.cap=d.cap; render(); return; }
       const ext=(/\.([a-z0-9]+)$/i.exec(file.name)||[])[1]||""; const isImg=/^(png|jpe?g)$/i.test(ext), isPdf=/^pdf$/i.test(ext), isDocx=/^docx$/i.test(ext);
       if(!isImg&&!isPdf&&!isDocx){ M.err=t("badType"); M.cap=d.cap; render(); return; }
-      if(isImg){ if(!d.cap.trim()){ M.err=t("needCaption"); M.isImg=true; render(); return; }
-        const hd={"X-Filename":encodeURIComponent(file.name),"X-Caption":encodeURIComponent(d.cap.trim())}; if(M.id) hd["X-Replace-Id"]=String(M.id); else if(S.cur!=null) hd["X-Folder-Id"]=String(S.cur);
+      if(isImg){ const it=itemFrom(d); if(!itemOk(it,d.cap)){ showFormErr(f,t("itNeedOne")); return; }   /* 就地提示，不重畫，選好的檔案和填的字才不會不見 */
+        const hd={"X-Filename":encodeURIComponent(file.name),"X-Caption":encodeURIComponent(d.cap.trim()),"X-Item":encodeURIComponent(JSON.stringify(it))}; if(M.id) hd["X-Replace-Id"]=String(M.id); else if(S.cur!=null) hd["X-Folder-Id"]=String(S.cur);
         await api("POST","/api/docs/image",undefined,{headers:hd,body:file}); S.modal=null; await loadManuals(); render(); pollManuals(); return; }
       if(isDocx){ M.wait=true; M.err=null; render();
         try{ await sendWord(file,M.id?{"X-Replace-Id":String(M.id)}:(S.cur!=null?{"X-Folder-Id":String(S.cur)}:{})); }catch(er){ M.wait=false; M.err=er.message; M.cap=d.cap; render(); return; }
@@ -1457,17 +1541,26 @@ document.addEventListener("drop",e=>{
   if(!tg||S.drag==null||tg.pane||!fxCanDrop(S.drag,tg.dest)) return; e.preventDefault(); const k=S.drag; S.drag=null; fxMoveTo(k,tg.dest);
 });
 document.addEventListener("input",e=>{
-  if(e.target.id==="q"){ S.draft=e.target.value; autosize(); syncComposer(); }
+  if(e.target.id==="q"){ S.draft=e.target.value; autosize(); syncComposer(); sugFetch(); }
   if(e.target.id==="pvfind"){ S.pv.find=e.target.value; document.getElementById("pvlist").innerHTML=pvListHTML(); }
   if(e.target.id==="pvq"){ S.pv.q=e.target.value; }
   if(e.target.id==="spfind"){ S.scopeFind=e.target.value; const r=document.getElementById("sprows"); r.innerHTML=scopeRows(); r.querySelectorAll('[data-ind="true"]').forEach(x=>x.indeterminate=true); }
   if(e.target.dataset.change==="set"&&e.target.type==="number"){ S.setDraft[e.target.dataset.k]=e.target.value.trim()===""?NaN:Number(e.target.value); S.setSavedFlash=false; syncSettings(); }
 });
+document.addEventListener("mousedown",e=>{ if(e.target.closest("#sug")) e.preventDefault(); });   /* 點推薦字時焦點留在輸入框 */
+document.addEventListener("focusout",e=>{ if(e.target.id==="q") setTimeout(()=>{ if(document.activeElement&&document.activeElement.id!=="q") sugClose(); },0); });
 document.addEventListener("keydown",e=>{
+  if(e.target.id==="q"&&SG.items.length&&!e.isComposing){
+    if(e.key==="ArrowDown"||e.key==="ArrowUp"){ e.preventDefault(); const n=SG.items.length; SG.i=e.key==="ArrowDown"?(SG.i+1)%n:(SG.i<=0?n-1:SG.i-1); sugDraw(); return; }
+    if(e.key==="Tab"&&!e.shiftKey){ e.preventDefault(); sugPick(SG.i>=0?SG.i:0); return; }
+    if(e.key==="Enter"&&!e.shiftKey&&SG.i>=0){ e.preventDefault(); sugPick(SG.i); return; }
+    if(e.key==="Escape"){ e.preventDefault(); sugClose(); return; }
+  }
   if(e.key==="Enter"&&!e.isComposing&&(e.target.matches("input:not([type=file])")||(e.target.id==="q"&&!e.shiftKey))){ const f=e.target.closest("[data-form]"); if(f){ e.preventDefault(); submitForm(f); } return; }
   if(S.view==="manuals"&&!S.pv&&!S.modal&&(e.key==="F2"||e.key==="Delete")&&!e.target.matches("input,textarea")){   /* 焦點在某個項目上時：F2 更名、Delete 刪除 */
     const it=e.target.closest("[data-item]"); if(it){ e.preventDefault(); fxCloseMenu(); const k=it.dataset.item; S.modal=e.key==="F2"?{type:"fxrename",k}:(k.startsWith("f:")?{type:"delFolder",k}:{type:"delDoc",id:+k.slice(2)}); render(); } return; }
   if(e.key!=="Escape") return;
+  if(S.zoom){ S.zoom=null; render(); return; }
   if(S.modal&&(S.modal.queued||S.modal.type==="dropimg")){ fxStopQueue(); return; }
   if(S.menu){ S.menu=null; const m=document.getElementById("fxmenu"); if(m) m.remove(); }
   else if(S.scopeOpen){ S.scopeOpen=false; const p=document.getElementById("sppop"); if(p) p.remove(); const b=document.getElementById("spbtn"); if(b){ b.setAttribute("aria-expanded","false"); b.focus(); } }
