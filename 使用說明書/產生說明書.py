@@ -1,4 +1,4 @@
-"""把截圖和中文說明組成 PDF 使用說明書。
+"""把截圖和英文說明組成 PDF 使用說明書（給客戶看，所以說明文字是英文）。
 用法：python3 產生說明書.py <截圖資料夾> <輸出的 PDF>
 截圖由 截圖程式.py 產生（紅圈和數字已經畫在圖上，說明裡的步驟編號對應圖上的數字）。
 """
@@ -26,260 +26,279 @@ def steps(*xs):
 
 
 def tip(x):
-    return f"<div class='tip'><b>提醒</b>{x}</div>"
+    return f"<div class='tip'><b>Tip</b>{x}</div>"
 
 
 def term(lines):
-    return "<div class='term'><div class='bar'><i></i><i></i><i></i><span>示意圖：終端機視窗</span></div><pre>" + "\n".join(lines) + "</pre></div>"
+    return "<div class='term'><div class='bar'><i></i><i></i><i></i><span>Illustration: Terminal window</span></div><pre>" + "\n".join(lines) + "</pre></div>"
 
 
 def finder(names):
-    return ("<div class='finder'><div class='bar'><i></i><i></i><i></i><span>示意圖：資料夾</span></div><div class='files'>" +
+    return ("<div class='finder'><div class='bar'><i></i><i></i><i></i><span>Illustration: the assistant's folder</span></div><div class='files'>" +
             "".join(f"<div class='f {'hi' if hi else ''}'><div class='ic'>{'⚙' if n.endswith('.command') else '📁' if '.' not in n else '📄'}</div>{n}</div>" for n, hi in names) +
             "</div></div>")
 
 
 FOLDER = [("app", False), ("data", False), ("Start.command", True), ("Stop.command", True), ("Autostart On.command", True), ("Autostart Off.command", True), ("README.md", False), ("requirements.txt", False), ("run.py", False)]
 
-CH = []   # (部分, 標題, 內容)
+CH = []   # (part, title, content)
 
-# ---------------- 第一部分 安裝與啟動
-CH.append(("安裝與啟動", "開始之前要準備的東西", f"""
-<p>這套系統完全在你的 Mac 上執行，文件和問題都不會送到外面。第一次安裝前，請先準備好下面三樣：</p>
-<table class='req'><tr><th>要準備的</th><th>怎麼準備</th></tr>
-<tr><td>Python 3.9 以上</td><td>到 python.org 下載安裝（Mac 內建的通常太舊）。</td></tr>
-<tr><td>Ollama</td><td>到 ollama.com 下載 Ollama 的 App 安裝。它負責在這台 Mac 上執行模型。</td></tr>
-<tr><td>模型</td><td>打開「終端機」App，各貼一行、按 Enter，等它下載完：<br>
-<code>ollama pull phi4-mini</code>（回答問題用）<br><code>ollama pull nomic-embed-text</code>（找資料用）<br>
-<code>ollama pull gemma4:e4b</code>（只有 Test 分頁出題時用，可以晚點再裝）</td></tr></table>
-{tip("第一次安裝需要連網路下載套件和模型；裝好之後，平常使用不需要網路。")}
+# ---------------- Part 1: Install and start
+CH.append(("Install and start", "What you need first", f"""
+<p>The assistant runs entirely on your Mac. Your documents and questions never leave it. Before the first install, get these three things ready:</p>
+<table class='req'><tr><th>What</th><th>How to get it</th></tr>
+<tr><td>Python 3.9 or newer</td><td>Download and install it from python.org (the version that comes with the Mac is usually too old).</td></tr>
+<tr><td>Ollama</td><td>Download the Ollama app from ollama.com and install it. It runs the AI models on this Mac.</td></tr>
+<tr><td>The models</td><td>Open the <b>Terminal</b> app, paste each line below, press Return and wait for the download to finish:<br>
+<code>ollama pull phi4-mini</code> (writes the answers)<br><code>ollama pull nomic-embed-text</code> (finds the right passages)<br>
+<code>ollama pull gemma4:e4b</code> (only used by the Test page to write questions; you can add it later)</td></tr></table>
+{tip("The first install needs the internet to download the packages and models. After that, everyday use works without the internet.")}
 """))
-CH.append(("安裝與啟動", "把系統放到 Mac 上", f"""
-<p>從 GitHub 下載後，把「正式版」資料夾放到你想放的位置（例如「文件」裡），資料夾裡會有這些檔案：</p>
+CH.append(("Install and start", "Put the assistant on your Mac", f"""
+<p>After downloading, put the assistant's folder where you want to keep it (for example in Documents). The folder contains these files:</p>
 {finder(FOLDER)}
-<p>從網路下載的檔案，macOS 會擋住不讓你點兩下執行。第一次（以及每次更新後）要做一次：</p>
-{steps("打開「終端機」App。", "輸入 <code>cd </code>（cd 後面有一個空格），然後把「正式版」資料夾拖進終端機視窗，按 Enter。",
-       "貼上這一行，按 Enter：<br><code>xattr -dr com.apple.quarantine . &amp;&amp; chmod +x *.command</code>",
-       "沒有出現任何訊息就是成功了。")}
+<p>The four files marked in red are the ones you double-click: <b>Start</b>, <b>Stop</b>, <b>Autostart On</b> and <b>Autostart Off</b>.</p>
+{tip("Keep the whole folder together. The <i>data</i> folder inside it holds all accounts, documents and conversations.")}
 """))
-CH.append(("安裝與啟動", "啟動：點兩下 Start", f"""
-{steps("在「正式版」資料夾裡點兩下 <b>Start</b>。", "會跳出一個終端機視窗。第一次會自動安裝，要等幾分鐘；之後每次只要幾秒。",
-       "準備好後，瀏覽器會自己打開系統的網址 <code>http://127.0.0.1:8000</code>。可以把這個網址加到書籤。")}
+CH.append(("Install and start", "If the Mac blocks Start", f"""
+<p>macOS protects you from files downloaded from the internet. The first time you double-click <b>Start</b> (or Stop, Autostart On, Autostart Off), the Mac may refuse to open it and say it cannot check the file for malicious software. This is expected for files that are not from the App Store. Use one of the two ways below. <b>Way 1 is recommended</b>, because it unblocks all four files at once.</p>
+<h3>Way 1: unblock the whole folder in Terminal (recommended)</h3>
+{steps("Open the <b>Terminal</b> app (in Applications &gt; Utilities, or search for it with Spotlight).",
+       "Type <code>cd</code> followed by a space. Do not press Return yet.",
+       "Drag the assistant's folder from Finder into the Terminal window. Its location appears after <code>cd</code>. Now press Return.",
+       "Paste this line and press Return:<br><code>xattr -dr com.apple.quarantine . &amp;&amp; chmod +x *.command</code>",
+       "If nothing is printed, it worked. Double-click <b>Start</b> again.")}
+{term(["$ cd /Users/amy/Documents/Manual\\ Assistant", "$ xattr -dr com.apple.quarantine . && chmod +x *.command", "$"])}
+<h3>Way 2: allow one file in System Settings</h3>
+<p>Use this right after the Mac has blocked a file. It allows only that one file, so you may need to repeat it for Stop, Autostart On and Autostart Off.</p>
+{steps("Double-click <b>Start</b> once and close the warning (click <b>Done</b> or <b>OK</b>; do not move it to the Bin).",
+       "Choose Apple menu &gt; <b>System Settings</b>, then click <b>Privacy &amp; Security</b> in the sidebar. Scroll down to the <b>Security</b> section.",
+       "You will see a message that Start.command was blocked. Click <b>Open Anyway</b>. This button only appears for about an hour after the file was blocked.",
+       "Enter your Mac login password and click OK. From now on, Start opens with a normal double-click.")}
+<p>On older macOS versions (macOS 14 Sonoma and earlier) you can instead hold the Control key, click <b>Start</b>, choose <b>Open</b>, then click <b>Open</b> again.</p>
+{tip("Do this again every time you update the assistant by copying new files into the folder, because new downloaded files are blocked again. Your data is not affected.")}
+"""))
+CH.append(("Install and start", "Start: double-click Start", f"""
+{steps("In the assistant's folder, double-click <b>Start</b>.",
+       "A Terminal window opens. The first time, it sets itself up, which takes a few minutes. After that it takes only seconds.",
+       "When it is ready, your browser opens the assistant at <code>http://127.0.0.1:8000</code>. You can bookmark this address.")}
 {term(["  Manual Assistant", "  ----------------", "", "  First start: setting things up. This takes a few minutes and needs the internet once.", "", "  Setup finished.", "", "  Ollama is running.", "  Models found: 2 for answering, 1 for matching.", "", "  Starting. Keep this window open while you use the assistant.", "", "  Started: http://127.0.0.1:8000"])}
-{tip("這個終端機視窗開著，系統就在執行；用的時候不要關掉它。已經在執行時再點一次 Start，不會開第二個，只會把瀏覽器打開。")}
-<p>如果視窗裡出現 <i>No answer model was found</i> 或 <i>No matching model was found</i>，表示少了模型，照「開始之前要準備的東西」裝好再點 Start。</p>
+{tip("While this Terminal window is open, the assistant is running. Do not close it while people are using the assistant. Double-clicking Start again while it is already running does not start a second copy; it only opens the browser.")}
+<p>If the window says <i>No answer model was found</i> or <i>No matching model was found</i>, a model is missing. Install it as described in “What you need first”, then double-click Start again.</p>
+<p>If the Mac refuses to open Start, see “If the Mac blocks Start”.</p>
 """))
-CH.append(("安裝與啟動", "停止", f"""
-<p>兩種方法都可以：</p>
-{steps("把 Start 跳出來的那個終端機視窗關掉；或", "在「正式版」資料夾裡點兩下 <b>Stop</b>，看到 <i>Stopped.</i> 就完成了。")}
-{tip("停止不會刪掉任何資料。帳號、文件、對話都存在資料夾裡的 data，下次啟動都還在。")}
+CH.append(("Install and start", "Stop", f"""
+<p>Either way works:</p>
+{steps("Close the Terminal window that Start opened, or", "double-click <b>Stop</b> in the assistant's folder. When it says <i>Stopped.</i>, you are done.")}
+{tip("Stopping never deletes anything. Accounts, documents and conversations are kept in the data folder and are all there the next time you start.")}
 """))
-CH.append(("安裝與啟動", "開機自動啟動（正式要用的電腦才需要）", f"""
-<p>打開之後，這台 Mac 一登入就會在背景啟動，不會跳出視窗；萬一當掉，約 4 秒後會自己重新啟動。網址一樣是 <code>http://127.0.0.1:8000</code>。</p>
-<h3>打開</h3>
-{steps("先點兩下 <b>Start</b>，等它裝好、瀏覽器打開過一次（第一次要裝東西，只需要做一次）。", "關掉 Start 的終端機視窗。",
-       "點兩下 <b>Autostart On</b>。", "視窗出現 <i>Autostart is on.</i> 就完成了，按 Return 關掉視窗。", "用瀏覽器打開 <code>http://127.0.0.1:8000</code> 確認可以用。")}
+CH.append(("Install and start", "Start automatically when the Mac starts (for the Mac you use every day)", f"""
+<p>When this is on, the assistant starts in the background every time someone logs in to this Mac, without opening any window. If it ever crashes, it restarts by itself within a few seconds. The address stays <code>http://127.0.0.1:8000</code>. A computer you only use for trying things out does not need this.</p>
+<h3>Turn it on</h3>
+{steps("Double-click <b>Start</b> once and wait until the browser opens (this sets things up and is needed only once).", "Close the Terminal window that Start opened.",
+       "Double-click <b>Autostart On</b>.", "When the window says <i>Autostart is on.</i>, press Return to close it.", "Open <code>http://127.0.0.1:8000</code> in the browser to check that it works.")}
 {term(["  Manual Assistant", "  ----------------", "", "  Autostart is on. The assistant now runs in the background at http://127.0.0.1:8000", "  and starts by itself after you log in. To turn it off, double-click Autostart Off.", "", "  Press Return to close."])}
-<h3>關掉</h3>
-{steps("點兩下 <b>Autostart Off</b>。", "視窗出現 <i>Autostart is off</i> 就完成了，背景那一個也會一起停止。", "之後要用，就照平常點兩下 Start。")}
-{tip("打開自動啟動時，點 Stop 停不住它（停了會自己再起來），要停就點 Autostart Off。<br>把資料夾搬到別的地方之後，要先點 Autostart Off、再點 Autostart On。<br>Ollama 也要設成開機啟動（Ollama 的 App 預設就會）。")}
+<h3>Turn it off</h3>
+{steps("Double-click <b>Autostart Off</b>.", "When the window says <i>Autostart is off</i>, you are done. The assistant running in the background stops too.", "To use the assistant again, double-click Start as usual.")}
+{tip("While Autostart is on, Stop cannot stop the assistant (it starts again by itself). Use Autostart Off instead.<br>If you move the folder somewhere else, double-click Autostart Off and then Autostart On again.<br>Ollama must also start when the Mac starts (the Ollama app does this by default).")}
 """))
 
-# ---------------- 第二部分 第一次使用
-CH.append(("第一次使用", "設定管理員帳號", f"""
-<p>第一次打開網址時，會要你建立第一個管理員。這個畫面只會出現一次，系統沒有預設密碼。</p>
+# ---------------- Part 2: First use
+CH.append(("First use", "Create the administrator account", f"""
+<p>The first time you open the address, the assistant asks you to create the first administrator. This screen appears only once. There is no default password.</p>
 {img("01_setup")}
-{steps("帳號（登入時用，例如 admin）。", "名字（畫面右上角會顯示）。", "密碼，至少 8 個字。", "按 <b>Create administrator</b>。")}
-{tip("右上角的 EN／BM 可以切換英文和馬來文。")}
+{steps("Username (used to sign in, for example admin).", "Name (shown at the top right).", "Password, at least 8 characters.", "Click <b>Create administrator</b>.")}
+{tip("EN / BM at the top right switches the screens between English and Malay.")}
 """))
-CH.append(("第一次使用", "登入、登出", f"""
+CH.append(("First use", "Sign in and sign out", f"""
 {img("03_login")}
-{steps("帳號。", "密碼。", "按 <b>Sign in</b>。")}
-<p>要登出，按畫面右上角的 <b>Sign out</b>。</p>
+{steps("Username.", "Password.", "Click <b>Sign in</b>.")}
+<p>To sign out, click <b>Sign out</b> at the top right.</p>
 """))
-CH.append(("第一次使用", "畫面上的分頁", f"""
+CH.append(("First use", "The pages", f"""
 {img("02_tabs")}
-<table class='req'><tr><th>分頁</th><th>做什麼</th><th>誰看得到</th></tr>
-<tr><td>Ask</td><td>問問題、看回答和出處、對話記錄</td><td>所有人</td></tr>
-<tr><td>Users</td><td>新增帳號、改身分、停用、重設密碼</td><td>管理員</td></tr>
-<tr><td>Access</td><td>設定每個人看得到哪些文件</td><td>管理員</td></tr>
-<tr><td>Documents</td><td>放入手冊、圖片、連結，管理資料夾</td><td>管理員</td></tr>
-<tr><td>Test</td><td>自動出題，檢查一份文件答得準不準</td><td>管理員</td></tr>
-<tr><td>Settings</td><td>選模型、調整找資料和出圖的方式</td><td>管理員</td></tr></table>
+<table class='req'><tr><th>Page</th><th>What it is for</th><th>Who sees it</th></tr>
+<tr><td>Ask</td><td>Ask questions, read answers and sources, past conversations</td><td>Everyone</td></tr>
+<tr><td>Users</td><td>Add accounts, change roles, disable accounts, reset passwords</td><td>Administrators</td></tr>
+<tr><td>Access</td><td>Choose which documents each person can use</td><td>Administrators</td></tr>
+<tr><td>Documents</td><td>Add manuals, pictures and links; organise folders</td><td>Administrators</td></tr>
+<tr><td>Test</td><td>Let the assistant write and answer test questions to check a document</td><td>Administrators</td></tr>
+<tr><td>Settings</td><td>Choose models; adjust how passages, pictures and links are found</td><td>Administrators</td></tr></table>
 """))
-CH.append(("第一次使用", "確認用哪個模型", f"""
-<p>系統會自動各選一個模型。第一次使用時，到 <b>Settings</b> 確認一下：</p>
+CH.append(("First use", "Check which models are used", f"""
+<p>The assistant picks a model for each job by itself. On first use, check them on the <b>Settings</b> page:</p>
 {img("04_models")}
-{steps("<b>Answer model</b>：回答問題的模型，選 phi4-mini。", "<b>Matching model</b>：找資料用的模型，選 nomic-embed-text。", "改過的話，按右下角的 <b>Save</b>。")}
-{tip("換了 Matching model 再按 Save 時，系統會提醒：所有文件會重新處理一次（會自動進行）。")}
+{steps("<b>Answer model</b>: writes the answers. Choose phi4-mini.", "<b>Matching model</b>: finds the right passages. Choose nomic-embed-text.", "If you changed anything, click <b>Save</b> at the bottom right.")}
+{tip("If you change the Matching model and click Save, the assistant warns you that all files will be processed again. This happens by itself.")}
 """))
 
-# ---------------- 第三部分 放資料
-CH.append(("放資料", "建立資料夾", f"""
-<p>文件、圖片、連結都可以分資料夾放。資料夾也用來設定權限（例如某些人只看得到某個資料夾）。</p>
+# ---------------- Part 3: Adding content
+CH.append(("Adding content", "Create folders", f"""
+<p>Manuals, pictures and links can be kept in folders. Folders are also used for access (for example, some people may only see one folder).</p>
 {img("06_newfolder")}
-{steps("到 <b>Documents</b>，按 <b>New folder</b>，輸入資料夾名稱。", "按 <b>Create</b>。")}
+{steps("On the <b>Documents</b> page, click <b>New folder</b> and type a name.", "Click <b>Create</b>.")}
 {img("05_folder")}
-{steps("上方的路徑可以回到上一層；左邊是資料夾樹，點一下就打開。", "右邊是目前資料夾裡的東西。")}
-{tip("要放進某個資料夾，先打開那個資料夾，再按 Add file、Add link 或 Import items。資料夾裡可以再開資料夾；也可以把東西用滑鼠拖到別的資料夾。")}
+{steps("The path at the top takes you back up; the folder tree on the left opens a folder with one click.", "The right side shows what is in the current folder.")}
+{tip("To add something to a folder, open that folder first, then click Add file, Add link or Import items. Folders can contain folders. You can also drag items onto another folder.")}
 """))
-CH.append(("放資料", "放入手冊（PDF 或 Word）", f"""
+CH.append(("Adding content", "Add a manual (PDF or Word)", f"""
 {img("05_addfile")}
-{steps("按 <b>Add file</b>，再按 <b>Choose file</b> 選要放的手冊（PDF 或 Word 的 .docx）。", "按 <b>Add file</b>。")}
-<p>系統會先檢查檔案，建議一種切段的方式（通常選它建議的就好）：</p>
+{steps("Click <b>Add file</b>, then <b>Choose file</b>, and pick the manual (PDF or Word .docx).", "Click <b>Add file</b>.")}
+<p>The assistant checks the file first and suggests how to cut it into passages. The suggestion is usually the right choice:</p>
 {img("05_analysis")}
-{steps("按 <b>Start processing</b>。")}
-<p>處理完，卡片上的狀態會變成可以用。處理的時候大家照樣可以問問題。</p>
-{tip("同一份手冊有新版時，在卡片的「⋯」選 Replace 換掉，舊版會用到新版處理完為止。也可以直接把電腦上的檔案拖進右邊的窗格。")}
+{steps("Click <b>Start processing</b>.")}
+<p>When processing has finished, the file can be used in answers. People can keep asking questions while a file is being processed.</p>
+{tip("When there is a new edition of a manual, choose Replace in the card's “⋯” menu. People keep using the old one until the new one has finished processing. You can also drag files from your Mac straight onto the right side of the page.")}
 """))
-CH.append(("放資料", "加一張品項圖片", f"""
-<p>產品照片、耗材照片、接線圖、面板示意圖都可以放。客人問到時，系統會把相關的圖放在回答下面。</p>
+CH.append(("Adding content", "Add a product picture", f"""
+<p>Product photos, consumables, wiring diagrams and panel drawings can all be added. When a question is about them, the assistant shows the picture under the answer.</p>
 {img("07_addpic")}
-{steps("按 <b>Add file</b>，選一張 PNG 或 JPG。", "牌子（Brand）。", "型號（Model）：客人問題裡出現這個型號，就會出這張圖。同一個型號只能用在一張圖上。",
-       "描述（Description）：寫圖上是什麼、什麼時候會用到。客人沒講型號時，系統靠這段文字找圖，所以要寫得像客人會問的話。",
-       "More details（可以不填）：群組、類別、品名、料號、重量、單位、顏色。", "按 <b>Add file</b>。")}
-{tip("牌子、型號、描述至少要填一個。接線圖、面板示意圖這類沒有型號的圖，只寫描述就可以。")}
+{steps("Click <b>Add file</b> and choose a PNG or JPG picture.", "Brand.", "Model: when a question contains this model number, this picture is shown. A model number can be used on one picture only.",
+       "Description: what the picture shows and when it is needed. When a question has no model number, the assistant finds pictures by these words, so write them the way customers would ask.",
+       "More details (optional): group, category, item name, item code, weight, unit, colour.", "Click <b>Add file</b>.")}
+{tip("Fill in at least one of Brand, Model or Description. For pictures without a model number, such as wiring diagrams or panel drawings, a description is enough.")}
 """))
-CH.append(("放資料", "用表格一次匯入圖片和連結", f"""
-<p>圖片很多時，用表格一次放進去比較快。先打開要放的資料夾，再按 <b>Import items</b>。</p>
+CH.append(("Adding content", "Import many pictures and links from a table", f"""
+<p>When you have many pictures, adding them from a table is faster. Open the folder they should go into, then click <b>Import items</b>.</p>
 {img("08_import1")}
-{steps("按 <b>Download a blank table</b> 下載空白表格，用 Excel 打開填寫：一列一張圖（或一個連結）。",
-       "選填好的表格（.csv 或 .xlsx）。", "選這些圖片檔（可以一次選很多張），然後按 <b>Check</b>。")}
-<table class='req'><tr><th>欄位</th><th>要填什麼</th></tr>
-<tr><td>File</td><td>圖片的檔名，要和選的圖片檔名一模一樣（例如 PX-5800.png）。連結這欄留空。</td></tr>
-<tr><td>Link</td><td>連結的網址（http 或 https 開頭）。圖片這欄留空。</td></tr>
-<tr><td>Brand／Model／Description</td><td>牌子、型號、描述。圖片至少填一個；連結要填 Description。</td></tr>
-<tr><td>其他欄位</td><td>Group、Category、Item name、Item code、Weight、Unit、Color，可以不填。</td></tr></table>
+{steps("Click <b>Download a blank table</b> and fill it in with Excel: one row per picture (or per link).",
+       "Choose the filled-in table (.csv or .xlsx).", "Choose the pictures (you can select many at once), then click <b>Check</b>.")}
+<table class='req'><tr><th>Column</th><th>What to fill in</th></tr>
+<tr><td>File</td><td>The picture's file name, exactly as on your Mac (for example PX-5800.png). Leave empty for a link.</td></tr>
+<tr><td>Link</td><td>The web address of a link (starting with http or https). Leave empty for a picture.</td></tr>
+<tr><td>Brand / Model / Description</td><td>For a picture, fill in at least one. For a link, fill in Description.</td></tr>
+<tr><td>Other columns</td><td>Group, Category, Item name, Item code, Weight, Unit, Color: optional.</td></tr></table>
 {img("08_import2")}
-{steps("每一列都會檢查；有問題的列會標出原因（例如找不到檔名、型號重複），不會被匯入。", "確認後按 <b>Import</b>（按鈕上會寫要匯入幾個）。")}
+{steps("Every row is checked. Rows with a problem show the reason (for example, no picture with that file name, or a model number already used) and are skipped.", "Click <b>Import</b> (the button shows how many will be imported).")}
 {img("08_import3")}
-{steps("完成後會顯示匯入了幾個、略過幾列。")}
+{steps("When it has finished, it shows how many were imported and how many rows were skipped.")}
 """))
-CH.append(("放資料", "加一個連結", f"""
-<p>公司自己的網頁（例如驅動程式下載頁、保固申請表、價目表）可以加成連結。客人問到時，連結會列在回答下面。</p>
+CH.append(("Adding content", "Add a link", f"""
+<p>Your own web pages, such as a driver download page, a warranty claim form or a price list, can be added as links. When a question is about them, the link is listed under the answer.</p>
 {img("09_addlink")}
-{steps("按 <b>Add link</b>，貼上網址（要 http 或 https 開頭）。", "寫描述：這個網頁是什麼、什麼時候會用到。系統靠這段文字找連結。", "按 <b>Create</b>。")}
-{tip("連結只會列在回答下面讓客人點，不會拿來回答問題的內容。")}
+{steps("Click <b>Add link</b> and paste the address (starting with http or https).", "Write a description: what the page is and when it is needed. The assistant finds links by these words.", "Click <b>Create</b>.")}
+{tip("Links are only listed under answers for people to open. They are not used to write the answer itself.")}
 """))
-CH.append(("放資料", "改資料、搬移、刪除", f"""
-<p>每張卡片右上角都有「⋯」，按下去可以選要做什麼：</p>
+CH.append(("Adding content", "Edit, move or delete", f"""
+<p>Every card has a “⋯” button at its top right:</p>
 {img("10_menu")}
-{steps("按卡片右上角的「⋯」。", "<b>Edit details</b>：改圖片的牌子、型號、描述，或連結的網址和描述。", "<b>Move</b>：搬到別的資料夾。")}
-<p>選單裡還有 Preview（預覽）、Rename（改名）、Replace（換新版）、Delete（刪除）。</p>
+{steps("Click “⋯” on the card.", "<b>Edit details</b>: change a picture's brand, model and description, or a link's address and description.", "<b>Move</b>: move it to another folder.")}
+<p>The menu also has Preview, Rename, Replace (new edition) and Delete.</p>
 {img("10_edit")}
-{steps("改型號。", "改描述。", "按 <b>Save</b>。改完馬上生效。")}
-{img("11_move", "搬移：選要搬去的資料夾，按 Move。")}
-{tip("在卡片上按滑鼠右鍵也會出現同一個選單；也可以直接把卡片拖到左邊的資料夾。資料夾要先清空才能刪除。")}
+{steps("Change the model.", "Change the description.", "Click <b>Save</b>. The change takes effect at once.")}
+{img("11_move", "Move: choose the folder and click Move.")}
+{tip("Right-clicking a card opens the same menu. You can also drag a card onto a folder on the left. A folder must be empty before it can be deleted.")}
 """))
 
-# ---------------- 第四部分 人和權限
-CH.append(("帳號與權限", "新增使用者", f"""
+# ---------------- Part 4: People and access
+CH.append(("People and access", "Add a user", f"""
 {img("12_adduser")}
-{steps("到 <b>Users</b>，按 <b>Add user</b>，填帳號。", "名字。", "身分：<b>User</b> 只能問問題；<b>Administrator</b> 什麼都能管。", "密碼，至少 8 個字。", "按 <b>Create</b>。")}
-{img("12_users", "使用者清單：每個人旁邊可以重設密碼、停用。")}
-{tip("新增的使用者預設看得到全部文件。不給他看的，到 Access 取消勾選（下一章）。")}
+{steps("On the <b>Users</b> page, click <b>Add user</b> and enter a username.", "Name.", "Role: a <b>User</b> can only ask questions; an <b>Administrator</b> can manage everything.", "Password, at least 8 characters.", "Click <b>Create</b>.")}
+{img("12_users", "The list of users: each row has Reset password and Disable.")}
+{tip("A new user can see every document. To hide some, untick them on the Access page (next chapter).")}
 """))
-CH.append(("帳號與權限", "設定誰看得到哪些文件", f"""
+CH.append(("People and access", "Choose who can see which documents", f"""
 {img("13_access_all")}
-{steps("到 <b>Access</b>，在左邊選一個人。", "右邊勾選他看得到的資料夾或文件。新的使用者預設 <b>All manuals</b> 全部打勾。")}
-<p>要讓他看不到某個資料夾，把那個資料夾的勾取消：</p>
+{steps("On the <b>Access</b> page, choose a person on the left.", "On the right, tick the folders or files they may use. A new user starts with <b>All manuals</b> ticked.")}
+<p>To hide a folder from this person, untick it:</p>
 {img("13_access_some")}
-{steps("取消勾選的資料夾，裡面的東西他都看不到，問問題時也不會從那裡找答案、不會出那裡的圖和連結。")}
-{tip("勾整個資料夾（旁邊有 Whole folder），之後放進去的新文件他也看得到；只勾個別文件，新文件預設看不到。管理員永遠看得到全部。改了馬上生效，不用按儲存。")}
+{steps("Nothing in an unticked folder is used for this person: no answers from it, and none of its pictures or links.")}
+{tip("Ticking a whole folder (marked Whole folder) also includes files added to it later. Ticking single files does not include new files. Administrators always see everything. Changes take effect at once; there is no Save button.")}
 """))
 
-# ---------------- 第五部分 問問題
-CH.append(("問問題", "問問題、看回答", f"""
+# ---------------- Part 5: Asking
+CH.append(("Asking questions", "Ask a question and read the answer", f"""
 {img("14_ask_type")}
-{steps("到 <b>Ask</b>，在框裡打問題。", "按箭頭（或按 Enter）送出。")}
+{steps("On the <b>Ask</b> page, type your question.", "Click the arrow (or press Return).")}
 {img("14_answer")}
-{steps("回答裡的數字是出處，按下去可以看原本那一頁。", "<b>Sources</b> 列出這個回答是從哪幾份文件、哪一頁找到的。")}
-{tip("手冊裡沒有寫的，系統會回答 <i>Not found in the manual.</i>，不會亂編。輸入框左下的 <b>Look in</b> 可以只查某幾個資料夾或文件，預設是全部。回答到一半想停，按停止鍵。")}
+{steps("The numbers in the answer are sources. Click one to see the original page.", "<b>Sources</b> lists the documents and pages the answer came from.")}
+{tip("When the manuals do not say, the assistant answers <i>Not found in the manual.</i> instead of making something up. <b>Look in</b> at the bottom left of the box limits the search to some folders or files; by default it searches everything. To stop an answer halfway, click the stop button.")}
 """))
-CH.append(("問問題", "看出處的原頁面", f"""
+CH.append(("Asking questions", "See the original page", f"""
 {img("15_source")}
-{steps("右邊會打開原本那一頁，回答用到的段落用框標出來。", "看完按 <b>Close</b> 關掉。")}
-{tip("有好幾個出處時，用上方的 Previous／Next 切換。")}
+{steps("The original page opens on the right, with the passage that was used marked by a box.", "Click <b>Close</b> when you are done.")}
+{tip("When an answer has several sources, use Previous and Next at the top.")}
 """))
-CH.append(("問問題", "打字時的推薦問題", f"""
-<p>大家問過、而且答得出來的問題，會在打字時推薦給所有人，被問越多次的排越前面。</p>
+CH.append(("Asking questions", "Suggested questions while you type", f"""
+<p>Questions that people have asked and that were answered are suggested to everyone while they type. The most asked come first.</p>
 {img("16_suggest")}
-{steps("打兩個字以上，框上方會出現推薦。", "用滑鼠點一個，或用上下鍵選、按 Enter，問題會填進框裡（不會自己送出），確認後再送出。")}
-{tip("按 Tab 直接填入第一個推薦；按 Esc 關掉推薦。不想被推薦的問題，管理員可以在 Settings 刪掉（見「管理推薦問題」）。")}
+{steps("After two or more letters, suggestions appear above the box.", "Click one, or choose it with the arrow keys and press Return. The question is put into the box (it is not sent yet); send it when you are ready.")}
+{tip("Tab puts in the first suggestion; Esc closes the list. Administrators can delete suggestions they do not want (see “Manage suggested questions”).")}
 """))
-CH.append(("問問題", "回答下面的相關圖片", f"""
-<p>問題裡有某張圖的型號，或問題和某張圖的描述很像時，回答下面會出現 <b>Related items</b>。</p>
+CH.append(("Asking questions", "Pictures under the answer", f"""
+<p>When the question contains a picture's model number, or is very close to a picture's description, <b>Related items</b> appears under the answer.</p>
 {img("17_items")}
-{steps("相關的圖。按一下可以放大。")}
+{steps("The related picture. Click it to enlarge it.")}
 {img("17_zoom")}
-{steps("放大後下面會顯示牌子、型號和描述。按 Close 或 Esc 關掉。")}
+{steps("The enlarged picture shows the brand, model and description underneath. Click Close or press Esc to close it.")}
 """))
-CH.append(("問問題", "「你指的是哪一款？」", f"""
-<p>客人沒講型號、好幾張圖都差不多像時，系統不會亂出，而是列出來請客人選：</p>
+CH.append(("Asking questions", "“Which one do you mean?”", f"""
+<p>When the question has no model number and several pictures fit equally well, the assistant does not guess. It lists them and asks:</p>
 {img("18_choices")}
-{steps("<b>Which one do you mean?</b> 下面的按鈕是候選的型號，點一個就好。也可以直接打型號回答。")}
+{steps("The buttons under <b>Which one do you mean?</b> are the possible models. Click one. You can also just type the model number.")}
 {img("18_picked")}
-{steps("選了之後，回答下面就只出那一張圖。")}
+{steps("After you choose, only that picture is shown under the answer.")}
 """))
-CH.append(("問問題", "回答下面的相關連結", f"""
+CH.append(("Asking questions", "Links under the answer", f"""
 {img("19_links")}
-{steps("問題和某個連結的描述很像時，回答下面會出現 <b>Related links</b>。點一下會在新分頁打開。")}
-{tip("就算手冊裡沒有答案（回答 Not found in the manual.），相關的連結還是會列出來，例如驅動程式下載頁。")}
+{steps("When the question is close to a link's description, <b>Related links</b> appears under the answer. Click a link to open it in a new tab.")}
+{tip("Related links are shown even when the manuals have no answer (Not found in the manual.), for example a driver download page.")}
 """))
-CH.append(("問問題", "對話記錄", f"""
+CH.append(("Asking questions", "Conversations", f"""
 {img("20_convs")}
-{steps("<b>New conversation</b>：開一個新的對話。換一個新話題時建議開新對話。", "左邊列出以前的對話，點一下就打開，可以接著問。", "垃圾桶：刪掉這個對話。")}
-{tip("同一個對話裡，系統記得前面講過的型號。例如先問「PX-5800 怎麼換碳粉」，再問「它能印幾頁」，系統知道是在講 PX-5800。按 <b>Hide conversations</b> 可以把左邊收起來。")}
+{steps("<b>New conversation</b>: start a new conversation. Start a new one when you change topic.", "Earlier conversations are listed on the left. Click one to open it and continue.", "The bin icon deletes that conversation.")}
+{tip("Within one conversation, the assistant remembers the model you talked about. For example, after “How do I replace the toner in the PX-5800?”, the question “How many pages does it print?” is understood to be about the PX-5800. If it is unclear whether you mean the printer or its toner, it lists both for you to choose. <b>Hide conversations</b> folds the list away.")}
 """))
 
-# ---------------- 第六部分 管理
-CH.append(("管理與設定", "Test：檢查一份文件答得準不準", f"""
-<p>放入新手冊後，可以先讓系統自己出題、自己回答，看準不準，再給大家用。</p>
+# ---------------- Part 6: Administration
+CH.append(("Administration and settings", "Test: check how well a document is answered", f"""
+<p>After adding a new manual, you can let the assistant write test questions about it and answer them, to check it before people rely on it.</p>
 {img("21_test1")}
-{steps("選要檢查的文件。", "選出題的模型（選大一點的，例如 gemma4:e4b）。", "要出幾題手冊裡有答案的題目。", "另外再出幾題手冊裡沒有答案的題目（檢查會不會亂編）。", "按 <b>Write questions</b>，等它出完題。")}
+{steps("The document to check.", "The model that writes the questions (choose a larger one, for example gemma4:e4b).", "How many questions the document can answer.", "How many extra questions the document cannot answer (to check that nothing is made up).", "Click <b>Write questions</b> and wait.")}
 {img("21_test2")}
-{steps("出好的題目和每題應該在第幾頁。", "按 <b>Ask all</b>，一題一題問。")}
+{steps("The questions and the page each one was written from.", "Click <b>Ask all</b> to ask them one by one.")}
 {img("21_test3")}
-{steps("結果：找對段落的比例、答出來的比例、沒答案的題目有沒有正確說找不到、平均多快。綠色是好的，紅色是要注意的。")}
-{tip("Test 問的問題不會存進對話記錄，也不會變成推薦問題。")}
+{steps("Results: how often the right passage was found, how many were answered, whether questions without an answer were correctly refused, and how fast. Green is good; red needs attention.")}
+{tip("Test questions are not saved as conversations and do not become suggested questions.")}
 """))
-CH.append(("管理與設定", "設定：圖片和連結要多像才出", f"""
+CH.append(("Administration and settings", "Settings: how close a picture or link must be", f"""
 {img("22_items")}
-{steps("<b>By model number or description</b>：照型號或描述出圖和連結（預設）。選 Do not show pictures or links 就都不出。",
-       "<b>How close the closest picture must be</b>：最像的那張要多像才出（預設 60%）。調高：比較少亂出，但也比較常不出；調低則相反。",
-       "<b>Pictures this close count as a tie</b>：幾張差這麼多以內就算差不多，會列出來請客人選（預設 1%）。")}
-{tip("預設值是測試過的；沒有特別原因不用改。改完要按右下角的 Save。")}
+{steps("<b>By model number or description</b>: show pictures and links by model number or description (default). Choose Do not show pictures or links to turn them off.",
+       "<b>How close the closest picture must be</b> (default 60%). Higher: fewer wrong pictures, but more often none at all. Lower: the opposite.",
+       "<b>Pictures this close count as a tie</b> (default 1%). Pictures within this much of the closest one are listed for the person to choose.")}
+{tip("The defaults have been tested; change them only for a good reason. Click Save at the bottom right after changing anything.")}
 """))
-CH.append(("管理與設定", "設定：意思一樣的字（對照表）", f"""
-<p>客人講的字和資料上寫的不一樣時（例如客人說 red，資料寫 magenta），把它們寫成一組，找圖和連結時就會一起找。</p>
+CH.append(("Administration and settings", "Settings: words that mean the same", f"""
+<p>When customers use a different word from the one in your data (for example, they say red and the data says magenta), put the words in one group. Pictures and links are then searched with all words of the group.</p>
 {img("23_syn")}
-{steps("一行一組，同一組的字用逗號隔開，例如：<code>red, magenta, 紅色, 洋紅色</code>。")}
-{tip("只是多加字一起找，不會把沒寫到這些字的圖排除。每一組至少要兩個字。")}
+{steps("One group per line, words separated by commas, for example <code>red, magenta</code>.")}
+{tip("This only adds words to the search; it never hides pictures that do not contain them. Each group needs at least two words.")}
 """))
-CH.append(("管理與設定", "設定：管理推薦問題", f"""
+CH.append(("Administration and settings", "Settings: manage suggested questions", f"""
 {img("24_sugadmin")}
-{steps("<b>Find</b>：打字找某個推薦問題。", "<b>Delete</b>：刪掉不想再被推薦的問題（例如打錯字的、不該公開的）。")}
-<p>旁邊的 <i>asked 1×</i> 是被問過幾次。</p>
+{steps("<b>Find</b>: type to find a suggested question.", "<b>Delete</b>: remove a question that should not be suggested any more (for example one with a typo, or one that should stay private).")}
+<p><i>asked 1×</i> shows how many times it was asked.</p>
 """))
-CH.append(("管理與設定", "儲存設定", f"""
+CH.append(("Administration and settings", "Save settings", f"""
 {img("24_save")}
-{steps("設定頁改了任何東西，都要按右下角的 <b>Save</b> 才會生效。<b>Reset to defaults</b> 會改回預設值。")}
+{steps("After changing anything on the Settings page, click <b>Save</b> at the bottom right; nothing changes until you do. <b>Reset to defaults</b> goes back to the default values.")}
 """))
-CH.append(("附錄", "常見問題", """
-<table class='req'><tr><th>狀況</th><th>怎麼辦</th></tr>
-<tr><td>網址打不開</td><td>系統沒有在執行。點兩下 Start（或確認開機自動啟動有打開）。</td></tr>
-<tr><td>一直回答不出來、或說模型沒有回應</td><td>Ollama 沒開。打開 Ollama 的 App，再問一次。</td></tr>
-<tr><td>點 Start 的視窗寫 Already running</td><td>系統已經在執行了（例如開了開機自動啟動），它會直接打開瀏覽器，照常使用就好。</td></tr>
-<tr><td>某個人說找不到某份文件</td><td>到 Access 看他有沒有勾那份文件或資料夾。</td></tr>
-<tr><td>某個人忘記密碼</td><td>管理員到 Users，按他那一列的 Reset password。</td></tr>
-<tr><td>問了卻沒出圖</td><td>問題裡加上型號試試；或到 Documents 把那張圖的描述寫得更像客人會問的話。</td></tr>
-<tr><td>出了不相干的圖</td><td>把那張圖的描述寫得更明確；或到 Settings 把 How close the closest picture must be 調高一點。</td></tr>
-<tr><td>想搬到另一台 Mac</td><td>把整個「正式版」資料夾（包含 data）複製過去，在新的 Mac 上照「把系統放到 Mac 上」做一次，再點 Start。</td></tr></table>
+CH.append(("Appendix", "Common questions", """
+<table class='req'><tr><th>What happens</th><th>What to do</th></tr>
+<tr><td>The Mac says Start cannot be opened</td><td>See “If the Mac blocks Start”.</td></tr>
+<tr><td>The address does not open</td><td>The assistant is not running. Double-click Start (or check that Autostart is on).</td></tr>
+<tr><td>It never answers, or says the model did not respond</td><td>Ollama is not running. Open the Ollama app and ask again.</td></tr>
+<tr><td>Start's window says Already running</td><td>The assistant is already running (for example because Autostart is on). It opens the browser; just use it.</td></tr>
+<tr><td>Someone cannot find a document</td><td>On the Access page, check that the document or its folder is ticked for them.</td></tr>
+<tr><td>Someone forgot their password</td><td>An administrator clicks Reset password on that person's row on the Users page.</td></tr>
+<tr><td>No picture is shown</td><td>Add the model number to the question, or rewrite the picture's description the way customers ask.</td></tr>
+<tr><td>A wrong picture is shown</td><td>Make the picture's description more specific, or raise “How close the closest picture must be” a little.</td></tr>
+<tr><td>Moving to another Mac</td><td>Copy the whole folder (including data) to the new Mac, unblock it as in “If the Mac blocks Start”, then double-click Start.</td></tr></table>
 """))
 
 CSS = """
 @page { size: A4; margin: 16mm 15mm 18mm 15mm; }
-body { font-family: 'Noto Sans CJK TC', 'PingFang TC', sans-serif; color: #1d2733; font-size: 10.5pt; line-height: 1.65; }
+body { font-family: 'Helvetica Neue', Arial, 'Noto Sans', sans-serif; color: #1d2733; font-size: 10.5pt; line-height: 1.65; }
 .cover { height: 250mm; display: flex; flex-direction: column; justify-content: center; page-break-after: always; }
 .cover h1 { font-size: 30pt; margin: 0 0 6mm; } .cover .sub { font-size: 13pt; color: #4a5866; }
 .cover .box { margin-top: 18mm; border: 1.5px solid #1d2733; border-radius: 6px; padding: 6mm 8mm; font-size: 10.5pt; }
@@ -313,14 +332,14 @@ def build():
     parts = list(dict.fromkeys(p for p, _, _ in CH))
     toc = "".join(f"<div class='part'>{p}</div><ol start='{1 + [c[0] for c in CH].index(p)}'>" + "".join(f"<li>{t}</li>" for pp, t, _ in CH if pp == p) + "</ol>" for p in parts)
     keep = lambda c: re.sub(r"(<figure>.*?</figure>)\s*(<ol class='steps'>.*?</ol>)", r"<div class='keep'>\1\2</div>", c, flags=re.S)
-    body = "".join(f"<section><div class='partname'>{p}　·　第 {i + 1} 章</div><h2>{t}</h2>{keep(c)}</section>" for i, (p, t, c) in enumerate(CH))
-    cover = f"""<div class='cover'><h1>手冊問答系統<br>使用說明書</h1><div class='sub'>Manual Assistant　·　2026 年 11 月版</div>
-<div class='box'><b>怎麼看這本說明書</b><br>
-・畫面上的字是英文（右上角可以換成馬來文），說明是中文。<br>
-・圖上的 <span class='ring'></span> 紅框是要看或要按的地方，<span class='dot'>1</span> 數字是順序，對應圖下面同樣編號的步驟。<br>
-・圖裡的公司、產品、人名都是示範用的假資料。<br>
-・標「示意圖」的是畫出來的樣子，不是實際截圖。</div></div>"""
-    return f"<!doctype html><html lang='zh-Hant'><head><meta charset='utf-8'><style>{CSS}</style></head><body>{cover}<div class='toc'><h2>目錄</h2>{toc}</div>{body}</body></html>"
+    body = "".join(f"<section><div class='partname'>{p.upper()}  ·  CHAPTER {i + 1}</div><h2>{t}</h2>{keep(c)}</section>" for i, (p, t, c) in enumerate(CH))
+    cover = f"""<div class='cover'><h1>Manual Assistant<br>User Guide</h1><div class='sub'>Version of November 2026</div>
+<div class='box'><b>How to read this guide</b><br>
+• A <span class='ring'></span> red box marks what to look at or click. A <span class='dot'>1</span> number gives the order and matches the step with the same number under the picture.<br>
+• The screens can also be shown in Malay (EN / BM at the top right); this guide shows them in English.<br>
+• The company, products and people in the pictures are made-up examples.<br>
+• Pictures marked “Illustration” are drawings of what you will see, not screenshots.</div></div>"""
+    return f"<!doctype html><html lang='en'><head><meta charset='utf-8'><style>{CSS}</style></head><body>{cover}<div class='toc'><h2>Contents</h2>{toc}</div>{body}</body></html>"
 
 
 html = build()
@@ -330,7 +349,7 @@ with sync_playwright() as p:
     pg.set_content(html, wait_until="networkidle")
     pg.pdf(path=str(OUT), format="A4", print_background=True, display_header_footer=True,
            header_template="<span></span>",
-           footer_template="<div style='width:100%;font-size:8px;color:#6b7785;text-align:center;font-family:sans-serif'>手冊問答系統 使用說明書　·　<span class='pageNumber'></span> / <span class='totalPages'></span></div>",
+           footer_template="<div style='width:100%;font-size:8px;color:#6b7785;text-align:center;font-family:sans-serif'>Manual Assistant User Guide  ·  <span class='pageNumber'></span> / <span class='totalPages'></span></div>",
            margin={"top": "16mm", "bottom": "18mm", "left": "15mm", "right": "15mm"})
     br.close()
 print("寫好", OUT, round(OUT.stat().st_size / 1e6, 1), "MB")
