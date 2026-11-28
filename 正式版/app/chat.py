@@ -222,7 +222,7 @@ FIND_PROMPT = ("You turn a customer's message into a short search phrase for fin
 def find_phrase(q, s):
     """挑圖、挑連結之前，請回答模型把客戶的話換成目錄上的標準說法（常見錯誤寫在提示裡）。失敗就用原句。"""
     try:
-        out = (ollama.chat(s["chatModel"], FIND_PROMPT, q, s["numCtx"], 0) or "").strip().splitlines()
+        out = (ollama.chat(s["chatModel"], FIND_PROMPT, q, s["numCtx"], 0, max_tokens=60, stop=["\n"]) or "").strip().splitlines()   # 只要一行；限制長度，免得模型一直寫下去佔住模型
         return (out[0].strip().strip('"') or q)[:300] if out else q
     except ollama.OllamaError:
         return q

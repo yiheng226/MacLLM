@@ -73,16 +73,16 @@ def embed(model, texts, kind="doc", progress=None):
     return out, used
 
 
-def chat(model, system, user, num_ctx=8192, temperature=0.7, keep_alive="30m"):
-    """不串流，直接取回整段回答（改寫追問、出題用）。"""
+def chat(model, system, user, num_ctx=8192, temperature=0.7, keep_alive="30m", max_tokens=None, stop=None):
+    """不串流，直接取回整段回答（改寫追問、出題用）。max_tokens、stop 用來限制長度：小模型偶爾會一直重複寫下去，佔住模型讓別人都等。"""
     out = ""
-    for kind, val in chat_stream(model, system, user, num_ctx, temperature, keep_alive):
+    for kind, val in chat_stream(model, system, user, num_ctx, temperature, keep_alive, max_tokens=max_tokens, stop=stop):
         if kind == "done":
             out = val["answer"]
     return out
 
 
-def chat_stream(model, system, user, num_ctx=8192, temperature=0, keep_alive="30m", history=None, should_stop=None):
+def chat_stream(model, system, user, num_ctx=8192, temperature=0, keep_alive="30m", history=None, should_stop=None, max_tokens=None, stop=None):
     """串流回答。逐一送出 ('token', 文字)，最後送出 ('done', 統計)。
 
     統計包含：第一個字花幾秒、每秒幾個字、讀了多少 token、有沒有被截斷的風險。
@@ -90,7 +90,7 @@ def chat_stream(model, system, user, num_ctx=8192, temperature=0, keep_alive="30
     t0 = time.time()
     resp = _open("/api/chat", {"model": model, "stream": True, "keep_alive": keep_alive,
                                "messages": [{"role": "system", "content": system}] + list(history or []) + [{"role": "user", "content": user}],
-                               "options": {"temperature": temperature, "num_ctx": num_ctx}})
+                               "options": {"temperature": temperature, "num_ctx": num_ctx, **({"num_predict": max_tokens} if max_tokens else {}), **({"stop": stop} if stop else {})}})
     first, text, think, final, stopped = None, [], 0, {}, False
     for raw in resp:
         if should_stop and should_stop():      # 使用者按了停止：關掉連線，Ollama 就會停止產生

@@ -9,7 +9,8 @@ ROOT=$(cd "$(dirname "$0")/.." && pwd)
 APP=$ROOT/正式版; PY=$APP/.venv/bin/python; OUTDIR=$ROOT/測試報告/結果
 mkdir -p ~/MacLLM-test-data "$OUTDIR"
 fresh() {
-  [ -f /tmp/macllm_8124.pid ] && kill $(cat /tmp/macllm_8124.pid) 2>/dev/null; sleep 1
+  [ -f /tmp/macllm_8124.pid ] && kill $(cat /tmp/macllm_8124.pid) 2>/dev/null; sleep 2
+  pkill -9 -f "run.py --port 8124" 2>/dev/null; sleep 1      # 上一段卡住沒停的也強制停掉
   [ -d "$APP/data" ] && mv "$APP/data" ~/MacLLM-test-data/data_$(date +%m%d_%H%M%S)
   (cd "$APP" && nohup "$PY" run.py --port 8124 --no-browser > /tmp/macllm_8124.log 2>&1 & echo $! > /tmp/macllm_8124.pid)
   for i in {1..30}; do curl -s -o /dev/null http://127.0.0.1:8124/ && return 0; sleep 1; done
