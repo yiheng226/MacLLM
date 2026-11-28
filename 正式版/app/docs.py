@@ -186,10 +186,23 @@ def clean_item(item):
     return {k: str(item.get(k) or "").strip()[:200] for k in ITEM_FIELDS if str(item.get(k) or "").strip()}
 
 
-def check_item(item, caption):
-    """照片必填之外，牌子、型號、描述至少要有一個，不然沒有任何東西可以拿來找到這張圖。"""
+def model_owner(model, except_doc=None):
+    """這個型號已經用在哪一張圖（不分大小寫）。回傳那張圖的名字，沒有就回傳 None。"""
+    if not model:
+        return None
+    for d in db.q("SELECT d.id, d.name, v.item FROM docs d JOIN versions v ON v.id = COALESCE(d.active_ver, (SELECT MAX(id) FROM versions WHERE doc_id = d.id)) WHERE d.kind = 'img'"):
+        if d["id"] != except_doc and (json.loads(d["item"] or "{}").get("model") or "").strip().lower() == model.strip().lower():
+            return d["name"]
+    return None
+
+
+def check_item(item, caption, except_doc=None):
+    """照片必填之外，牌子、型號、描述至少要有一個，不然沒有任何東西可以拿來找到這張圖。型號不能和別張圖重複。"""
     if not (item.get("brand") or item.get("model") or (caption or "").strip()):
         raise ValueError("Fill in at least one of Brand, Model or Description.")
+    owner = model_owner(item.get("model"), except_doc)
+    if owner:
+        raise ValueError(f"Model {item['model']} is already used by {owner}.")
 
 
 def image_text(item, caption):
@@ -202,7 +215,7 @@ def image_text(item, caption):
 
 def commit_image(data, name, caption, ext, replace_id=None, background=True, folder_id=None, item=None):
     item, caption = clean_item(item), (caption or "").strip()
-    check_item(item, caption)
+    check_item(item, caption, replace_id)
     doc_id, ver_id, ver = _new_version(replace_id, name, "img", folder_id, cut=None, pages=1, caption=caption, labels="[]", page_sizes="[]", item=json.dumps(item))
     path = db.DATA / "files" / f"doc{doc_id}_v{ver}.{ext}"
     path.write_bytes(data)
@@ -227,7 +240,7 @@ def edit_item(doc_id, item, caption, background=True):
     if d["status"] == "processing":
         raise ValueError("This file is still being processed. Try again when it has finished.")
     item, caption = clean_item(item), (caption or "").strip()
-    check_item(item, caption)
+    check_item(item, caption, doc_id)
     text = image_text(item, caption)
     db.ex("UPDATE versions SET item = ?, caption = ?, status = 'processing', progress = 20 WHERE id = ?", (json.dumps(item), caption, d["ver_id"]))
     db.ex("DELETE FROM embeddings WHERE chunk_id IN (SELECT id FROM chunks WHERE ver_id = ?)", (d["ver_id"],))

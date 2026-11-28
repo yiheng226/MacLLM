@@ -575,6 +575,9 @@ input[type=checkbox]{width:17px;height:17px;accent-color:var(--blue);margin:0;fl
 .chrow{display:flex;flex-wrap:wrap;gap:8px}
 .chbtn{font:inherit;font-weight:600;padding:7px 14px;border:1.5px solid var(--blue);border-radius:999px;background:#fff;color:var(--blue);cursor:pointer;overflow-wrap:anywhere;text-align:left}
 .chbtn:hover:not(:disabled){background:#e8eff7}.chbtn:disabled{opacity:.5;cursor:default}
+.impwrap{max-height:50vh;overflow:auto;margin-bottom:12px}.impwrap tr.bad td{background:#fbe6e3}.impskip{margin:0 0 12px;padding-left:18px;max-height:40vh;overflow:auto}
+.sugcard{margin-top:16px}.sugadmin{list-style:none;margin:0;padding:0;max-height:320px;overflow:auto}.sugadmin li{display:flex;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid #e3e6e9}
+.sugadmin li span{flex:1;min-width:0;overflow-wrap:anywhere}.sugadmin li small{color:#5d594d;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -823,7 +826,12 @@ Object.assign(T.en,{caption:"Description", itBrand:"Brand", itModel:"Model", itD
   itemPick:"Let the answer model choose", itemPickHelp:"The answer model reads the closest pictures' details and picks which to show. Adds a few seconds to every question.",
   itemOff:"Do not show pictures", itemOffHelp:"Answers never show related pictures. Pictures can still be cited as sources.",
   setItemSim:"How close the closest picture must be (%)", setItemSimHelp:"Used only by “By model number or description”, when the question has no model number. Below this, no picture is shown and nothing is asked.",
-  fxMetaItem:(b,v)=>`${b}, v${v}`, sugLabel:"Suggested questions", itWhich:"Which one do you mean?", setItemGap:"Pictures this close count as a tie (%)",
+  fxMetaItem:(b,v)=>`${b}, v${v}`, sugLabel:"Suggested questions", itWhich:"Which one do you mean?",
+  impBtn:"Import items", impTitle:"Import items from a table", impLead:"One row per picture. The File column must match a picture's file name. Fill in at least one of Brand, Model or Description. The pictures go into the folder that is open now.",
+  impTable:"Table (.csv or .xlsx)", impPics:"Pictures (PNG or JPG, choose several at once)", impTemplate:"Download a blank table", impChoose:"Choose", impNoTable:"Choose a table first.", impNoPics:"Choose the pictures first.",
+  impCheck:"Check", impRow:"Row", impFile:"File", impStatus:"Status", impOk:"Ready", impMissing:"No picture with this file name was chosen.", impUnknown:c=>`Columns not used: ${c}`,
+  impGo:n=>`Import ${n} ${n===1?"item":"items"}`, impBack:"Back", impRunning:(a,b)=>`Importing ${a} of ${b}…`, impDone:(a,b)=>`${a} imported, ${b} skipped.`, impNone:"No row is ready to import.",
+  sugAdmin:"Suggested questions", sugAdminLead:"Questions that were answered are suggested to everyone as they type, most asked first. Delete any that should not be suggested.", sugFind:"Find", sugTimes:n=>`asked ${n}×`, sugEmpty:"No suggested questions yet.", setItemGap:"Pictures this close count as a tie (%)",
   setItemGapHelp:"If other pictures are within this much of the closest one, no picture is shown. The assistant lists them and asks which one is meant."});
 Object.assign(T.ms,{caption:"Keterangan", itBrand:"Jenama", itModel:"Model", itDesc:"Keterangan",
   itDescHelp:"Apa yang ditunjukkan gambar ini dan bila ia diperlukan. Pembantu mencari gambar melalui perkataan ini, bukan dengan melihatnya.",
@@ -834,7 +842,12 @@ Object.assign(T.ms,{caption:"Keterangan", itBrand:"Jenama", itModel:"Model", itD
   itemPick:"Biar model jawapan memilih", itemPickHelp:"Model jawapan membaca butiran gambar yang paling hampir dan memilih yang hendak ditunjukkan. Menambah beberapa saat bagi setiap soalan.",
   itemOff:"Jangan tunjukkan gambar", itemOffHelp:"Jawapan tidak menunjukkan gambar berkaitan. Gambar masih boleh dipetik sebagai sumber.",
   setItemSim:"Sehampir mana gambar paling hampir mesti (%)", setItemSimHelp:"Digunakan hanya oleh “Melalui nombor model atau keterangan”, apabila soalan tiada nombor model. Di bawah ini, tiada gambar ditunjukkan dan tiada soalan ditanya.",
-  fxMetaItem:(b,v)=>`${b}, v${v}`, sugLabel:"Soalan dicadangkan", itWhich:"Yang mana satu maksud anda?", setItemGap:"Gambar sedekat ini dikira seri (%)",
+  fxMetaItem:(b,v)=>`${b}, v${v}`, sugLabel:"Soalan dicadangkan", itWhich:"Yang mana satu maksud anda?",
+  impBtn:"Import item", impTitle:"Import item daripada jadual", impLead:"Satu baris bagi setiap gambar. Lajur File mesti sama dengan nama fail gambar. Isi sekurang-kurangnya satu: Jenama, Model atau Keterangan. Gambar dimasukkan ke folder yang sedang dibuka.",
+  impTable:"Jadual (.csv atau .xlsx)", impPics:"Gambar (PNG atau JPG, pilih beberapa sekali gus)", impTemplate:"Muat turun jadual kosong", impChoose:"Pilih", impNoTable:"Pilih jadual dahulu.", impNoPics:"Pilih gambar dahulu.",
+  impCheck:"Semak", impRow:"Baris", impFile:"Fail", impStatus:"Status", impOk:"Sedia", impMissing:"Tiada gambar dengan nama fail ini dipilih.", impUnknown:c=>`Lajur tidak digunakan: ${c}`,
+  impGo:n=>`Import ${n} item`, impBack:"Kembali", impRunning:(a,b)=>`Mengimport ${a} daripada ${b}…`, impDone:(a,b)=>`${a} diimport, ${b} dilangkau.`, impNone:"Tiada baris yang sedia untuk diimport.",
+  sugAdmin:"Soalan dicadangkan", sugAdminLead:"Soalan yang telah dijawab dicadangkan kepada semua orang semasa menaip, yang paling kerap ditanya dahulu. Padam yang tidak patut dicadangkan.", sugFind:"Cari", sugTimes:n=>`ditanya ${n}×`, sugEmpty:"Belum ada soalan dicadangkan.", setItemGap:"Gambar sedekat ini dikira seri (%)",
   setItemGapHelp:"Jika gambar lain berada dalam lingkungan ini daripada yang paling hampir, tiada gambar ditunjukkan. Pembantu menyenaraikannya dan bertanya yang mana satu."});
 
 function tqFresh(){ return {opt:null,doc:null,model:null,n:20,none:5,gen:null,note:null,qs:null,qdoc:null,run:null,res:[],meta:null,sum:null}; }
@@ -866,6 +879,32 @@ const itemTitle=x=>[x.brand,x.model].filter(Boolean).join(" ")||x.item_name||x.d
 function itemDlHTML(it){ const rows=[...IT_MAIN,...IT_MORE].filter(([k])=>it&&it[k]); return rows.length?`<dl class="itdl">${rows.map(([k,l])=>`<dt>${t(l)}</dt><dd>${esc(it[k])}</dd>`).join("")}</dl>`:""; }
 function itemsHTML(m){ if(!m.items||!m.items.length) return "";
   return `<div class="items"><h3>${t("itRelated")}</h3><div class="itrow">${m.items.map((x,i)=>`<button class="itcard" data-act="itzoom" data-m="${m.key}" data-i="${i}" aria-label="${esc(t("itEnlarge")(itemTitle(x)))}"><span class="ph"><img loading="lazy" src="/api/chunk/${x.cid}/page.png" alt=""></span><span class="b">${esc(x.brand||"")}</span><span class="md">${esc(x.model||x.item_name||x.doc)}</span></button>`).join("")}</div></div>`; }
+/* 品項一次匯入：讀表格→逐列檢查→一張一張走原本的圖片上傳 */
+function importHTML(M,err){
+  const ready=(M.rows||[]).filter(r=>!r.problems.length);
+  if(M.done) return `<h2>${t("impTitle")}</h2><p role="status"><b>${t("impDone")(M.done.ok,M.done.skip.length)}</b></p>${M.done.skip.length?`<ul class="impskip">${M.done.skip.map(x=>`<li>${t("impRow")} ${x.row}（${esc(x.file||"")}）：${esc(x.why)}</li>`).join("")}</ul>`:""}<div class="row"><button type="button" class="btn primary" data-act="impclose">${t("close")}</button></div>`;
+  if(M.running) return `<h2>${t("impTitle")}</h2><p role="status">${t("impRunning")(M.running.at,M.running.of)}</p><progress max="${M.running.of}" value="${M.running.at-1}" style="width:100%"></progress>`;
+  if(M.rows) return `<h2>${t("impTitle")}</h2>${err}${M.unknown&&M.unknown.length?`<p class="sethelp">${t("impUnknown")(esc(M.unknown.join(", ")))}</p>`:""}
+    <div class="tablewrap impwrap"><table class="grid"><thead><tr><th>${t("impRow")}</th><th>${t("impFile")}</th><th>${t("itBrand")}</th><th>${t("itModel")}</th><th>${t("impStatus")}</th></tr></thead><tbody>
+    ${M.rows.map(r=>`<tr class="${r.problems.length?"bad":""}"><td>${r.row}</td><td>${esc(r.file)}</td><td>${esc(r.item.brand||"")}</td><td>${esc(r.item.model||"")}</td><td>${r.problems.length?esc(r.problems.join(" ")):t("impOk")}</td></tr>`).join("")}</tbody></table></div>
+    <div class="row"><button type="button" class="btn" data-act="impback">${t("impBack")}</button><button type="button" class="btn primary" data-act="impgo" ${ready.length?"":"disabled"}>${ready.length?t("impGo")(ready.length):t("impNone")}</button></div>`;
+  return `<h2>${t("impTitle")}</h2>${err}<p class="sethelp">${t("impLead")}</p><p><a href="/api/items/template.csv" download>${t("impTemplate")}</a></p>
+    <div class="field"><span>${t("impTable")}</span><input id="impTable" type="file" accept=".csv,.xlsx" data-change="imptable" class="sr" tabindex="-1" aria-hidden="true"><div class="filepick"><button type="button" class="btn" data-act="impbtn" data-for="impTable" data-autofocus>${t("impChoose")}</button><span id="impTableName">${M.table?esc(M.table.name):t("noFile")}</span></div></div>
+    <div class="field"><span>${t("impPics")}</span><input id="impPics" type="file" accept=".png,.jpg,.jpeg" multiple data-change="imppics" class="sr" tabindex="-1" aria-hidden="true"><div class="filepick"><button type="button" class="btn" data-act="impbtn" data-for="impPics">${t("impChoose")}</button><span id="impPicsName">${M.pics&&M.pics.length?M.pics.length+" ✓":t("noFile")}</span></div></div>
+    <div class="row"><button type="button" class="btn" data-act="closemodal">${t("cancel")}</button><button type="button" class="btn primary" data-act="impcheck">${t("impCheck")}</button></div>`;
+}
+async function importCheck(){ const M=S.modal; M.err=null;
+  if(!M.table){ M.err=t("impNoTable"); render(); return; } if(!M.pics||!M.pics.length){ M.err=t("impNoPics"); render(); return; }
+  try{ const r=await api("POST","/api/items/check",undefined,{headers:{"X-Filename":encodeURIComponent(M.table.name)},body:M.table});
+    const have=new Map(M.pics.map(f=>[f.name.toLowerCase(),f]));
+    r.rows.forEach(x=>{ if(x.file&&!have.has(x.file.toLowerCase())) x.problems.push(t("impMissing")); x.pic=have.get((x.file||"").toLowerCase()); });
+    M.rows=r.rows; M.unknown=r.unknown; }catch(er){ M.err=er.message; }
+  render(); }
+async function importRun(){ const M=S.modal, todo=M.rows.filter(r=>!r.problems.length), skip=M.rows.filter(r=>r.problems.length).map(r=>({row:r.row,file:r.file,why:r.problems.join(" ")})); let ok=0;
+  for(let i=0;i<todo.length;i++){ const r=todo[i]; M.running={at:i+1,of:todo.length}; render();
+    const hd={"X-Filename":encodeURIComponent(r.pic.name),"X-Caption":encodeURIComponent(r.caption||""),"X-Item":encodeURIComponent(JSON.stringify(r.item))}; if(S.cur!=null) hd["X-Folder-Id"]=String(S.cur);
+    try{ await api("POST","/api/docs/image",undefined,{headers:hd,body:r.pic}); ok++; }catch(er){ skip.push({row:r.row,file:r.file,why:er.message}); } }
+  M.running=null; M.done={ok,skip:skip.sort((a,b)=>a.row-b.row)}; render(); }
 function choicesHTML(m){ if(!m.choices||!m.choices.length) return "";
   return `<div class="choices"><h3>${t("itWhich")}</h3><div class="chrow">${m.choices.map(x=>`<button class="chbtn" data-act="pickitem" data-cid="${x.cid}" data-label="${esc(x.label)}">${esc(x.label)}</button>`).join("")}</div></div>`; }
 function zoomHTML(){ const m=S.msgs.find(x=>x.key===S.zoom.m), x=m&&m.items[S.zoom.i]; if(!x) return "";
@@ -1177,7 +1216,7 @@ function pvFocusList(){ const b=document.getElementById("li-"+S.pv.sel), box=doc
 function viewManuals(){
   if(S.pv) return viewPreview();
   return `<h1>${t("tabManuals")}</h1><p class="lead">${t("manualsLead")}</p>${errLine()}
-  <div class="bar">${fxCrumbs()}<span class="grow"></span><div class="seg" role="group" aria-label="View"><button data-act="fxview" data-v="icons" aria-pressed="${S.fview==="icons"}">${t("fxIcons")}</button><button data-act="fxview" data-v="list" aria-pressed="${S.fview==="list"}">${t("fxList")}</button></div><button class="btn" data-act="modal" data-m="newFolder">${t("fxNewFolder")}</button><button class="btn primary" data-act="modal" data-m="upload">${t("upload")}</button></div>
+  <div class="bar">${fxCrumbs()}<span class="grow"></span><div class="seg" role="group" aria-label="View"><button data-act="fxview" data-v="icons" aria-pressed="${S.fview==="icons"}">${t("fxIcons")}</button><button data-act="fxview" data-v="list" aria-pressed="${S.fview==="list"}">${t("fxList")}</button></div><button class="btn" data-act="modal" data-m="newFolder">${t("fxNewFolder")}</button><button class="btn" data-act="modal" data-m="import">${t("impBtn")}</button><button class="btn primary" data-act="modal" data-m="upload">${t("upload")}</button></div>
   <div class="fx-panes">
     <section class="fx-pane fx-left" aria-label="${t("fxFolders")}"><div class="fx-ph"><span>${t("fxFolders")}</span><span>${S.folders.length}</span></div><div class="fx-pb"><nav class="fx-tree"><div class="fx-tn"><span class="fx-tw"></span><button class="fx-go" data-act="fxgo" data-id="" ${fxDropAttr(null)} aria-current="${S.cur==null}">${FOLDER_SVG}<span>${t("fxRoot")}</span><small>${fxCount(null)}</small></button></div><div style="padding-left:16px">${fxTreeNode(null)}</div></nav></div></section>
     <section class="fx-pane fx-right" id="fxright" aria-label="${esc(fxFolderName(S.cur))}" ${fxDropAttr(S.cur)} data-pane="1"><div class="fx-ph"><span class="fx-phname">${FOLDER_SVG}<b>${esc(fxFolderName(S.cur))}</b><small id="fxcount">${t("fxItems")(fxCount(S.cur))}</small></span>
@@ -1218,7 +1257,9 @@ function analyseHTML(M){   /* 上傳後的分析：數字來自後端，說明�
 
 /* ---------- 管理：設定 ---------- */
 const SET_LABEL={chatModel:"setChat",embModel:"setEmb",numCtx:"setCtx",mode:"setMode",topk:"setTopk",fbOn:"setFbShort",fbRounds:"setFbRounds",ctxNeighbors:"setNb",memN:"setMemN",memRewrite:"setMemRewrite",cutDefault:"setCutDefault",fxSize:"setFx",fxOver:"setOver",maxWords:"setMax",citeMode:"setCite",itemMode:"setItems",itemSim:"setItemSim",itemGap:"setItemGap"};
-async function loadSettings(){ S.set=await api("GET","/api/settings"); S.setDraft={...S.set.settings}; S.setTried=false; }
+async function loadSettings(){ S.set=await api("GET","/api/settings"); S.setDraft={...S.set.settings}; S.setTried=false; S.sugFind=""; await loadSug(); }
+async function loadSug(){ S.sugAll=(await api("GET","/api/suggest/all?q="+encodeURIComponent(S.sugFind||""))).items; }
+const sugAdminRows=()=>S.sugAll&&S.sugAll.length?`<ul class="sugadmin">${S.sugAll.map(x=>`<li><span>${esc(x.text)}</span><small>${t("sugTimes")(x.n)}</small><button class="btn small danger" data-act="sugdel" data-text="${esc(x.text)}">${t("del")}</button></li>`).join("")}</ul>`:`<p class="sethelp">${t("sugEmpty")}</p>`;
 const setChanged=()=>S.set?Object.keys(SET_LABEL).filter(k=>S.setDraft[k]!==S.set.settings[k]):[];
 const setDirty=()=>S.view==="settings"&&setChanged().length>0;
 function setBad(){ const d=S.setDraft, R=S.set.ranges; const bad=Object.keys(R).filter(k=>!(Number.isInteger(d[k])&&d[k]>=R[k][0]&&d[k]<=R[k][1])); if(!bad.includes("fxOver")&&!bad.includes("fxSize")&&d.fxOver>=d.fxSize) bad.push("fxOver"); return bad; }
@@ -1247,10 +1288,11 @@ function viewSettings(){
     <section class="setcard"><h2>${t("setFind")}</h2>${sel("mode",[["kw",t("modeKw")],["emb",t("modeEmb")],["both",t("modeBoth")]])}${num("topk")}${ck("fbOn")}${num("fbRounds")}<div id="fbHelp">${setFbHelpHTML()}</div>${num("ctxNeighbors")}<p class="sethelp">${t("setNbHelp")}</p></section>
     <section class="setcard"><h2>${t("setMem")}</h2>${num("memN")}<p class="sethelp">${t("setMemHelp")}</p>${ck("memRewrite","setMemRewriteHelp")}</section>
     <section class="setcard"><h2>${t("setCite")}</h2><div class="cutopts" role="radiogroup" aria-label="${t("setCite")}">${[["side","citeSide","citeSideHelp"],["always","citeAlways","citeAlwaysHelp"]].map(([v,a,b])=>`<label class="cutopt ${d.citeMode===v?"on":""}"><input type="radio" name="citeMode" value="${v}" data-change="set" data-k="citeMode" ${d.citeMode===v?"checked":""}><span><b>${t(a)}</b><small>${t(b)}</small></span></label>`).join("")}</div></section>
-    <section class="setcard"><h2>${t("setItems")}</h2><div class="cutopts" role="radiogroup" aria-label="${t("setItems")}">${[["match","itemMatch","itemMatchHelp"],["pick","itemPick","itemPickHelp"],["off","itemOff","itemOffHelp"]].map(([v,a,b])=>`<label class="cutopt ${d.itemMode===v?"on":""}"><input type="radio" name="itemMode" value="${v}" data-change="set" data-k="itemMode" ${d.itemMode===v?"checked":""}><span><b>${t(a)}</b><small>${t(b)}</small></span></label>`).join("")}</div>
+    <section class="setcard"><h2>${t("setItems")}</h2><div class="cutopts" role="radiogroup" aria-label="${t("setItems")}">${[["match","itemMatch","itemMatchHelp"],["off","itemOff","itemOffHelp"]].map(([v,a,b])=>`<label class="cutopt ${d.itemMode===v?"on":""}"><input type="radio" name="itemMode" value="${v}" data-change="set" data-k="itemMode" ${d.itemMode===v?"checked":""}><span><b>${t(a)}</b><small>${t(b)}</small></span></label>`).join("")}</div>
       ${d.itemMode==="match"?`${num("itemSim")}<p class="sethelp">${t("setItemSimHelp")}</p>${num("itemGap")}<p class="sethelp">${t("setItemGapHelp")}</p>`:""}</section>
     <section class="setcard"><h2>${t("setCut")}</h2>${sel("cutDefault",[["auto",t("cutAuto")]].concat(CUTS.map(c=>[c,t(CUTKEY[c])])))}<p class="sethelp">${t("setCutHelp")}</p>${num("fxSize")}${num("fxOver")}${num("maxWords")}</section>
   </div>
+  <section class="setcard sugcard"><h2>${t("sugAdmin")}</h2><p class="sethelp">${t("sugAdminLead")}</p><label class="field"><span>${t("sugFind")}</span><input id="sugfind" value="${esc(S.sugFind||"")}" autocomplete="off"></label><div id="sugbox">${sugAdminRows()}</div></section>
   <div id="setWarnBox">${setWarnHTML()}</div>
   <div class="setbar"><span id="setState" class="${bad.length?"err":""}" role="status">${setStateText()}</span><span class="grow"></span>
     <button type="button" class="btn" data-act="setreset">${t("setReset")}</button><button type="button" class="btn primary" id="setSave" data-act="setsave" ${dirty?"":"disabled"}>${t("save")}</button></div>`;
@@ -1282,6 +1324,7 @@ function viewModal(){
   if(M.type==="dropimg") h=`${S.upTotal>1?`<p class="fx-qpos">${t("fxQueue")(M.pos,S.upTotal)}</p>`:""}<h2>${t("fxDetailsFor")(esc(M.file.name))}</h2>${err}<div data-form="dropimg">${itemFieldsHTML(null,"",true)}
     <div class="row"><button type="button" class="btn" data-act="upskip">${t("fxSkip")}</button><button type="button" class="btn primary" data-act="submit">${t("startUpload")}</button></div></div>`;
   if(M.type==="upload"&&M.queued) h=`<p class="fx-qpos">${t("fxQueue")(M.pos,S.upTotal)}</p><h2>${t("loading")}…</h2>`;
+  if(M.type==="import") h=importHTML(M,err);
   if(M.type==="itemedit"){ const x=S.manuals.find(a=>a.id===M.id); h=`<h2>${t("itEditOf")(esc(x.name))}</h2>${err}<div data-form="itemedit">${itemFieldsHTML(x.item,x.caption,true)}${two(t("save"))}</div>`; }
   if(M.type==="newFolder") h=`<h2>${t("fxNewFolder")}</h2>${err}<div data-form="newFolder"><label class="field"><span>${t("fxFolderName")}</span><input name="name" autocomplete="off" data-autofocus></label>${two(t("create"))}</div>`;
   if(M.type==="fxrename"){ const x=fxGet(M.k); h=`<h2>${t("fxRenameOf")(esc(x.name))}</h2>${err}<div data-form="fxrename"><label class="field"><span>${t("fxNewName")}</span><input name="name" value="${esc(x.name)}" autocomplete="off" data-autofocus data-select></label>${two(t("save"))}</div>`; }
@@ -1291,7 +1334,7 @@ function viewModal(){
   if(M.type==="delDoc"){ const x=S.manuals.find(a=>a.id===M.id); h=`<h2>${t("delTitle")(esc(x.name))}</h2>${err}<p>${t("delBody")}</p><div class="row"><button type="button" class="btn" data-act="closemodal" data-autofocus>${t("cancel")}</button><button type="button" class="btn danger" data-act="deldoc">${t("del")}</button></div>`; }
   if(M.type==="unsaved") h=`<h2>${t("unsavedTitle")}</h2><p>${t("unsavedBody")}</p><div class="row"><button type="button" class="btn" data-act="closemodal" data-autofocus>${t("stay")}</button><button type="button" class="btn danger" data-act="discardset">${t("discard")}</button></div>`;
   if(M.type==="setconfirm") h=`<h2>${t("setConfirmTitle")}</h2><ul style="margin:0 0 10px;padding-left:1.2em">${setReprocess().map(x=>`<li>${x}</li>`).join("")}</ul><p>${t("warnKeep")}</p>${two(t("setConfirmBtn"),"setsavego")}`;
-  return `<div class="modal" data-act="backdrop"><div class="box ${M.type==="analyse"?"wide":""}" role="dialog" aria-modal="true">${h}</div></div>`;
+  return `<div class="modal" data-act="backdrop"><div class="box ${M.type==="analyse"||M.type==="import"?"wide":""}" role="dialog" aria-modal="true">${h}</div></div>`;
 }
 
 /* ---------- 操作 ---------- */
@@ -1386,7 +1429,7 @@ document.addEventListener("click",async e=>{
   const a=el.dataset.act;
   if(a==="fxmenu"){ const r=el.getBoundingClientRect(), same=S.menu&&S.menu.k===el.dataset.k&&!S.menu.pane; fxCloseMenu(); if(!same) fxOpenMenu(el.dataset.k,r.right-160,r.bottom+4,false,r.top); return; }
   if(S.menu){ S.menu=null; const m=document.getElementById("fxmenu"); if(m) m.remove(); }
-  if(a==="backdrop"){ if(e.target===el&&!["analyse","dropimg"].includes(S.modal.type)&&!S.modal.queued){ S.modal=null; render(); } return; }
+  if(a==="backdrop"){ if(e.target===el&&!["analyse","dropimg","import"].includes(S.modal.type)&&!S.modal.queued){ S.modal=null; render(); } return; }
   if(a==="closemodal"&&S.modal&&(S.modal.queued||S.modal.type==="dropimg")){ fxStopQueue(); return; }
   if(a==="submit"){ submitForm(el.closest("[data-form]")); return; }
   try{
@@ -1419,6 +1462,12 @@ document.addEventListener("click",async e=>{
     else if(a==="fxtw"){ const id=+el.dataset.id; S.fopen.has(id)?S.fopen.delete(id):S.fopen.add(id); render(); }
     else if(a==="fxview"){ S.fview=el.dataset.v; try{ localStorage.setItem("fview",S.fview); }catch(_){ } render(); }
     else if(a==="fxrename"||a==="fxmove"){ S.modal={type:a,k:el.dataset.k}; render(); }
+    else if(a==="impbtn"){ document.getElementById(el.dataset.for).click(); }
+    else if(a==="impcheck"){ await importCheck(); }
+    else if(a==="impback"){ S.modal.rows=null; S.modal.err=null; render(); }
+    else if(a==="impgo"){ await importRun(); }
+    else if(a==="impclose"){ S.modal=null; await loadManuals(); render(); pollManuals(); }
+    else if(a==="sugdel"){ await api("DELETE","/api/suggest",{text:el.dataset.text}); await loadSug(); const b=document.getElementById("sugbox"); if(b) b.innerHTML=sugAdminRows(); }
     else if(a==="itemedit"){ S.modal={type:"itemedit",id:+el.dataset.k.slice(2)}; render(); }
     else if(a==="itzoom"){ S.zoom={m:+el.dataset.m,i:+el.dataset.i}; render(); }
     else if(a==="zoomclose"){ if(el.classList.contains("lightbox")&&e.target.closest("figure")) return; S.zoom=null; render(); }
@@ -1456,6 +1505,8 @@ document.addEventListener("change",async e=>{
     scopeSetTo(sel); return; }
   if(c==="cutpick"){ S.modal.cut=el.value; render(); }
   if(c==="accfrom"){ S.acc.from=el.value; return; }
+  if(c==="imptable"){ S.modal.table=el.files[0]||null; document.getElementById("impTableName").textContent=S.modal.table?S.modal.table.name:t("noFile"); return; }
+  if(c==="imppics"){ S.modal.pics=[...el.files]; document.getElementById("impPicsName").textContent=S.modal.pics.length?S.modal.pics.length+" ✓":t("noFile"); return; }
   if(c==="pickfile"){ const f=el.files[0]; const img=!!f&&/\.(png|jpe?g)$/i.test(f.name); S.modal.isImg=img; document.getElementById("capfield").hidden=!img; document.getElementById("fileName").textContent=f?f.name:t("noFile"); }
   if(c==="role"){ try{ await api("PATCH","/api/users/"+encodeURIComponent(el.dataset.u),{role:el.value}); await loadUsers(); S.err=null; }catch(er){ S.err=er.message; } render(); }
 });
@@ -1553,6 +1604,7 @@ document.addEventListener("input",e=>{
   if(e.target.id==="q"){ S.draft=e.target.value; autosize(); syncComposer(); sugFetch(); }
   if(e.target.id==="pvfind"){ S.pv.find=e.target.value; document.getElementById("pvlist").innerHTML=pvListHTML(); }
   if(e.target.id==="pvq"){ S.pv.q=e.target.value; }
+  if(e.target.id==="sugfind"){ S.sugFind=e.target.value; clearTimeout(S.sugT); S.sugT=setTimeout(async()=>{ await loadSug(); const b=document.getElementById("sugbox"); if(b) b.innerHTML=sugAdminRows(); },200); }
   if(e.target.id==="spfind"){ S.scopeFind=e.target.value; const r=document.getElementById("sprows"); r.innerHTML=scopeRows(); r.querySelectorAll('[data-ind="true"]').forEach(x=>x.indeterminate=true); }
   if(e.target.dataset.change==="set"&&e.target.type==="number"){ S.setDraft[e.target.dataset.k]=e.target.value.trim()===""?NaN:Number(e.target.value); S.setSavedFlash=false; syncSettings(); }
 });
@@ -1570,6 +1622,7 @@ document.addEventListener("keydown",e=>{
     const it=e.target.closest("[data-item]"); if(it){ e.preventDefault(); fxCloseMenu(); const k=it.dataset.item; S.modal=e.key==="F2"?{type:"fxrename",k}:(k.startsWith("f:")?{type:"delFolder",k}:{type:"delDoc",id:+k.slice(2)}); render(); } return; }
   if(e.key!=="Escape") return;
   if(S.zoom){ S.zoom=null; render(); return; }
+  if(S.modal&&S.modal.type==="import"&&S.modal.running) return;   /* 匯入中不能關 */
   if(S.modal&&(S.modal.queued||S.modal.type==="dropimg")){ fxStopQueue(); return; }
   if(S.menu){ S.menu=null; const m=document.getElementById("fxmenu"); if(m) m.remove(); }
   else if(S.scopeOpen){ S.scopeOpen=false; const p=document.getElementById("sppop"); if(p) p.remove(); const b=document.getElementById("spbtn"); if(b){ b.setAttribute("aria-expanded","false"); b.focus(); } }

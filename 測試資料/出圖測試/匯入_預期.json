@@ -1,0 +1,15 @@
+{
+ "匯入_Laser.xlsx": {
+  "ready": 6,
+  "bad_rows": [
+   8
+  ]
+ },
+ "匯入_Network.csv": {
+  "ready": 4,
+  "bad_rows": [
+   6,
+   7
+  ]
+ }
+}

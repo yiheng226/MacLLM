@@ -8,7 +8,7 @@ import pymupdf
 from fastapi import FastAPI, Request
 from fastapi.responses import FileResponse, JSONResponse, Response, StreamingResponse
 
-from . import access, auth, chat, db, docs, ollama, testing, word
+from . import access, auth, chat, db, docs, items_import, ollama, testing, word
 
 app = FastAPI()
 docs.migrate_titles()
@@ -234,6 +234,44 @@ async def edit_item(doc_id: int, request: Request):
         docs.edit_item(doc_id, b.get("item") if isinstance(b.get("item"), dict) else {}, b.get("caption") or "")
     except ValueError as ex:
         return err(str(ex))
+    return {"ok": True}
+
+
+@app.get("/api/items/template.csv")
+def items_template(request: Request):
+    u, e = need(request, True)
+    if e:
+        return e
+    return Response(items_import.template_csv(), media_type="text/csv", headers={"Content-Disposition": 'attachment; filename="items_template.csv"'})
+
+
+@app.post("/api/items/check")
+async def items_check(request: Request):
+    """一次匯入的第一步：讀表格、檢查每一列。圖片之後一張一張走原本的上傳。"""
+    u, e = need(request, True)
+    if e:
+        return e
+    try:
+        return items_import.check(await request.body(), unquote(request.headers.get("x-filename", "")))
+    except ValueError as ex:
+        return err(str(ex))
+
+
+@app.get("/api/suggest/all")
+def suggest_all(request: Request, q: str = ""):
+    """管理員看所有推薦問題（可以搜尋），用來刪掉不該推薦的。"""
+    u, e = need(request, True)
+    if e:
+        return e
+    return {"items": chat.all_suggestions(q)}
+
+
+@app.delete("/api/suggest")
+async def suggest_delete(request: Request):
+    u, e = need(request, True)
+    if e:
+        return e
+    chat.delete_suggestion((await request.json()).get("text") or "")
     return {"ok": True}
 
 
@@ -512,7 +550,7 @@ async def put_settings(request: Request):
     bad = [k for k, (lo, hi) in db.RANGES.items() if not (isinstance(new.get(k), int) and not isinstance(new.get(k), bool) and lo <= new[k] <= hi)]
     if "fxOver" not in bad and "fxSize" not in bad and new["fxOver"] >= new["fxSize"]:
         bad.append("fxOver")
-    if new.get("mode") not in ("kw", "emb", "both") or new.get("citeMode") not in ("side", "always") or new.get("cutDefault") not in ("auto", "toc", "heading", "item", "page", "fixed") or new.get("itemMode") not in ("match", "pick", "off"):
+    if new.get("mode") not in ("kw", "emb", "both") or new.get("citeMode") not in ("side", "always") or new.get("cutDefault") not in ("auto", "toc", "heading", "item", "page", "fixed") or new.get("itemMode") not in ("match", "off"):
         bad.append("choice")
     if bad:
         return JSONResponse({"error": "Some values are out of range.", "bad": bad}, status_code=400)

@@ -58,6 +58,22 @@ for model, ports, name in SWITCH:
     items.append({"file": fn, "folder": "Network", "cap": f"Wiring diagram of the {model} rear panel: which cable goes into which port, the uplink port, and where the power cable goes."})
 json.dump(items, open(HERE / "品項.json", "w"), ensure_ascii=False, indent=1)
 
+# ---- 一次匯入用的表格：Laser 用 .xlsx、Network 用 .csv，各故意放幾列有問題的
+COLS = ["File", "Brand", "Model", "Description", "Group", "Category", "Item name", "Item code", "Weight", "Unit", "Color"]
+KEYS = ["file", "brand", "model", "cap", "group", "category", "item_name", "item_code", "weight", "unit", "color"]
+row = lambda it: [it.get(k, "") for k in KEYS]
+laser = [row(i) for i in items if i["folder"] == "Laser"] + [["PX-9999.png", "Printex", "PX-9999", "A printer whose picture was not chosen", "", "Printer", "", "", "", "", ""]]
+network = [row(i) for i in items if i["folder"] == "Network"] + [["NS-8.png", "NetLink", "NS-8", "Same model again", "", "Network", "", "", "", "", ""], ["NS-16.png", "", "", "", "", "", "", "", "", "", ""]]
+from openpyxl import Workbook
+wb = Workbook(); ws = wb.active; ws.title = "Items"; ws.append(COLS)
+for r in laser: ws.append(r)
+wb.save(HERE / "匯入_Laser.xlsx")
+import csv
+with open(HERE / "匯入_Network.csv", "w", newline="", encoding="utf-8-sig") as fh:
+    w = csv.writer(fh); w.writerow(COLS); w.writerows(network)
+IMPORT_EXPECT = {"匯入_Laser.xlsx": {"ready": 6, "bad_rows": [8]}, "匯入_Network.csv": {"ready": 4, "bad_rows": [6, 7]}}
+json.dump(IMPORT_EXPECT, open(HERE / "匯入_預期.json", "w"), ensure_ascii=False, indent=1)
+
 # ---- 手冊
 P = [("1 Safety and operating conditions", "Place the printers on a flat, stable surface away from direct sunlight. The operating temperature range for all printers is 10 to 32 degrees Celsius with 20 to 80 percent relative humidity. Do not block the ventilation openings. Keep ink and toner cartridges out of reach of children.")]
 for model, ink, name, desc, ppm, sizes, sheets in INKJET:
