@@ -87,8 +87,8 @@ def single_run(pg, label):
 
 
 def set_mode(pg, label_text):
-    pg.click("nav.tabs button:has-text('Settings')"); pg.wait_for_selector("text=Pictures under answers")
-    pg.locator("text=Pictures under answers").scroll_into_view_if_needed()
+    pg.click("nav.tabs button:has-text('Settings')"); pg.wait_for_selector("text=under answers")
+    pg.locator("text=under answers").scroll_into_view_if_needed()
     pg.click(f"label.cutopt:has-text('{label_text}')"); pg.wait_for_timeout(600)
     if not pg.locator("#setSave").is_disabled():
         pg.click("#setSave"); pg.wait_for_timeout(1200)
@@ -234,7 +234,7 @@ with sync_playwright() as p:
         pg.click("[data-act=newchat]"); m = say(pg, q); OUT["misc"].append({"name": "關閉出圖：" + q, **short(m)})
         chk(f"關閉時「{q}」不出圖、不問", decision(m) == "none", m)
 
-    pg.click("nav.tabs button:has-text('Settings')"); pg.wait_for_selector("text=Pictures under answers")
+    pg.click("nav.tabs button:has-text('Settings')"); pg.wait_for_selector("text=under answers")
     chk("設定頁沒有「交給回答模型選」了", pg.locator("label.cutopt:has-text('Let the answer model choose')").count() == 0)
     set_mode(pg, "By model number or description")
 
