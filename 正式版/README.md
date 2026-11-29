@@ -54,7 +54,7 @@ xattr -dr com.apple.quarantine . && chmod +x *.command
 
 ## 已經裝過上一版的話
 
-把新的 `app` 資料夾、`run.py`、`Start.command`、`Stop.command`、`Autostart On.command`、`Autostart Off.command`、`README.md` 蓋過去就好，`.venv` 和 `data` 不用動，帳號、文件、對話都會留著。
+把新的 `app` 資料夾、`run.py`、`Start.command`、`Stop.command`、`Autostart On.command`、`Autostart Off.command`、`Reset Password.command`、`README.md` 蓋過去就好，`.venv` 和 `data` 不用動，帳號、文件、對話都會留著。
 
 升級時會自動做三件事，都不需要你動手：
 
@@ -68,12 +68,13 @@ xattr -dr com.apple.quarantine . && chmod +x *.command
 
 ## 怎麼啟動（點兩下）
 
-資料夾裡有四個檔案：
+資料夾裡有五個點兩下用的檔案：
 
 - **Start**（`Start.command`）：點兩下啟動
 - **Stop**（`Stop.command`）：點兩下停止
 - **Autostart On**（`Autostart On.command`）：點兩下打開「開機自動啟動」
 - **Autostart Off**（`Autostart Off.command`）：點兩下關掉「開機自動啟動」
+- **Reset Password**（`Reset Password.command`）：管理員忘記密碼時，在這台 Mac 上點兩下重設（見下面「忘記密碼」）
 
 點兩下 Start 之後會跳出一個終端機視窗，它會依序：
 
@@ -86,6 +87,17 @@ xattr -dr com.apple.quarantine . && chmod +x *.command
 
 - 那個終端機視窗開著，系統就在執行；**關掉視窗就是停止**，或點兩下 Stop
 - 已經在執行時再點一次 Start，不會重複啟動，只會把瀏覽器打開
+
+### 忘記密碼
+
+- 一般使用者忘記：請管理員到 **Users**，在他那一列按 **Reset password**
+- 管理員忘記、但還有別的管理員：一樣請別的管理員到 Users 重設
+- 唯一的管理員忘記：在裝這套系統的那台 Mac 上，點兩下資料夾裡的 **Reset Password**
+  1. 輸入要重設的帳號（打錯的話會列出有哪些管理員帳號）
+  2. 輸入兩次新密碼（至少 8 個字，打字時畫面不會顯示）
+  3. 看到「Done.」就完成了，用新密碼登入
+- 只會改那個人的密碼，其他帳號、文件、對話都不動；那個人在其他地方的登入會被登出
+- 這個功能只能在那台 Mac 上用，網頁上沒有（能碰到那台 Mac 的人才能重設）
 
 ### 開機自動啟動（正式要用的電腦才需要）
 
@@ -194,7 +206,7 @@ data/files/      上傳的原始檔（每個版本一份）
 | 回答時出現「Cannot reach the model service」 | 打開 Ollama |
 | 首頁出現「No answer model has been chosen yet」 | 用管理員到 Settings 選模型並儲存 |
 | 文件狀態是 Failed | 看那一列的紅字；多半是 Ollama 沒開或沒有比對模型。處理好之後按 Replace 重新上傳 |
-| 忘記管理員密碼 | 目前只能刪除 `data` 資料夾重來（會清掉所有資料） |
+| 忘記管理員密碼 | 還有別的管理員：請他到 Users 按 Reset password。唯一的管理員忘記：在這台 Mac 上點兩下 Reset Password（見「忘記密碼」） |
 
 ## 程式放在哪裡
 

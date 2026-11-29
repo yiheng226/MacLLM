@@ -39,7 +39,7 @@ def finder(names):
             "</div></div>")
 
 
-FOLDER = [("app", False), ("data", False), ("Start.command", True), ("Stop.command", True), ("Autostart On.command", True), ("Autostart Off.command", True), ("README.md", False), ("requirements.txt", False), ("run.py", False)]
+FOLDER = [("app", False), ("data", False), ("Start.command", True), ("Stop.command", True), ("Autostart On.command", True), ("Autostart Off.command", True), ("Reset Password.command", True), ("README.md", False), ("requirements.txt", False), ("run.py", False)]
 
 CH = []   # (part, title, content)
 
@@ -57,11 +57,11 @@ CH.append(("Install and start", "What you need first", f"""
 CH.append(("Install and start", "Put the assistant on your Mac", f"""
 <p>After downloading, put the assistant's folder where you want to keep it (for example in Documents). The folder contains these files:</p>
 {finder(FOLDER)}
-<p>The four files marked in red are the ones you double-click: <b>Start</b>, <b>Stop</b>, <b>Autostart On</b> and <b>Autostart Off</b>.</p>
+<p>The five files marked in red are the ones you double-click: <b>Start</b>, <b>Stop</b>, <b>Autostart On</b>, <b>Autostart Off</b> and <b>Reset Password</b>.</p>
 {tip("Keep the whole folder together. The <i>data</i> folder inside it holds all accounts, documents and conversations.")}
 """))
 CH.append(("Install and start", "If the Mac blocks Start", f"""
-<p>macOS protects you from files downloaded from the internet. The first time you double-click <b>Start</b> (or Stop, Autostart On, Autostart Off), the Mac may refuse to open it and say it cannot check the file for malicious software. This is expected for files that are not from the App Store. Use one of the two ways below. <b>Way 1 is recommended</b>, because it unblocks all four files at once.</p>
+<p>macOS protects you from files downloaded from the internet. The first time you double-click <b>Start</b> (or Stop, Autostart On, Autostart Off, Reset Password), the Mac may refuse to open it and say it cannot check the file for malicious software. This is expected for files that are not from the App Store. Use one of the two ways below. <b>Way 1 is recommended</b>, because it unblocks all five files at once.</p>
 <h3>Way 1: unblock the whole folder in Terminal (recommended)</h3>
 {steps("Open the <b>Terminal</b> app (in Applications &gt; Utilities, or search for it with Spotlight).",
        "Type <code>cd</code> followed by a space. Do not press Return yet.",
@@ -70,7 +70,7 @@ CH.append(("Install and start", "If the Mac blocks Start", f"""
        "If nothing is printed, it worked. Double-click <b>Start</b> again.")}
 {term(["$ cd /Users/amy/Documents/Manual\\ Assistant", "$ xattr -dr com.apple.quarantine . && chmod +x *.command", "$"])}
 <h3>Way 2: allow one file in System Settings</h3>
-<p>Use this right after the Mac has blocked a file. It allows only that one file, so you may need to repeat it for Stop, Autostart On and Autostart Off.</p>
+<p>Use this right after the Mac has blocked a file. It allows only that one file, so you may need to repeat it for Stop, Autostart On, Autostart Off and Reset Password.</p>
 {steps("Double-click <b>Start</b> once and close the warning (click <b>Done</b> or <b>OK</b>; do not move it to the Bin).",
        "Choose Apple menu &gt; <b>System Settings</b>, then click <b>Privacy &amp; Security</b> in the sidebar. Scroll down to the <b>Security</b> section.",
        "You will see a message that Start.command was blocked. Click <b>Open Anyway</b>. This button only appears for about an hour after the file was blocked.",
@@ -197,6 +197,21 @@ CH.append(("People and access", "Add a user", f"""
 {img("12_users", "The list of users: each row has Reset password and Disable.")}
 {tip("A new user can see every document. To hide some, untick them on the Access page (next chapter).")}
 """))
+CH.append(("People and access", "If someone forgets their password", f"""
+<h3>A user, or an administrator when there is another administrator</h3>
+{steps("Another administrator opens the <b>Users</b> page.", "On that person's row, click <b>Reset password</b>, type a new password and tell it to the person.")}
+<h3>The only administrator</h3>
+<p>Use <b>Reset Password</b> in the assistant's folder. It only works on the Mac where the assistant is installed; there is no way to do this from the web page, so only someone who can use that Mac can reset a password.</p>
+{steps("In the assistant's folder, double-click <b>Reset Password</b>. A Terminal window opens.",
+       "Type the username to reset and press Return. If you mistype it, the window lists the administrator accounts.",
+       "Type the new password (at least 8 characters) and press Return. Nothing appears on the screen while you type; this is normal.",
+       "Type the same password again and press Return.",
+       "When it says <i>Done.</i>, press Return to close the window and sign in with the new password.")}
+{term(["  Manual Assistant: reset a password", "  ----------------------------------", "  Use this when someone (for example the only administrator) has forgotten their password.", "",
+       "  Username to reset: admin", "  New password for admin (at least 8 characters, not shown while typing):", "  Type the new password again:", "",
+       "  Done. admin can now sign in with the new password.", "  Anyone signed in as this account elsewhere has been signed out.", "", "  Press Return to close."])}
+{tip("Only that person's password changes. Other accounts, documents and conversations are not touched. Anyone signed in with that account on another computer is signed out. The assistant can keep running while you do this.")}
+"""))
 CH.append(("People and access", "Choose who can see which documents", f"""
 {img("13_access_all")}
 {steps("On the <b>Access</b> page, choose a person on the left.", "On the right, tick the folders or files they may use. A new user starts with <b>All manuals</b> ticked.")}
@@ -290,7 +305,7 @@ CH.append(("Appendix", "Common questions", """
 <tr><td>It never answers, or says the model did not respond</td><td>Ollama is not running. Open the Ollama app and ask again.</td></tr>
 <tr><td>Start's window says Already running</td><td>The assistant is already running (for example because Autostart is on). It opens the browser; just use it.</td></tr>
 <tr><td>Someone cannot find a document</td><td>On the Access page, check that the document or its folder is ticked for them.</td></tr>
-<tr><td>Someone forgot their password</td><td>An administrator clicks Reset password on that person's row on the Users page.</td></tr>
+<tr><td>Someone forgot their password</td><td>Another administrator clicks Reset password on that person's row on the Users page. If the only administrator forgot it, see “If someone forgets their password”.</td></tr>
 <tr><td>No picture is shown</td><td>Add the model number to the question, or rewrite the picture's description the way customers ask.</td></tr>
 <tr><td>A wrong picture is shown</td><td>Make the picture's description more specific, or raise “How close the closest picture must be” a little.</td></tr>
 <tr><td>Moving to another Mac</td><td>Copy the whole folder (including data) to the new Mac, unblock it as in “If the Mac blocks Start”, then double-click Start.</td></tr></table>
