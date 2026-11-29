@@ -288,6 +288,8 @@ input[type=checkbox]{width:17px;height:17px;accent-color:var(--blue);margin:0;fl
 .setcard input.bad{border-color:var(--red);background:#fbe6e3}
 .setcard input:disabled{background:#f1f3f4;color:var(--muted)}
 .sethelp{font-size:.84rem;color:var(--muted);margin:-4px 0 12px}
+.lanurls{margin:0 0 12px;padding-left:18px}.lanurls code{font-size:.95rem;user-select:all}
+.lanwarn{font-size:.84rem;color:var(--muted);margin:0 0 12px;padding-left:18px}.lanwarn li{margin:4px 0}
 .setck{margin:4px 0 10px;font-weight:600}
 .conn{margin:0 0 10px}
 .setwarn{background:var(--amber-soft);border:1.5px solid #d9b65a;border-radius:8px;padding:10px 14px;margin-top:14px}
@@ -830,6 +832,13 @@ Object.assign(T.en,{caption:"Description", itBrand:"Brand", itModel:"Model", itD
   itemOff:"Do not show pictures or links", itemOffHelp:"Answers never show related pictures or links. Pictures can still be cited as sources.",
   setItemSim:"How close the closest picture must be (%)", setItemSimHelp:"Used only by “By model number or description”, when the question has no model number. Below this, no picture is shown and nothing is asked.",
   fxMetaItem:(b,v)=>`${b}, v${v}`, sugLabel:"Suggested questions", itWhich:"Which one do you mean?",
+  setLan:"Other computers", setLanOn:"Let computers on the same network connect",
+  setLanHelp:"Off: only this Mac can open the assistant. On: other computers and phones on the same office network can open it too. Computers outside your network are always refused. Saving this restarts the assistant by itself (a few seconds).",
+  setLanUrls:"On other computers, open:", setLanNoUrl:"This Mac is not connected to a network, so there is no address for other computers yet.",
+  setLanPending:"Click Save to apply. The assistant restarts by itself.",
+  setLanWarn:["Everyone must sign in with their own account. Check the Access page first, so each person only sees what they should.","The address starts with http, not https. Use this on your office network only, never on public Wi-Fi.","This Mac's address can change, for example after the router restarts. Ask whoever looks after your network to give this Mac a fixed address."],
+  setLanMacAsk:"The first time, the Mac may ask whether Python may accept incoming network connections. Click Allow.",
+  restarting:"Restarting the assistant… this page reloads by itself in a few seconds.",
   setSyn:"Words that mean the same", setSynHelp:"One group per line, words separated by commas, for example: red, magenta. When a question contains one word of a group, the other words are searched too when picking pictures and links. Nothing is filtered out.",
   setSynBad:"Each line needs at least two words.",
   lnBtn:"Add link", lnTitle:"Add a link", lnEditOf:n=>`Link: ${n}`, lnUrl:"Link (starts with http:// or https://)", lnDesc:"Description", lnDescHelp:"What this page is and when it is needed. The assistant finds links by these words. The system never opens the link; people open it from their own computer.",
@@ -850,6 +859,13 @@ Object.assign(T.ms,{caption:"Keterangan", itBrand:"Jenama", itModel:"Model", itD
   itemOff:"Jangan tunjukkan gambar", itemOffHelp:"Jawapan tidak menunjukkan gambar berkaitan. Gambar masih boleh dipetik sebagai sumber.",
   setItemSim:"Sehampir mana gambar paling hampir mesti (%)", setItemSimHelp:"Digunakan hanya oleh “Melalui nombor model atau keterangan”, apabila soalan tiada nombor model. Di bawah ini, tiada gambar ditunjukkan dan tiada soalan ditanya.",
   fxMetaItem:(b,v)=>`${b}, v${v}`, sugLabel:"Soalan dicadangkan", itWhich:"Yang mana satu maksud anda?",
+  setLan:"Komputer lain", setLanOn:"Benarkan komputer dalam rangkaian yang sama menyambung",
+  setLanHelp:"Mati: hanya Mac ini boleh membuka pembantu. Hidup: komputer dan telefon lain dalam rangkaian pejabat yang sama juga boleh membukanya. Komputer di luar rangkaian anda sentiasa ditolak. Menyimpan tetapan ini akan memulakan semula pembantu dengan sendiri (beberapa saat).",
+  setLanUrls:"Pada komputer lain, buka:", setLanNoUrl:"Mac ini tidak disambungkan ke rangkaian, jadi belum ada alamat untuk komputer lain.",
+  setLanPending:"Klik Simpan untuk menggunakannya. Pembantu akan dimulakan semula dengan sendiri.",
+  setLanWarn:["Setiap orang mesti log masuk dengan akaun sendiri. Semak halaman Akses dahulu supaya setiap orang hanya melihat yang sepatutnya.","Alamat bermula dengan http, bukan https. Gunakan ini dalam rangkaian pejabat sahaja, jangan pada Wi-Fi awam.","Alamat Mac ini boleh berubah, contohnya selepas penghala dimulakan semula. Minta orang yang menjaga rangkaian anda memberi Mac ini alamat tetap."],
+  setLanMacAsk:"Kali pertama, Mac mungkin bertanya sama ada Python boleh menerima sambungan rangkaian masuk. Klik Benarkan (Allow).",
+  restarting:"Memulakan semula pembantu… halaman ini akan dimuat semula dengan sendiri dalam beberapa saat.",
   setSyn:"Perkataan yang sama maksud", setSynHelp:"Satu kumpulan setiap baris, perkataan dipisahkan dengan koma, contohnya: red, magenta. Apabila soalan mengandungi satu perkataan daripada kumpulan, perkataan lain turut dicari semasa memilih gambar dan pautan. Tiada yang ditapis keluar.",
   setSynBad:"Setiap baris perlu sekurang-kurangnya dua perkataan.",
   lnBtn:"Tambah pautan", lnTitle:"Tambah pautan", lnEditOf:n=>`Pautan: ${n}`, lnUrl:"Pautan (bermula dengan http:// atau https://)", lnDesc:"Keterangan", lnDescHelp:"Apakah halaman ini dan bila ia diperlukan. Pembantu mencari pautan melalui perkataan ini. Sistem tidak pernah membuka pautan; orang membukanya dari komputer sendiri.",
@@ -950,6 +966,9 @@ async function boot(){
   try{ const m=await api("GET","/api/me"); if(m.setup){ S.phase="setup"; } else if(!m.user){ S.phase="login"; } else { S.phase="app"; S.me=m.user; S.citeMode=m.cite_mode; S.docs=m.docs; S.fold=m.folders; S.ready=m.ready; await loadConvs(); } }
   catch(e){ S.phase="login"; S.err=e.message; }
   render();
+  // 剛因為改了「讓同一個網路的電腦連進來」重新啟動過：回到設定頁，讓人看到別台電腦要打的網址
+  let back=false; try{ back=sessionStorage.getItem("afterRestart")==="1"; sessionStorage.removeItem("afterRestart"); }catch(_){}
+  if(back&&S.phase==="app"&&S.me.role==="admin"){ S.setSavedFlash=true; await goView("settings"); S.setSavedFlash=true; render(); }
 }
 async function loadConvs(){ S.convs=(await api("GET","/api/convs")).convs; }
 async function refreshMe(){ const m=await api("GET","/api/me"); S.docs=m.docs; S.fold=m.folders; S.citeMode=m.cite_mode; S.ready=m.ready; }
@@ -960,6 +979,7 @@ function render(){
   document.documentElement.lang=S.lang;
   if(S.phase==="loading"){ root.className=""; root.innerHTML=`<div class="login"><p>${t("loading")}…</p></div>`; return; }
   if(S.phase==="setup"||S.phase==="login"){ root.className=""; root.style.height="100%"; root.innerHTML=S.phase==="setup"?viewSetup():viewLogin(); focusAuto(); return; }
+  if(S.restarting){ root.className=""; root.innerHTML=`<div class="login"><p role="status">${t("restarting")}</p></div>`; return; }
   root.className="app"; const admin=S.me.role==="admin";
   const tabs=[["ask","tabAsk"]].concat(admin?[["users","tabUsers"],["access","tabAccess"],["manuals","tabManuals"],["test","tabTest"],["settings","tabSettings"]]:[]);
   root.innerHTML=`<div class="top"><div class="brand">${t("app")}</div>
@@ -1275,7 +1295,7 @@ function analyseHTML(M){   /* 上傳後的分析：數字來自後端，說明�
 }
 
 /* ---------- 管理：設定 ---------- */
-const SET_LABEL={chatModel:"setChat",embModel:"setEmb",numCtx:"setCtx",mode:"setMode",topk:"setTopk",fbOn:"setFbShort",fbRounds:"setFbRounds",ctxNeighbors:"setNb",memN:"setMemN",memRewrite:"setMemRewrite",cutDefault:"setCutDefault",fxSize:"setFx",fxOver:"setOver",maxWords:"setMax",citeMode:"setCite",itemMode:"setItems",itemSim:"setItemSim",itemGap:"setItemGap",synonyms:"setSyn"};
+const SET_LABEL={chatModel:"setChat",embModel:"setEmb",numCtx:"setCtx",mode:"setMode",topk:"setTopk",fbOn:"setFbShort",fbRounds:"setFbRounds",ctxNeighbors:"setNb",memN:"setMemN",memRewrite:"setMemRewrite",cutDefault:"setCutDefault",fxSize:"setFx",fxOver:"setOver",maxWords:"setMax",citeMode:"setCite",itemMode:"setItems",itemSim:"setItemSim",itemGap:"setItemGap",synonyms:"setSyn",lanAccess:"setLanOn"};
 async function loadSettings(){ S.set=await api("GET","/api/settings"); S.setDraft={...S.set.settings}; S.setTried=false; S.sugFind=""; await loadSug(); }
 async function loadSug(){ S.sugAll=(await api("GET","/api/suggest/all?q="+encodeURIComponent(S.sugFind||""))).items; }
 const sugAdminRows=()=>S.sugAll&&S.sugAll.length?`<ul class="sugadmin">${S.sugAll.map(x=>`<li><span>${esc(x.text)}</span><small>${t("sugTimes")(x.n)}</small><button class="btn small danger" data-act="sugdel" data-text="${esc(x.text)}">${t("del")}</button></li>`).join("")}</ul>`:`<p class="sethelp">${t("sugEmpty")}</p>`;
@@ -1296,6 +1316,12 @@ function syncSettings(){ const bad=S.setTried?setBad():[]; document.querySelecto
   { const si=document.getElementById("synin"), sb=document.getElementById("synbad"); if(si){ si.classList.toggle("bad",bad.includes("synonyms")); sb.hidden=!bad.includes("synonyms"); } }
   const sv=document.getElementById("setSave"), st=document.getElementById("setState"); if(!sv) return; sv.disabled=!setChanged().length; st.textContent=setStateText(); st.className=bad.length?"err":"";
   document.getElementById("fbHelp").innerHTML=setFbHelpHTML(); document.getElementById("setWarnBox").innerHTML=setWarnHTML(); }
+function lanHTML(){
+  const d=S.setDraft, L=S.set.lan||{open:false,urls:[]};
+  if(!d.lanAccess) return L.open?`<p class="sethelp">${t("setLanPending")}</p>`:"";
+  const urls=L.open?(L.urls.length?`<p class="sethelp">${t("setLanUrls")}</p><ul class="lanurls">${L.urls.map(u=>`<li><code>${esc(u)}</code></li>`).join("")}</ul>`:`<p class="sethelp">${t("setLanNoUrl")}</p>`):`<p class="sethelp"><b>${t("setLanPending")}</b></p>`;
+  return `${urls}<ul class="lanwarn">${t("setLanWarn").map(w=>`<li>${esc(w)}</li>`).join("")}</ul><p class="sethelp">${t("setLanMacAsk")}</p>`;
+}
 function viewSettings(){
   if(!S.set) return `<p>${t("loading")}…</p>`;
   const d=S.setDraft, R=S.set.ranges, bad=S.setTried?setBad():[], dirty=setChanged().length>0;
@@ -1313,6 +1339,7 @@ function viewSettings(){
     <section class="setcard"><h2>${t("setItems")}</h2><div class="cutopts" role="radiogroup" aria-label="${t("setItems")}">${[["match","itemMatch","itemMatchHelp"],["off","itemOff","itemOffHelp"]].map(([v,a,b])=>`<label class="cutopt ${d.itemMode===v?"on":""}"><input type="radio" name="itemMode" value="${v}" data-change="set" data-k="itemMode" ${d.itemMode===v?"checked":""}><span><b>${t(a)}</b><small>${t(b)}</small></span></label>`).join("")}</div>
       ${d.itemMode==="match"?`${num("itemSim")}<p class="sethelp">${t("setItemSimHelp")}</p>${num("itemGap")}<p class="sethelp">${t("setItemGapHelp")}</p>`:""}
       <label class="field"><span>${t("setSyn")}</span><textarea id="synin" data-k="synonyms" rows="5" class="${bad.includes("synonyms")?"bad":""}">${esc(synText(d.synonyms))}</textarea><small>${t("setSynHelp")}</small><small id="synbad" class="err" ${bad.includes("synonyms")?"":"hidden"}>${t("setSynBad")}</small></label></section>
+    <section class="setcard" id="lancard"><h2>${t("setLan")}</h2>${ck("lanAccess")}<p class="sethelp">${t("setLanHelp")}</p>${lanHTML()}</section>
     <section class="setcard"><h2>${t("setCut")}</h2>${sel("cutDefault",[["auto",t("cutAuto")]].concat(CUTS.map(c=>[c,t(CUTKEY[c])])))}<p class="sethelp">${t("setCutHelp")}</p>${num("fxSize")}${num("fxOver")}${num("maxWords")}</section>
   </div>
   <section class="setcard sugcard"><h2>${t("sugAdmin")}</h2><p class="sethelp">${t("sugAdminLead")}</p><label class="field"><span>${t("sugFind")}</span><input id="sugfind" value="${esc(S.sugFind||"")}" autocomplete="off"></label><div id="sugbox">${sugAdminRows()}</div></section>
@@ -1322,9 +1349,18 @@ function viewSettings(){
 }
 async function saveSettings(){
   S.modal=null;
-  try{ await api("PUT","/api/settings",{settings:S.setDraft}); S.citeMode=S.setDraft.citeMode; await loadSettings(); S.ready=!!S.set.settings.chatModel; S.setSavedFlash=true; S.err=null; }
+  try{ const r=await api("PUT","/api/settings",{settings:S.setDraft}); S.citeMode=S.setDraft.citeMode;
+    if(r&&r.restart){ S.restarting=true; render(); await waitRestart(); return; }
+    await loadSettings(); S.ready=!!S.set.settings.chatModel; S.setSavedFlash=true; S.err=null; }
   catch(e){ S.err=e.message; }
   render();
+}
+async function waitRestart(){
+  // 伺服器過一秒會自己重新啟動：先等它停，再等它回來，然後重新整理頁面
+  try{ sessionStorage.setItem("afterRestart","1"); }catch(_){}
+  await new Promise(r=>setTimeout(r,2500));
+  for(let i=0;i<40;i++){ try{ const r=await fetch("/api/me",{cache:"no-store"}); if(r.ok){ location.reload(); return; } }catch(_){} await new Promise(r=>setTimeout(r,750)); }
+  location.reload();
 }
 function leaveSettings(next){ if(setDirty()){ S.modal={type:"unsaved",next}; render(); return false; } S.setSavedFlash=false; return true; }
 

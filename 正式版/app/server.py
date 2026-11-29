@@ -1,6 +1,13 @@
 """正式版的後端（第一批）：登入、使用者、文件、問答、設定。"""
+import ipaddress
 import json
 import mimetypes
+import os
+import socket
+import subprocess
+import sys
+import threading
+import time
 from pathlib import Path
 from urllib.parse import unquote
 
@@ -11,6 +18,65 @@ from fastapi.responses import FileResponse, JSONResponse, Response, StreamingRes
 from . import access, auth, chat, db, docs, items_import, ollama, testing, word
 
 app = FastAPI()
+
+# 現在實際在聽的位址（run.py 啟動時寫進環境變數）：127.0.0.1＝只有這台；0.0.0.0＝同一個網路的電腦也連得到
+HOST = os.environ.get("MA_HOST", "127.0.0.1")
+
+
+def _inside(ip):
+    """連進來的是這台 Mac 自己，或內部網路的位址（192.168…、10…、172.16–31…、IPv6 的區網位址）。外面網路的位址一律不算。"""
+    try:
+        a = ipaddress.ip_address(ip)
+    except ValueError:
+        return False
+    if getattr(a, "ipv4_mapped", None):
+        a = a.ipv4_mapped
+    if a.is_loopback:
+        return True
+    if a.version == 4:
+        return any(a in ipaddress.ip_network(n) for n in ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "169.254.0.0/16"))
+    return a in ipaddress.ip_network("fc00::/7") or a.is_link_local
+
+
+@app.middleware("http")
+async def only_allowed(request: Request, call_next):
+    """沒打開「讓同一個網路的電腦連進來」：只接受這台 Mac 自己；打開了：再加上內部網路的電腦。"""
+    ip = request.client.host if request.client else ""
+    try:
+        local = ipaddress.ip_address(ip).is_loopback
+    except ValueError:
+        local = False
+    if not local and not (db.settings().get("lanAccess") and _inside(ip)):
+        return Response("This computer is not allowed to use the assistant.", status_code=403, media_type="text/plain")
+    return await call_next(request)
+
+
+def lan_urls():
+    """別台電腦要打的網址：這台 Mac 在內部網路上的號碼。"""
+    port = os.environ.get("MA_PORT", "8000")
+    ips = []
+    try:
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+            s.connect(("10.254.254.254", 1))           # 不會真的送出東西，只是讓系統選出對外用的那張網卡
+            ips.append(s.getsockname()[0])
+    except OSError:
+        pass
+    if sys.platform == "darwin":
+        for nic in ("en0", "en1"):
+            try:
+                ips.append(subprocess.run(["ipconfig", "getifaddr", nic], capture_output=True, text=True, timeout=2).stdout.strip())
+            except Exception:
+                pass
+    return [f"http://{ip}:{port}" for ip in dict.fromkeys(i for i in ips if i and _inside(i) and not i.startswith("127."))]
+
+
+def restart_soon():
+    """改了「讓同一個網路的電腦連進來」：過一秒自己重新啟動，改聽新的位址（帳號、文件、對話都不受影響）。"""
+    def go():
+        time.sleep(1.0)
+        args = [a for a in sys.argv if a != "--no-browser"] + ["--no-browser"]
+        os.execv(sys.executable, [sys.executable] + args)
+    threading.Thread(target=go, daemon=True).start()
 docs.migrate_titles()
 access.init_existing_users()
 docs.rebuild_index()
@@ -553,7 +619,7 @@ def get_settings(request: Request):
         return e
     st = ollama.status()
     return {"settings": db.settings(), "defaults": db.DEFAULTS, "ranges": db.RANGES, "ollama": {"ok": st["ok"], "error": st.get("error"), "version": st.get("version")},
-            "models": {"chat": st["models"], "emb": st["embed_models"]}, "n_docs": len(db.q("SELECT id FROM docs")), "n_pdf": len(db.q("SELECT id FROM docs WHERE kind IN ('pdf', 'docx')"))}
+            "models": {"chat": st["models"], "emb": st["embed_models"]}, "lan": {"open": HOST != "127.0.0.1", "urls": lan_urls()}, "n_docs": len(db.q("SELECT id FROM docs")), "n_pdf": len(db.q("SELECT id FROM docs WHERE kind IN ('pdf', 'docx')"))}
 
 
 @app.put("/api/settings")
@@ -573,6 +639,8 @@ async def put_settings(request: Request):
         bad.append("synonyms")
     else:
         new["synonyms"] = [[w.strip() for w in g] for g in syn]
+    if not isinstance(new.get("lanAccess", old["lanAccess"]), bool):
+        bad.append("lanAccess")
     if bad:
         return JSONResponse({"error": "Some values are out of range.", "bad": bad}, status_code=400)
     clean = {k: new.get(k, old[k]) for k in db.DEFAULTS}
@@ -583,7 +651,10 @@ async def put_settings(request: Request):
         docs.reprocess(recut)
     else:
         docs.rebuild_index()
-    return {"ok": True, "reprocess": recut or need_emb, "changed": [k for k in clean if clean[k] != old[k]]}
+    restart = clean["lanAccess"] != (HOST != "127.0.0.1")
+    if restart:
+        restart_soon()
+    return {"ok": True, "reprocess": recut or need_emb, "restart": restart, "changed": [k for k in clean if clean[k] != old[k]]}
 
 
 # ---------------------------------------------------------------- 對話與提問
