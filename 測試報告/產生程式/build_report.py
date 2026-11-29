@@ -57,6 +57,7 @@ B = [
  ("M31","2026-11-28 21:05","接著型號問「它」：耗材和機器差 5% 內就一起列、不用另外過 60% 之後的完整流程（確認沒改壞）",MAC,REAL,"92ccbc2","是",True,None,None,"跑全部測試 M31 的第一段；不跑盲測"),
  ("M32","2026-11-28 21:08","出圖全面測試（第八輪，調整用的題目）",MAC,"回答 phi4-mini、找資料 nomic-embed-text","92ccbc2","是",True,None,None,"跑全部測試 M31 的第二段"),
  ("M33","2026-11-28 21:12","描述與連結（第六輪，調整用的題目）",MAC,"回答 phi4-mini、找資料 nomic-embed-text","92ccbc2","是",True,None,None,"跑全部測試 M31 的第三段"),
+ ("M34","2026-11-29 13:50","Reset Password：唯一的管理員忘記密碼時，在那台 Mac 上重設",MAC,"不需模型","ab399a0","是（終端機視窗自動打字）",True,None,None,"用 Mac 上最後一次測試留下的資料（測試帳號 admin、bob，36 份假資料）；系統開著的時候重設"),
  ("M14","2026-11-28 17:50","只有描述的圖能不能被叫出來、連結（網址＋描述）能不能被叫出來",MAC,"回答 phi4-mini、找資料 nomic-embed-text","f50ce5e","是",True,None,None,"跑全部測試 M12 的第三段。第一次跑發現：Mac 上的 Python 猜不出只有幾列的 CSV 用什麼分隔，整張讀不了；改成看表頭決定後重跑"),
 ]
 import json as _j0
@@ -286,6 +287,19 @@ for kind, lab in (("只有描述的圖", "只有描述的圖那 8 題（圖和�
     rs = [r for r, q in zip(DR, DLQ) if q["kind"] == kind]
     good = sum(1 for r in rs if r[3] and r[6]); bad = [f"第 {r[0]} 題" for r in rs if not (r[3] and r[6])]
     add("M33", "描述與連結", lab, "全對", f"{good} / {len(rs)} 題對", P if good == len(rs) else F, ("錯的：" + "、".join(bad) + "。見「描述與連結(M33)」") if bad else "")
+# M34：重設密碼
+for name, exp, got in (("帳號打錯（amdin）", "說找不到，列出有哪些管理員帳號", "There is no account called \"amdin\". Administrator accounts: admin"),
+                       ("新密碼只有 5 個字", "擋下，要求至少 8 個字", "Too short. Use at least 8 characters."),
+                       ("兩次輸入的新密碼不一樣", "擋下，再輸入一次", "The two passwords are different. Try again."),
+                       ("打密碼時畫面", "不顯示密碼", "沒有顯示"),
+                       ("兩次一樣的新密碼", "改好", "Done. admin can now sign in with the new password."),
+                       ("重設前已經登入的 admin", "被登出", "再查自己是誰：沒有登入"),
+                       ("用舊密碼登入", "登不進去", "Username or password is not correct."),
+                       ("用新密碼登入", "登得進去", "登入成功"),
+                       ("bob 用他自己的密碼登入", "不受影響", "登入成功"),
+                       ("文件數", "不變", "還是 36 份"),
+                       ("系統開著的時候重設", "不用先停止", "重設時系統一直開著，重設後馬上可以用新密碼登入")):
+    add("M34", "重設密碼", name, exp, got, P)
 # M03
 add("M03","畫面","提問頁打開出處時的版面","三欄都夠寬","中間只剩 262 寬：問題泡泡擠成一行幾個字、出處檔名被切、Look in 的 All manuals 不見",F,"原因：長標題把左邊對話清單撐到 466（應為 264）")
 add("M03","畫面","Test 分頁四個欄位對齊","輸入框在同一條線","最右邊標題折兩行，它的輸入框低一截",F)
