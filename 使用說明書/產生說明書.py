@@ -294,6 +294,20 @@ CH.append(("Administration and settings", "Settings: manage suggested questions"
 {steps("<b>Find</b>: type to find a suggested question.", "<b>Delete</b>: remove a question that should not be suggested any more (for example one with a typo, or one that should stay private).")}
 <p><i>asked 1×</i> shows how many times it was asked.</p>
 """))
+CH.append(("Administration and settings", "Let other computers connect", f"""
+<p>By default, only the Mac the assistant is installed on can open it. To let other computers and phones in the same office use it, turn on <b>Let computers on the same network connect</b>. Computers outside your office network are always refused, even when this is on.</p>
+{img("25_lan_tick")}
+{steps("On the <b>Settings</b> page, in <b>Other computers</b>, tick <b>Let computers on the same network connect</b>.", "This line reminds you that nothing changes until you click Save. The notes under it are explained on the next page.", "Click <b>Save</b>.")}
+<p>The assistant restarts by itself, which takes a few seconds. You stay signed in, and the page returns to Settings.</p>
+{img("25_lan_on")}
+{steps("This is the address to open on the other computers and phones (the numbers are different on every Mac). Open it in their browser and sign in.", "Before people start using it:")}
+<table class='req'><tr><th>Note</th><th>What to do</th></tr>
+<tr><td>Everyone signs in with their own account</td><td>Add an account for each person on the Users page, and check the Access page so each person only sees what they should.</td></tr>
+<tr><td>The address starts with http, not https</td><td>Use this on your office network only, never on public Wi-Fi such as a café or hotel.</td></tr>
+<tr><td>The Mac's address can change</td><td>For example after the router restarts. Ask whoever looks after your network to give this Mac a fixed address. If the address changes, the new one is shown here.</td></tr>
+<tr><td>The Mac may ask about incoming connections</td><td>If the Mac's firewall is on, the first time it may ask whether Python may accept incoming network connections. Click <b>Allow</b>.</td></tr></table>
+{tip("To stop other computers from connecting, untick the box and click Save. The assistant restarts by itself and only this Mac can use it again. Accounts, documents and conversations are not affected either way. This setting stays on when the Mac restarts, including with Autostart on.")}
+"""))
 CH.append(("Administration and settings", "Save settings", f"""
 {img("24_save")}
 {steps("After changing anything on the Settings page, click <b>Save</b> at the bottom right; nothing changes until you do. <b>Reset to defaults</b> goes back to the default values.")}
@@ -305,6 +319,7 @@ CH.append(("Appendix", "Common questions", """
 <tr><td>It never answers, or says the model did not respond</td><td>Ollama is not running. Open the Ollama app and ask again.</td></tr>
 <tr><td>Start's window says Already running</td><td>The assistant is already running (for example because Autostart is on). It opens the browser; just use it.</td></tr>
 <tr><td>Someone cannot find a document</td><td>On the Access page, check that the document or its folder is ticked for them.</td></tr>
+<tr><td>Another computer cannot open the address</td><td>Check that “Let computers on the same network connect” is on, that the other computer is on the same office network, and that you typed the address shown in Settings (it can change). If the Mac asked about incoming connections, it must be allowed.</td></tr>
 <tr><td>Someone forgot their password</td><td>Another administrator clicks Reset password on that person's row on the Users page. If the only administrator forgot it, see “If someone forgets their password”.</td></tr>
 <tr><td>No picture is shown</td><td>Add the model number to the question, or rewrite the picture's description the way customers ask.</td></tr>
 <tr><td>A wrong picture is shown</td><td>Make the picture's description more specific, or raise “How close the closest picture must be” a little.</td></tr>
