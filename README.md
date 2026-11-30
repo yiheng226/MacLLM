@@ -31,6 +31,28 @@ xattr -dr com.apple.quarantine . && chmod +x *.command
 
 Mac 如果擋住不讓打開，就是上面那行 `xattr` 還沒跑（或更新後要再跑一次）。
 
+## 客戶的 Mac：只拿正式版和說明書
+
+在客戶那台 Mac 的終端機貼上：
+
+```
+git clone --filter=blob:none --no-checkout https://github.com/yiheng226/MacLLM.git
+cd MacLLM
+git sparse-checkout set --no-cone '/正式版/' '/使用說明書/Manual_Assistant_User_Guide.pdf'
+git checkout main
+cd 正式版 && xattr -dr com.apple.quarantine . && chmod +x *.command
+```
+
+拿下來之後只有兩樣：`正式版/` 整個資料夾，和 `使用說明書/Manual_Assistant_User_Guide.pdf`。
+
+之後更新：在 `MacLLM` 資料夾裡打 `git pull`（一樣只會更新這兩樣），再跑一次最後一行放行指令：
+
+```
+cd MacLLM
+git pull
+cd 正式版 && xattr -dr com.apple.quarantine . && chmod +x *.command
+```
+
 ## 之後每次更新
 
 ```
