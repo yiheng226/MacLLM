@@ -1,158 +1,186 @@
-"""給工讀生的安裝說明（中文 PDF）：裝 Ollama、Amphetamine、把系統拿下來、點 Start、打開開機自動啟動。
-用法：python3 產生工讀生安裝說明.py <截圖資料夾> <輸出的 PDF>
-截圖資料夾要有：s_ollama.png、s_amph.png（已畫好紅框）、01_setup_crop.png（英文說明書的 01_setup 裁成只剩中間的表單）。終端機的畫面是照實際跑出來的字畫的示意圖。
+"""Install guide for the person setting up the Mac (English, very short, a picture for every step).
+Usage: python3 產生工讀生安裝說明.py <shots folder> <output PDF>
+Shots folder: s_ollama.png, s_amph.png (red boxes already drawn), 01_setup_crop.png.
+macOS windows (Spotlight, Terminal, Finder, menu bar, alerts) are drawn illustrations; the text in them is what really appears.
 """
-import base64, io, re, sys
+import base64, io, sys
 from pathlib import Path
 from PIL import Image
 from playwright.sync_api import sync_playwright
 
 SHOTS = Path(sys.argv[1]); OUT = Path(sys.argv[2])
+E = lambda s: s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
 
 
-def img(name, cap=""):
+def shot(name):
     im = Image.open(SHOTS / f"{name}.png").convert("RGB")
-    if im.width > 1700:
-        im = im.resize((1700, round(im.height * 1700 / im.width)), Image.LANCZOS)
+    if im.width > 1600:
+        im = im.resize((1600, round(im.height * 1600 / im.width)), Image.LANCZOS)
     buf = io.BytesIO(); im.save(buf, "JPEG", quality=84, optimize=True)
-    return f'<figure><img src="data:image/jpeg;base64,{base64.b64encode(buf.getvalue()).decode()}">{f"<figcaption>{cap}</figcaption>" if cap else ""}</figure>'
+    return f"<img class='shot' src='data:image/jpeg;base64,{base64.b64encode(buf.getvalue()).decode()}'>"
 
 
-def steps(*xs):
-    return "<ol class='steps'>" + "".join(f"<li>{x}</li>" for x in xs) + "</ol>"
+def win(title, body, kind="plain"):
+    return f"<div class='win {kind}'><div class='bar'><i></i><i></i><i></i><span>{E(title)}</span></div>{body}</div>"
 
 
-def tip(x, head="提醒"):
-    return f"<div class='tip'><span class='th'>{head}</span>{x}</div>"
+def terminal(lines, ring_last=False):
+    out = []
+    for i, l in enumerate(lines):
+        cls = " class='rg'" if ring_last and i == len(lines) - 1 else ""
+        out.append(f"<div{cls}>{E(l) or '&nbsp;'}</div>")
+    return win("Terminal", "<div class='term'>" + "".join(out) + "</div>", "dark")
 
 
-def term(lines, title="示意圖：終端機視窗（字是實際跑出來的）"):
-    esc = lambda s: s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
-    return f"<div class='term'><div class='bar'><i></i><i></i><i></i><span>{title}</span></div><pre>" + "\n".join(esc(l) for l in lines) + "</pre></div>"
+def finder(title, items, ring=()):
+    side = "".join(f"<div class='{'sel' if s == 'home' and title != 'Downloads' else ''}'>{x}</div>" for s, x in (("", "Applications"), ("", "Desktop"), ("", "Documents"), ("dl", "Downloads"), ("home", "🏠 your name")))
+    files = "".join(f"<div class='f{' rg' if n in ring else ''}'><div class='ic'>{ic}</div>{E(n)}</div>" for ic, n in items)
+    return win(title, f"<div class='finder'><div class='side'>{side}</div><div class='files'>{files}</div></div>")
 
 
-def cmd(lines):
-    """要貼的指令：每一行一個框，旁邊寫第幾行。"""
-    esc = lambda s: s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
-    return "<table class='cmd'>" + "".join(f"<tr><td class='n'>{i + 1}</td><td><code>{esc(l)}</code></td></tr>" for i, l in enumerate(lines)) + "</table>"
+def dialog(text, buttons, ring):
+    b = "".join(f"<span class='btn{' rg' if x == ring else ''}{' blue' if x == buttons[-1] else ''}'>{E(x)}</span>" for x in buttons)
+    return f"<div class='dlg'><div class='dicon'>⚠️</div><div class='dtext'>{text}</div><div class='dbtns'>{b}</div></div>"
 
 
-def finder(names, title):
-    return (f"<div class='finder'><div class='bar'><i></i><i></i><i></i><span>{title}</span></div><div class='files'>" +
-            "".join(f"<div class='f {'hi' if hi else ''}'><div class='ic'>{ic}</div>{n}</div>" for ic, n, hi in names) + "</div></div>")
+def menubar(icons, ring, menu=None):
+    ic = "".join(f"<span class='{'rg' if x == ring else ''}'>{x}</span>" for x in icons)
+    m = ("<div class='menu'>" + "".join(f"<div class='{'rg' if r else ''}'>{E(t)}</div>" for t, r in menu) + "</div>") if menu else ""
+    return f"<div class='mbar'><span class='apple'></span><b>Finder</b><span class='sp'></span>{ic}<span>Mon 10:00</span></div>{m}"
 
 
-CLONE = ["cd ~", "git clone https://github.com/yiheng226/MacLLM.git", "cd MacLLM", "git config core.sparseCheckout true",
-         "printf '/正式版/\\n/使用說明書/Manual_Assistant_User_Guide.pdf\\n' > .git/info/sparse-checkout",
-         "git read-tree -mu HEAD", "cd 正式版 && xattr -dr com.apple.quarantine . && chmod +x *.command"]
+def keys(*k):
+    return "<div class='keys'>" + " <span class='plus'>+</span> ".join(f"<span class='key'>{x}</span>" for x in k) + "</div>"
 
-CH = []
-CH.append(("開始之前", f"""
-<p>這份說明教你把「手冊問答系統」裝到一台 Mac 上，照順序做完就好，全部大約 30～60 分鐘（大部分時間在等下載）。</p>
-<table class='req'><tr><th>要準備的</th><th>說明</th></tr>
-<tr><td>一台 Mac</td><td>Apple 晶片（M1 以後）比較快；硬碟至少留 10 GB 空間。</td></tr>
-<tr><td>網路</td><td>安裝時要下載程式和模型；裝好之後平常使用不需要網路。</td></tr>
-<tr><td>Apple ID</td><td>從 App Store 下載 Amphetamine 時要用（免費）。</td></tr>
-<tr><td>這台 Mac 的登入密碼</td><td>安裝時 Mac 可能會要你輸入。</td></tr></table>
-<h3>怎麼打開「終端機」</h3>
-{steps("按鍵盤 <b>Command ⌘ + 空白鍵</b>，畫面中間會出現搜尋框。", "打 <code>終端機</code>（英文系統打 <code>Terminal</code>），按 Return。", "跳出一個白色或黑色的視窗，就是終端機。後面說「貼指令」都是貼在這裡：貼上後按一次 Return。")}
-{tip("貼指令時一次貼一行，等它跑完、出現新的一行可以打字，再貼下一行。")}
+
+def copybox(line, n=None):
+    return f"<div class='copy'>{f'<span class=cn>{n}</span>' if n else ''}<code>{E(line)}</code></div>"
+
+
+def step(n, text, pic=""):
+    return f"<div class='step'><div class='st'><span class='num'>{n}</span><span class='stx'>{text}</span></div>{pic}</div>"
+
+
+CMDS = ["cd ~", "git clone https://github.com/yiheng226/MacLLM.git", "cd MacLLM", "git config core.sparseCheckout true",
+        "echo /正式版/ > .git/info/sparse-checkout", "echo /使用說明書/Manual_Assistant_User_Guide.pdf >> .git/info/sparse-checkout",
+        "git read-tree -mu HEAD", "cd 正式版 && xattr -dr com.apple.quarantine . && chmod +x *.command"]
+PROMPT = "yourname@Mac ~ %"
+
+P = []   # (title, html)
+P.append(("A. How to open Terminal", f"""
+<p class='lead'>Terminal is where you paste commands. You will use it several times.</p>
+{step(1, "Press <b>Command</b> and <b>Space</b> together.", keys("⌘ Command", "Space"))}
+{step(2, "Type <b>Terminal</b>, then press <b>Return</b>.", "<div class='spot'><div class='sbar'>🔍 Terminal</div><div class='sres rg'>⬛ Terminal</div></div>")}
+{step(3, "This window opens. It is ready when you see <b>%</b>.", terminal(["Last login: Mon on ttys000", PROMPT], ring_last=True))}
 """))
-CH.append(("1. 安裝 Ollama（讓 AI 模型在這台 Mac 上跑）", f"""
-{img("s_ollama")}
-{steps("用 Safari 打開 <code>https://ollama.com/download/mac</code>，確認上面選的是 <b>macOS</b>。",
-       "按 <b>Download manually</b>，會下載一個 <b>Ollama.dmg</b>。")}
-<h3>下載好之後</h3>
-<ul class='plain'><li>到「下載項目」資料夾，點兩下 <b>Ollama.dmg</b>。</li><li>跳出的視窗裡，把 Ollama 的圖示拖到「應用程式」資料夾。</li><li>到「應用程式」點兩下 <b>Ollama</b> 打開。如果 Mac 問「確定要打開嗎？」，按 <b>打開</b>。</li><li>畫面最上面的選單列出現一個小羊駝圖示，就是 Ollama 在跑了。</li></ul>
-{tip("Ollama 裝好後預設會開機自己啟動，不用另外設定。")}
+P.append(("B. How to paste a command", f"""
+{step(1, "In this guide, select one grey line and press <b>Command + C</b>.", copybox("ollama pull phi4-mini") + keys("⌘ Command", "C"))}
+{step(2, "Click inside Terminal, press <b>Command + V</b>, then <b>Return</b>.", terminal([PROMPT + " ollama pull phi4-mini"], ring_last=True) + keys("⌘ Command", "V"))}
+{step(3, "Wait until <b>%</b> appears again. Then paste the next line.", terminal([PROMPT + " ollama pull phi4-mini", "pulling manifest", "success", PROMPT], ring_last=True))}
 """))
-CH.append(("2. 下載兩個模型", f"""
-<p>打開終端機，一行一行貼：</p>
-{cmd(["ollama pull phi4-mini", "ollama pull nomic-embed-text", "ollama list"])}
-<ul><li>第 1 行：回答問題用的模型，約 2.5 GB，要等幾分鐘。</li><li>第 2 行：找資料用的模型，約 274 MB。</li><li>第 3 行：列出已經裝好的模型，要看得到這兩個。</li></ul>
-{term(["$ ollama pull nomic-embed-text", "pulling c71d239df917: 100% ▕██████████████████▏  11 KB", "pulling ce4a164fc046: 100% ▕██████████████████▏   17 B", "pulling 31df23ea7daa: 100% ▕██████████████████▏  420 B", "verifying sha256 digest", "writing manifest", "success", "", "$ ollama list", "NAME                       ID              SIZE      MODIFIED", "nomic-embed-text:latest    0a109f422b47    274 MB    Less than a second ago", "phi4-mini:latest           78fad5d182a7    2.5 GB    8 weeks ago"])}
-{tip("看到 <b>success</b> 就是下載完成。系統裡的 Test 分頁還會用到 <code>gemma4:e4b</code>（約 6.6 GB），要用的話再貼 <code>ollama pull gemma4:e4b</code>，可以晚點裝。")}
+P.append(("1. Install Ollama", f"""
+{step(1, "In Safari, open <b>ollama.com/download/mac</b>. Click <b>Download manually</b>.", shot("s_ollama"))}
+{step(2, "Open <b>Downloads</b> and double-click <b>Ollama.dmg</b>.", finder("Downloads", [("💿", "Ollama.dmg")], ("Ollama.dmg",)))}
 """))
-CH.append(("3. 安裝 Amphetamine（讓 Mac 不會睡覺）", f"""
-<p>Mac 睡著時系統就不能用，所以要裝這個免費的小工具讓 Mac 一直醒著。</p>
-{img("s_amph")}
-{steps("打開 <b>App Store</b>，搜尋 <b>Amphetamine</b>（開發者是 William Gustafson，免費），按 <b>取得</b> 再按 <b>安裝</b>。")}
-<h3>安裝好之後</h3>
-<ul class='plain'><li>打開 Amphetamine，畫面最上面的選單列會出現一顆藥丸圖示。</li>
-<li>按藥丸圖示，開始一段「不限時間」的工作階段（Indefinitely），讓 Mac 一直醒著。</li>
-<li>打開 Amphetamine 的設定，在 <b>General</b> 勾選 <b>Launch Amphetamine at Login</b>（開機登入後自己打開）。</li></ul>
-{tip("Mac mini 這種桌上型的，螢幕可以照常關掉，只要 Mac 本身不睡就好。")}
+P.append(("1. Install Ollama (continued)", f"""
+{step(3, "If a window like this appears, drag <b>Ollama</b> onto <b>Applications</b>.", "<div class='dmg'><div class='f'><div class='ic'>🦙</div>Ollama</div><div class='arrow'>➜</div><div class='f rg'><div class='ic'>📁</div>Applications</div></div>")}
+{step(4, "Open <b>Applications</b> and double-click <b>Ollama</b>. If asked, click <b>Open</b>.", dialog("“Ollama” is an app downloaded from the Internet. Are you sure you want to open it?", ["Cancel", "Open"], "Open"))}
+{step(5, "Done when the llama icon appears at the top of the screen.", menubar(["🦙", "📶", "🔋"], "🦙"))}
 """))
-CH.append(("4. 把系統拿下來", f"""
-<p>打開終端機，<b>一行一行</b>貼下面七行，每貼一行按一次 Return：</p>
-{cmd(CLONE)}
-<ul><li>第 1～3 行：下載系統，並進到它的資料夾。</li><li>第 4～6 行：只留下「正式版」和英文說明書，其他測試用的東西收掉。</li><li>第 7 行：讓 Mac 允許打開這些檔案。</li></ul>
-{tip("第一次在這台 Mac 打 <code>git</code> 時，Mac 可能會跳出視窗說要安裝「開發者工具」（command line developer tools）。按 <b>安裝</b>，等它裝完（幾分鐘），再從第 2 行重新貼一次。", "第一次可能會遇到")}
-{term(["$ cd ~", "$ git clone https://github.com/yiheng226/MacLLM.git", "Cloning into 'MacLLM'...", "$ cd MacLLM", "$ git config core.sparseCheckout true", "$ printf '/正式版/\\n/使用說明書/Manual_Assistant_User_Guide.pdf\\n' > .git/info/sparse-checkout", "$ git read-tree -mu HEAD", "$ cd 正式版 && xattr -dr com.apple.quarantine . && chmod +x *.command", "", "$ cd ~/MacLLM && ls", "使用說明書", "正式版"])}
-<p>做完後，打開 Finder，點側邊欄有<b>小房子</b>的那個（就是你的使用者名稱），裡面的 <b>MacLLM</b> 只會有兩個資料夾：</p>
-{finder([("📁", "正式版", True), ("📁", "使用說明書", False)], "示意圖：Finder 裡的 MacLLM")}
+P.append(("2. Download the AI models", f"""
+{step(1, "Open Terminal. Paste these 3 lines, one at a time.", copybox("ollama pull phi4-mini", 1) + copybox("ollama pull nomic-embed-text", 2) + copybox("ollama list", 3))}
+{step(2, "Line 1 takes a few minutes. Wait for <b>success</b>.", terminal([PROMPT + " ollama pull nomic-embed-text", "pulling c71d239df917: 100% ▕██████████████████▏  11 KB", "verifying sha256 digest", "writing manifest", "success"], ring_last=True))}
+{step(3, "After line 3 you must see both names.", terminal([PROMPT + " ollama list", "NAME                       ID              SIZE", "nomic-embed-text:latest    0a109f422b47    274 MB", "phi4-mini:latest           78fad5d182a7    2.5 GB"]))}
 """))
-CH.append(("如果已經整份下載過", f"""
-<p>如果 MacLLM 裡看到「測試報告」「測試資料」「試驗版」這些資料夾，代表之前是整份下載的。不用重新下載，在終端機一行一行貼：</p>
-{cmd(["cd ~/MacLLM", "git config core.sparseCheckout true", "printf '/正式版/\\n/使用說明書/Manual_Assistant_User_Guide.pdf\\n' > .git/info/sparse-checkout", "git read-tree -mu HEAD", "cd 正式版 && xattr -dr com.apple.quarantine . && chmod +x *.command"])}
-{tip("正式版裡的 data 資料夾（帳號、文件、對話）不會被刪掉。")}
+P.append(("3. Install Amphetamine (keeps the Mac awake)", f"""
+{step(1, "Open <b>App Store</b>, search <b>Amphetamine</b> (free), click <b>Get</b>.", shot("s_amph"))}
+{step(2, "Open Amphetamine. Click the pill icon, start a session <b>Indefinitely</b>.", menubar(["💊", "🦙", "📶"], "💊", [("Start New Session", False), ("Indefinitely", True), ("Minutes", False), ("Hours", False)]))}
+{step(3, "In its Settings → <b>General</b>, tick <b>Launch Amphetamine at Login</b>.", win("Amphetamine Settings — General", "<div class='form'><div class='rg'>☑ Launch Amphetamine at Login</div></div>"))}
 """))
-CH.append(("5. 點兩下 Start", f"""
-<p>打開 Finder → 小房子 → MacLLM → <b>正式版</b>，裡面有這些可以點兩下的檔案：</p>
-{finder([("⚙", "Start.command", True), ("⚙", "Stop.command", False), ("⚙", "Autostart On.command", True), ("⚙", "Autostart Off.command", False), ("⚙", "Reset Password.command", False)], "示意圖：正式版資料夾")}
-{steps("點兩下 <b>Start</b>。會跳出一個終端機視窗。", "<b>第一次要等幾分鐘</b>（它在安裝需要的東西），之後每次只要幾秒。", "準備好後，瀏覽器會自己打開 <code>http://127.0.0.1:8000</code>。")}
-{term(["  Manual Assistant", "  ----------------", "", "  First start: setting things up. This takes a few minutes and needs the internet once.", "", "  Setup finished.", "", "  Ollama is running.", "  Models found: 2 for answering, 1 for matching.", "", "  Starting. Keep this window open while you use the assistant.", "", "  Started: http://127.0.0.1:8000"], "示意圖：Start 的終端機視窗")}
-{tip("如果 Mac 說「無法打開」或「無法確認是否有惡意軟體」，代表第 4 步的第 7 行沒有跑到。回到終端機貼：<br><code>cd ~/MacLLM/正式版 && xattr -dr com.apple.quarantine . && chmod +x *.command</code><br>再點一次 Start。", "Mac 擋住不讓打開")}
+P.append(("4. Download the assistant", f"""
+{step(1, "Open Terminal. Paste these 8 lines, one at a time.", "".join(copybox(c, i + 1) for i, c in enumerate(CMDS)))}
+{step(2, "If this appears after line 2, click <b>Install</b>. When it finishes, paste line 2 again.", dialog("The “git” command requires the command line developer tools. Would you like to install the tools now?", ["Get Xcode", "Not Now", "Install"], "Install"))}
 """))
-CH.append(("6. 建立第一個管理員帳號", f"""
-<p>瀏覽器第一次打開時會要你建立管理員。這個畫面只會出現一次。</p>
-{img("01_setup_crop")}
-{steps("帳號，例如 <code>admin</code>。", "名字。", "密碼，至少 8 個字。<b>請記下來交給負責人</b>。", "按 <b>Create administrator</b>。")}
-{tip("之後怎麼使用系統，請看 MacLLM → 使用說明書 裡的英文說明書（Manual_Assistant_User_Guide.pdf）。")}
+P.append(("4. Download the assistant (continued)", f"""
+{step(3, "Open Finder, click <b>🏠 your name</b>, open <b>MacLLM</b>. You should see 2 folders.", finder("MacLLM", [("📁", "正式版"), ("📁", "使用說明書")], ("正式版",)))}
 """))
-CH.append(("7. 打開開機自動啟動", f"""
-<p>打開之後，這台 Mac 一登入就會在背景啟動系統，不會跳出視窗；當掉也會自己重新啟動。</p>
-{steps("關掉 Start 跳出來的那個終端機視窗（系統會先停掉，沒關係）。", "在 <b>正式版</b> 資料夾點兩下 <b>Autostart On</b>。", "看到 <i>Autostart is on.</i> 就完成了，按 Return 關掉視窗。", "用瀏覽器打開 <code>http://127.0.0.1:8000</code>，確認還打得開。")}
-{term(["  Manual Assistant", "  ----------------", "", "  Autostart is on. The assistant now runs in the background at http://127.0.0.1:8000", "  and starts by itself after you log in. To turn it off, double-click Autostart Off.", "", "  Press Return to close."], "示意圖：Autostart On 的終端機視窗")}
-{tip("打開自動啟動後，點 Stop 停不住它（停了會自己再起來）；要停就點 <b>Autostart Off</b>。")}
+P.append(("5. Start the assistant", f"""
+{step(1, "Open the <b>正式版</b> folder. Double-click <b>Start</b>.", finder("正式版", [("⚙️", "Start.command"), ("⚙️", "Stop.command"), ("⚙️", "Autostart On.command"), ("⚙️", "Autostart Off.command"), ("⚙️", "Reset Password.command")], ("Start.command",)))}
+{step(2, "The first time takes a few minutes. Wait for <b>Started</b>.", terminal(["  Manual Assistant", "  ----------------", "  First start: setting things up. This takes a few minutes...", "  Setup finished.", "  Ollama is running.", "  Started: http://127.0.0.1:8000"], ring_last=True))}
 """))
-CH.append(("8. 最後檢查清單", """
-<p>每一項做完打勾，全部打勾才算裝好。</p>
-<table class='req check'><tr><th style='width:12mm'>✓</th><th>項目</th><th>怎麼確認</th></tr>
-<tr><td>☐</td><td>Ollama 裝好、有在跑</td><td>畫面最上面選單列有小羊駝圖示</td></tr>
-<tr><td>☐</td><td>兩個模型下載好</td><td>終端機打 <code>ollama list</code>，看得到 phi4-mini 和 nomic-embed-text</td></tr>
-<tr><td>☐</td><td>Amphetamine 裝好、一直醒著</td><td>選單列有藥丸圖示，工作階段是不限時間</td></tr>
-<tr><td>☐</td><td>Amphetamine 開機會自己打開</td><td>設定 General 裡的 Launch Amphetamine at Login 有勾</td></tr>
-<tr><td>☐</td><td>系統拿下來了，只有兩個資料夾</td><td>Finder → 小房子 → MacLLM 裡只有「正式版」「使用說明書」</td></tr>
-<tr><td>☐</td><td>Start 跑得起來</td><td>瀏覽器打得開 http://127.0.0.1:8000</td></tr>
-<tr><td>☐</td><td>管理員帳號建好、密碼交給負責人</td><td>用這個帳號登入得進去</td></tr>
-<tr><td>☐</td><td>開機自動啟動打開了</td><td>點過 Autostart On，看到 Autostart is on.</td></tr>
-<tr><td>☐</td><td>重新開機後也能用</td><td>重新開機、登入後，瀏覽器打開 http://127.0.0.1:8000 還打得開</td></tr></table>
+P.append(("5. Start the assistant (continued)", f"""
+{step(3, "If the Mac blocks Start, click <b>Done</b>. Paste this line in Terminal, then try again.", dialog("“Start.command” Not Opened. Apple could not verify it is free of malware.", ["Move to Trash", "Done"], "Done") + copybox("cd ~/MacLLM/正式版 && xattr -dr com.apple.quarantine . && chmod +x *.command"))}
+{step(4, "The browser opens. Fill in 3 boxes and click <b>Create administrator</b>. Write the password down.", shot("01_setup_crop"))}
+"""))
+P.append(("6. Start automatically", f"""
+{step(1, "Close the Start window. Double-click <b>Autostart On</b>.", finder("正式版", [("⚙️", "Start.command"), ("⚙️", "Stop.command"), ("⚙️", "Autostart On.command"), ("⚙️", "Autostart Off.command"), ("⚙️", "Reset Password.command")], ("Autostart On.command",)))}
+{step(2, "Wait for <b>Autostart is on.</b> Press Return.", terminal(["  Manual Assistant", "  ----------------", "  Autostart is on. The assistant now runs in the background", "  at http://127.0.0.1:8000 and starts by itself after you log in.", "  Press Return to close."], ring_last=False))}
+"""))
+P.append(("7. Final check", """
+<table class='check'><tr><th></th><th>Check</th></tr>
+<tr><td>☐</td><td>Llama icon at the top of the screen</td></tr>
+<tr><td>☐</td><td><code>ollama list</code> shows phi4-mini and nomic-embed-text</td></tr>
+<tr><td>☐</td><td>Pill icon at the top; Launch at Login is ticked</td></tr>
+<tr><td>☐</td><td>MacLLM has only 2 folders</td></tr>
+<tr><td>☐</td><td>Browser opens <code>http://127.0.0.1:8000</code></td></tr>
+<tr><td>☐</td><td>Administrator password written down and handed over</td></tr>
+<tr><td>☐</td><td>Restart the Mac: <code>http://127.0.0.1:8000</code> still opens</td></tr></table>
 """))
 
-CSS = open(Path(__file__).with_name("工讀生說明樣式.css"), encoding="utf-8").read()
-CSS += """
-table.cmd { border-collapse: collapse; width: 100%; margin: 3mm 0; page-break-inside: avoid; }
-table.cmd td { border: 1px solid #c9d1d9; padding: 2mm 3mm; } table.cmd td.n { width: 8mm; text-align: center; background: #e00000; color: #fff; font-weight: 700; }
-table.cmd code { background: none; font-size: 9.5pt; }
-table.check td:first-child { font-size: 14pt; text-align: center; }
-.tip b { display: inline; color: inherit; } .tip .th { display: block; color: #1d5c99; font-weight: 700; }
-.f { width: 40mm; word-break: normal; } ul.plain li { margin: 1.5mm 0; }
+CSS = """
+@page { size: A4; margin: 14mm 14mm 16mm 14mm; }
+body { font-family: 'Helvetica Neue', Arial, 'Noto Sans CJK TC', sans-serif; color: #1d2733; font-size: 12pt; line-height: 1.5; }
+.cover { height: 255mm; display: flex; flex-direction: column; justify-content: center; page-break-after: always; }
+.cover h1 { font-size: 32pt; margin: 0 0 5mm; } .cover .sub { font-size: 14pt; color: #4a5866; }
+.cover .box { margin-top: 15mm; border: 1.5px solid #1d2733; border-radius: 6px; padding: 5mm 7mm; font-size: 12pt; }
+section { page-break-before: always; }
+h2 { font-size: 20pt; margin: 0 0 5mm; border-bottom: 2.5px solid #1d2733; padding-bottom: 2mm; }
+.lead { margin: 0 0 4mm; }
+.step { margin: 0 0 7mm; page-break-inside: avoid; }
+.st { font-size: 13pt; margin-bottom: 3mm; display: flex; gap: 3mm; align-items: flex-start; }
+.num { flex: none; width: 9mm; height: 9mm; border-radius: 50%; background: #e00000; color: #fff; font: bold 13pt/9mm Arial; text-align: center; }
+.shot { display: block; max-width: 100%; max-height: 95mm; margin: 0 auto; border: 1px solid #c9d1d9; border-radius: 4px; }
+.rg { outline: 3px solid #e00000; outline-offset: 3px; border-radius: 6px; }
+.win { border: 1px solid #9aa5b1; border-radius: 8px; overflow: hidden; max-width: 150mm; margin: 0 auto; box-shadow: 0 2px 8px rgba(0,0,0,.12); }
+.bar { background: #e4e8ec; padding: 1.5mm 3mm; font-size: 9pt; color: #4a5866; }
+.bar i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #c4ccd4; margin-right: 4px; } .bar span { margin-left: 3mm; }
+.dark .bar { background: #3a3d44; color: #cfd3d8; }
+.term { background: #1d2026; color: #e6e6e6; padding: 3mm 4mm; font: 9.5pt/1.55 Menlo, 'DejaVu Sans Mono', 'Noto Sans Mono CJK TC', monospace; white-space: pre; }
+.term .rg { outline-color: #ff4040; display: inline-block; }
+.finder { display: flex; background: #fff; min-height: 30mm; }
+.side { width: 36mm; background: #f2f4f6; padding: 3mm; font-size: 9.5pt; color: #4a5866; } .side div { padding: 1mm 2mm; border-radius: 4px; } .side .sel { background: #d6dbe1; color: #1d2733; }
+.files { display: flex; flex-wrap: wrap; gap: 4mm; padding: 4mm; align-content: flex-start; }
+.f { width: 30mm; text-align: center; font-size: 9pt; padding: 2mm; word-break: break-word; } .f .ic { font-size: 22pt; }
+.dmg { display: flex; align-items: center; justify-content: center; gap: 10mm; border: 1px solid #9aa5b1; border-radius: 8px; padding: 6mm; max-width: 120mm; margin: 0 auto; background: #fff; }
+.arrow { font-size: 28pt; color: #4a5866; }
+.dlg { max-width: 105mm; margin: 0 auto; border: 1px solid #9aa5b1; border-radius: 12px; padding: 5mm; text-align: center; background: #f7f8f9; box-shadow: 0 2px 10px rgba(0,0,0,.15); }
+.dicon { font-size: 22pt; } .dtext { font-size: 10.5pt; margin: 2mm 0 4mm; }
+.dbtns { display: flex; gap: 3mm; justify-content: center; } .btn { padding: 1.5mm 5mm; border-radius: 6px; background: #e4e8ec; font-size: 10pt; } .btn.blue { background: #0a64d8; color: #fff; }
+.mbar { display: flex; align-items: center; gap: 4mm; background: #eceff2; border: 1px solid #c9d1d9; border-radius: 6px; padding: 1.5mm 4mm; font-size: 11pt; max-width: 150mm; margin: 0 auto; }
+.mbar .sp { flex: 1; } .apple::before { content: '●'; color: #444; }
+.menu { width: 55mm; margin: 1mm 0 0 auto; margin-right: calc(50% - 75mm + 20mm); border: 1px solid #c9d1d9; border-radius: 8px; padding: 2mm; background: #fff; font-size: 10pt; box-shadow: 0 2px 8px rgba(0,0,0,.12); }
+.menu div { padding: 1mm 2mm; }
+.keys { text-align: center; margin: 2mm 0; } .key { display: inline-block; border: 1.5px solid #9aa5b1; border-bottom-width: 4px; border-radius: 6px; padding: 2mm 5mm; font: bold 12pt Arial; background: #fff; } .plus { font-size: 16pt; color: #4a5866; }
+.spot { max-width: 120mm; margin: 0 auto; border-radius: 12px; background: #f2f4f6; border: 1px solid #c9d1d9; padding: 3mm; box-shadow: 0 2px 10px rgba(0,0,0,.15); }
+.sbar { font-size: 15pt; padding: 1mm 2mm 3mm; border-bottom: 1px solid #d6dbe1; } .sres { margin-top: 3mm; padding: 2mm 3mm; background: #0a64d8; color: #fff; border-radius: 6px; font-size: 11pt; }
+.copy { display: flex; align-items: center; gap: 3mm; border: 1.5px solid #9aa5b1; background: #f2f4f6; border-radius: 6px; padding: 2mm 3mm; margin: 1.5mm 0; }
+.copy code { font: 9.5pt Menlo, 'DejaVu Sans Mono', 'Noto Sans Mono CJK TC', monospace; white-space: nowrap; }
+.cn { flex: none; width: 6mm; height: 6mm; border-radius: 50%; background: #1d2733; color: #fff; font: bold 9pt/6mm Arial; text-align: center; }
+.form { padding: 5mm; background: #fff; font-size: 11pt; } .form div { display: inline-block; padding: 1mm 2mm; }
+table.check { border-collapse: collapse; width: 100%; font-size: 13pt; } table.check td, table.check th { border: 1px solid #c9d1d9; padding: 3mm; text-align: left; }
+table.check th { background: #1d2733; color: #fff; } table.check td:first-child { width: 12mm; text-align: center; font-size: 18pt; }
+code { font-family: Menlo, 'DejaVu Sans Mono', monospace; }
+.toc ol { font-size: 13pt; line-height: 2; }
 """
 
 
 def build():
-    keep = lambda c: re.sub(r"(<figure>.*?</figure>)\s*(<ol class='steps'>.*?</ol>)", r"<div class='keep'>\1\2</div>", c, flags=re.S)
-    toc = "<ol>" + "".join(f"<li>{t}</li>" for t, _ in CH) + "</ol>"
-    body = "".join(f"<section><h2>{t}</h2>{keep(c)}</section>" for t, c in CH)
-    cover = """<div class='cover'><h1>手冊問答系統<br>安裝說明</h1><div class='sub'>給負責安裝的工讀生　·　2026 年 11 月版</div>
-<div class='box'><b>怎麼看這份說明</b><br>
-・照章節順序做，每一章做完再往下。<br>
-・圖上的 <span class='ring'></span> 紅框是要按的地方，<span class='dot'>1</span> 數字是順序，對應圖下面同樣編號的步驟。<br>
-・灰色框裡的指令要貼到「終端機」，一次貼一行，每行按一次 Return。<br>
-・標「示意圖」的是畫出來的樣子，裡面的字是實際跑出來的。<br>
-・最後一章是檢查清單，全部打勾才算裝好。</div></div>"""
-    return f"<!doctype html><html lang='zh-Hant'><head><meta charset='utf-8'><style>{CSS}</style></head><body>{cover}<div class='toc'><h2>目錄</h2>{toc}</div>{body}</body></html>"
+    cover = """<div class='cover'><h1>Manual Assistant<br>Installation Guide</h1><div class='sub'>For the person setting up the Mac</div>
+<div class='box'>• Do the steps in order.<br>• <span style='outline:3px solid #e00000;border-radius:4px;padding:0 2mm'>Red box</span> = click here.<br>
+• Grey line = copy it and paste it into Terminal (pages A and B show how).<br>• Pictures marked with a window frame are drawings of what you will see.</div></div>"""
+    toc = "<div class='toc' style='page-break-after:always'><h2>Steps</h2><ol style='list-style:none;padding:0'>" + "".join(f"<li>{t}</li>" for t, _ in P if "continued" not in t) + "</ol></div>"
+    body = "".join(f"<section><h2>{t}</h2>{c}</section>" for t, c in P)
+    return f"<!doctype html><html lang='en'><head><meta charset='utf-8'><style>{CSS}</style></head><body>{cover}{toc}{body}</body></html>"
 
 
 html = build()
@@ -160,7 +188,7 @@ with sync_playwright() as p:
     br = p.chromium.launch(); pg = br.new_page()
     pg.set_content(html, wait_until="networkidle")
     pg.pdf(path=str(OUT), format="A4", print_background=True, display_header_footer=True, header_template="<span></span>",
-           footer_template="<div style='width:100%;font-size:8px;color:#6b7785;text-align:center;font-family:sans-serif'>手冊問答系統 安裝說明　·　<span class='pageNumber'></span> / <span class='totalPages'></span></div>",
-           margin={"top": "16mm", "bottom": "18mm", "left": "15mm", "right": "15mm"})
+           footer_template="<div style='width:100%;font-size:8px;color:#6b7785;text-align:center;font-family:sans-serif'>Manual Assistant — Installation Guide · <span class='pageNumber'></span> / <span class='totalPages'></span></div>",
+           margin={"top": "14mm", "bottom": "16mm", "left": "14mm", "right": "14mm"})
     br.close()
-print("寫好", OUT, round(OUT.stat().st_size / 1e6, 1), "MB")
+print("written", OUT, round(OUT.stat().st_size / 1e6, 1), "MB")
