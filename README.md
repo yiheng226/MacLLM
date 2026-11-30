@@ -33,25 +33,45 @@ Mac 如果擋住不讓打開，就是上面那行 `xattr` 還沒跑（或更新�
 
 ## 客戶的 Mac：只拿正式版和說明書
 
-在客戶那台 Mac 的終端機貼上：
+在客戶那台 Mac 打開「終端機」，**一行一行貼，每貼一行按一次 Return**：
 
 ```
-git clone --filter=blob:none --no-checkout https://github.com/yiheng226/MacLLM.git
+cd ~
+git clone https://github.com/yiheng226/MacLLM.git
 cd MacLLM
-git sparse-checkout set --no-cone '/正式版/' '/使用說明書/Manual_Assistant_User_Guide.pdf'
-git checkout main
+git config core.sparseCheckout true
+printf '/正式版/\n/使用說明書/Manual_Assistant_User_Guide.pdf\n' > .git/info/sparse-checkout
+git read-tree -mu HEAD
 cd 正式版 && xattr -dr com.apple.quarantine . && chmod +x *.command
 ```
 
-拿下來之後只有兩樣：`正式版/` 整個資料夾，和 `使用說明書/Manual_Assistant_User_Guide.pdf`。
+做的事依序是：整份下載 → 告訴 git 只要 `正式版/` 和那個 PDF → 把其他資料夾收掉 → 放行正式版裡的檔案。這個做法連舊版的 git 都能用。
 
-之後更新：在 `MacLLM` 資料夾裡打 `git pull`（一樣只會更新這兩樣），再跑一次最後一行放行指令：
+完成後，個人資料夾（Finder 側邊欄有小房子的那個）裡的 `MacLLM` 只會有兩樣：`正式版/` 整個資料夾，和 `使用說明書/Manual_Assistant_User_Guide.pdf`。
+
+### 已經整份下載過了怎麼辦
+
+不用重新下載，在終端機一行一行貼：
 
 ```
-cd MacLLM
+cd ~/MacLLM
+git config core.sparseCheckout true
+printf '/正式版/\n/使用說明書/Manual_Assistant_User_Guide.pdf\n' > .git/info/sparse-checkout
+git read-tree -mu HEAD
+cd 正式版 && xattr -dr com.apple.quarantine . && chmod +x *.command
+```
+
+`正式版/data/`（帳號、文件、對話）不會被刪。
+
+### 之後更新
+
+```
+cd ~/MacLLM
 git pull
 cd 正式版 && xattr -dr com.apple.quarantine . && chmod +x *.command
 ```
+
+更新時一樣只會拿這兩樣。
 
 ## 之後每次更新
 
