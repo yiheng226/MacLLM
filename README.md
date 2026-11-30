@@ -16,17 +16,55 @@
 ```
 git clone https://github.com/yiheng226/MacLLM.git
 cd MacLLM/正式版
-xattr -dr com.apple.quarantine . && chmod +x Start.command Stop.command
+xattr -dr com.apple.quarantine . && chmod +x *.command
 ```
 
-之後點兩下 `Start.command` 啟動，`Stop.command` 停止。
+之後點兩下這些檔案（都在 `正式版/` 裡）：
+
+| 檔案 | 做什麼 |
+|---|---|
+| `Start.command` | 啟動（第一次會先安裝，要等幾分鐘） |
+| `Stop.command` | 停止 |
+| `Autostart On.command` | 打開「開機自動啟動」（見下面） |
+| `Autostart Off.command` | 關掉「開機自動啟動」 |
+| `Reset Password.command` | 管理員忘記密碼時，在這台 Mac 上重設 |
+
+Mac 如果擋住不讓打開，就是上面那行 `xattr` 還沒跑（或更新後要再跑一次）。
 
 ## 之後每次更新
 
 ```
 cd MacLLM
 git pull
-cd 正式版 && xattr -dr com.apple.quarantine . && chmod +x Start.command Stop.command
+cd 正式版 && xattr -dr com.apple.quarantine . && chmod +x *.command
 ```
 
 文件、帳號、對話都存在 `正式版/data/`，這個資料夾不在 GitHub 上，更新不會蓋掉。
+
+## 開機自動啟動
+
+正式要用的那台 Mac 才需要打開，測試用的電腦不用。打開之後，這台 Mac 一登入就會在背景啟動，不會跳出視窗；萬一當掉，約 4 秒後會自己重新啟動。
+
+**打開**
+
+1. 先點兩下 `Start.command`，等它裝好、瀏覽器打開過一次（只需要做一次）
+2. 關掉 Start 的終端機視窗
+3. 點兩下 `Autostart On.command`，看到「Autostart is on.」按 Return 關掉視窗
+4. 用瀏覽器打開 `http://127.0.0.1:8000` 確認可以用
+
+**關掉**
+
+1. 點兩下 `Autostart Off.command`，看到「Autostart is off」就完成了，背景那一個也會一起停止
+2. 之後要用就照平常點兩下 Start
+
+**注意**
+
+- 打開自動啟動的時候，點 Stop 停不住它（停了會自己再起來），要停就點 Autostart Off
+- 把資料夾搬到別的地方之後，要先點 Autostart Off、再點 Autostart On
+- Ollama 也要設成開機啟動（Ollama 的 App 預設就會）；沒開的話系統照常啟動，只是答不出來
+- 啟動失敗的原因記在 `正式版/data/autostart.log`
+
+## 完整說明
+
+- 中文：[正式版/README.md](正式版/README.md)
+- 給客戶的英文說明書（有截圖）：[使用說明書/Manual_Assistant_User_Guide.pdf](使用說明書/Manual_Assistant_User_Guide.pdf)，開機自動啟動在第 6 章
