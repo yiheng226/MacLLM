@@ -10,16 +10,33 @@ COOKIE = "sid"
 MIN_PW = 8
 
 
+PBKDF2_ROUNDS = 600_000   # 沒有 scrypt 時改用的做法（Python 內建一定有）；次數照 OWASP 對 PBKDF2-SHA256 的建議
+
+
+def _scrypt(pw, salt):
+    return hashlib.scrypt(pw.encode(), salt=salt, n=2 ** 14, r=8, p=1, dklen=32)
+
+
 def hash_pw(pw):
+    """有 scrypt 就用 scrypt；Mac 內建的 Python 沒有 scrypt，就改用 PBKDF2（兩種都能登入）。"""
     salt = secrets.token_bytes(16)
-    h = hashlib.scrypt(pw.encode(), salt=salt, n=2 ** 14, r=8, p=1, dklen=32)
-    return "scrypt$" + salt.hex() + "$" + h.hex()
+    if hasattr(hashlib, "scrypt"):
+        return "scrypt$" + salt.hex() + "$" + _scrypt(pw, salt).hex()
+    h = hashlib.pbkdf2_hmac("sha256", pw.encode(), salt, PBKDF2_ROUNDS, dklen=32)
+    return f"pbkdf2${PBKDF2_ROUNDS}$" + salt.hex() + "$" + h.hex()
 
 
 def check_pw(pw, stored):
     try:
-        _, salt, h = stored.split("$")
-        calc = hashlib.scrypt(pw.encode(), salt=bytes.fromhex(salt), n=2 ** 14, r=8, p=1, dklen=32)
+        kind, *rest = stored.split("$")
+        if kind == "scrypt":
+            salt, h = rest
+            calc = _scrypt(pw, bytes.fromhex(salt))
+        elif kind == "pbkdf2":
+            rounds, salt, h = rest
+            calc = hashlib.pbkdf2_hmac("sha256", pw.encode(), bytes.fromhex(salt), int(rounds), dklen=32)
+        else:
+            return False
         return hmac.compare_digest(calc.hex(), h)
     except Exception:
         return False
