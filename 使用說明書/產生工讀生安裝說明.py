@@ -49,6 +49,10 @@ def menubar(icons, ring, menu=None):
     return f"<div class='mbar'><span class='apple'></span><b>Finder</b><span class='sp'></span>{ic}<span>Mon 10:00</span></div>{m}"
 
 
+def browser(url, body):
+    return win("Safari", f"<div class='url'>{E(url)}</div><div class='page'>{body}</div>")
+
+
 def keys(*k):
     return "<div class='keys'>" + " <span class='plus'>+</span> ".join(f"<span class='key'>{x}</span>" for x in k) + "</div>"
 
@@ -78,46 +82,56 @@ P.append(("B. How to paste a command", f"""
 {step(2, "Click inside Terminal, press <b>Command + V</b>, then <b>Return</b>.", terminal([PROMPT + " ollama pull phi4-mini"], ring_last=True) + keys("⌘ Command", "V"))}
 {step(3, "Wait until <b>%</b> appears again. Then paste the next line.", terminal([PROMPT + " ollama pull phi4-mini", "pulling manifest", "success", PROMPT], ring_last=True))}
 """))
-P.append(("1. Install Ollama", f"""
+P.append(("1. Install Python", f"""
+{step(1, "In Safari, open <b>python.org/downloads</b>. Click the yellow <b>Download Python</b> button.", browser("python.org/downloads", "<div class='pyh'>Download the latest version for macOS</div><span class='ybtn rg'>Download Python 3.15.2</span>"))}
+{step(2, "Open <b>Downloads</b> and double-click the <b>python-…-macos11.pkg</b> file.", finder("Downloads", [("📦", "python-3.15.2-macos11.pkg")], ("python-3.15.2-macos11.pkg",)))}
+"""))
+P.append(("1. Install Python (continued)", f"""
+{step(3, "Click <b>Continue</b> on every page, <b>Agree</b>, then <b>Install</b>. Type the Mac password if asked.", dialog("Install Python — Standard Install on “Macintosh HD”", ["Go Back", "Install"], "Install"))}
+{step(4, "When it says <b>The installation was successful</b>, click <b>Close</b>. Quit Terminal if it is open, then open it again.", dialog("The installation was successful.", ["Close"], "Close"))}
+{step(5, "In Terminal, paste this line. It must show <b>Python 3.1…</b>, not 3.9.", copybox("python3 --version") + terminal([PROMPT + " python3 --version", "Python 3.15.2"], ring_last=True))}
+"""))
+P.append(("2. Install Ollama", f"""
 {step(1, "In Safari, open <b>ollama.com/download/mac</b>. Click <b>Download manually</b>.", shot("s_ollama"))}
 {step(2, "Open <b>Downloads</b> and double-click <b>Ollama.dmg</b>.", finder("Downloads", [("💿", "Ollama.dmg")], ("Ollama.dmg",)))}
 """))
-P.append(("1. Install Ollama (continued)", f"""
+P.append(("2. Install Ollama (continued)", f"""
 {step(3, "If a window like this appears, drag <b>Ollama</b> onto <b>Applications</b>.", "<div class='dmg'><div class='f'><div class='ic'>🦙</div>Ollama</div><div class='arrow'>➜</div><div class='f rg'><div class='ic'>📁</div>Applications</div></div>")}
 {step(4, "Open <b>Applications</b> and double-click <b>Ollama</b>. If asked, click <b>Open</b>.", dialog("“Ollama” is an app downloaded from the Internet. Are you sure you want to open it?", ["Cancel", "Open"], "Open"))}
 {step(5, "Done when the llama icon appears at the top of the screen.", menubar(["🦙", "📶", "🔋"], "🦙"))}
 """))
-P.append(("2. Download the AI models", f"""
+P.append(("3. Download the AI models", f"""
 {step(1, "Open Terminal. Paste these 3 lines, one at a time.", copybox("ollama pull phi4-mini", 1) + copybox("ollama pull nomic-embed-text", 2) + copybox("ollama list", 3))}
 {step(2, "Line 1 takes a few minutes. Wait for <b>success</b>.", terminal([PROMPT + " ollama pull nomic-embed-text", "pulling c71d239df917: 100% ▕██████████████████▏  11 KB", "verifying sha256 digest", "writing manifest", "success"], ring_last=True))}
 {step(3, "After line 3 you must see both names.", terminal([PROMPT + " ollama list", "NAME                       ID              SIZE", "nomic-embed-text:latest    0a109f422b47    274 MB", "phi4-mini:latest           78fad5d182a7    2.5 GB"]))}
 """))
-P.append(("3. Install Amphetamine (keeps the Mac awake)", f"""
+P.append(("4. Install Amphetamine (keeps the Mac awake)", f"""
 {step(1, "Open <b>App Store</b>, search <b>Amphetamine</b> (free), click <b>Get</b>.", shot("s_amph"))}
 {step(2, "Open Amphetamine. Click the pill icon, start a session <b>Indefinitely</b>.", menubar(["💊", "🦙", "📶"], "💊", [("Start New Session", False), ("Indefinitely", True), ("Minutes", False), ("Hours", False)]))}
 {step(3, "In its Settings → <b>General</b>, tick <b>Launch Amphetamine at Login</b>.", win("Amphetamine Settings — General", "<div class='form'><div class='rg'>☑ Launch Amphetamine at Login</div></div>"))}
 """))
-P.append(("4. Download the assistant", f"""
+P.append(("5. Download the assistant", f"""
 {step(1, "Open Terminal. Paste these 8 lines, one at a time.", "".join(copybox(c, i + 1) for i, c in enumerate(CMDS)))}
 {step(2, "If this appears after line 2, click <b>Install</b>. When it finishes, paste line 2 again.", dialog("The “git” command requires the command line developer tools. Would you like to install the tools now?", ["Get Xcode", "Not Now", "Install"], "Install"))}
 """))
-P.append(("4. Download the assistant (continued)", f"""
+P.append(("5. Download the assistant (continued)", f"""
 {step(3, "Open Finder, click <b>🏠 your name</b>, open <b>MacLLM</b>. You should see 2 folders.", finder("MacLLM", [("📁", "正式版"), ("📁", "使用說明書")], ("正式版",)))}
 """))
-P.append(("5. Start the assistant", f"""
+P.append(("6. Start the assistant", f"""
 {step(1, "Open the <b>正式版</b> folder. Double-click <b>Start</b>.", finder("正式版", [("⚙️", "Start.command"), ("⚙️", "Stop.command"), ("⚙️", "Autostart On.command"), ("⚙️", "Autostart Off.command"), ("⚙️", "Reset Password.command")], ("Start.command",)))}
 {step(2, "The first time takes a few minutes. Wait for <b>Started</b>.", terminal(["  Manual Assistant", "  ----------------", "  First start: setting things up. This takes a few minutes...", "  Setup finished.", "  Ollama is running.", "  Started: http://127.0.0.1:8000"], ring_last=True))}
 """))
-P.append(("5. Start the assistant (continued)", f"""
+P.append(("6. Start the assistant (continued)", f"""
 {step(3, "If the Mac blocks Start, click <b>Done</b>. Paste this line in Terminal, then try again.", dialog("“Start.command” Not Opened. Apple could not verify it is free of malware.", ["Move to Trash", "Done"], "Done") + copybox("cd ~/MacLLM/正式版 && xattr -dr com.apple.quarantine . && chmod +x *.command"))}
 {step(4, "The browser opens. Fill in 3 boxes and click <b>Create administrator</b>. Write the password down.", shot("01_setup_crop"))}
 """))
-P.append(("6. Start automatically", f"""
+P.append(("7. Start automatically", f"""
 {step(1, "Close the Start window. Double-click <b>Autostart On</b>.", finder("正式版", [("⚙️", "Start.command"), ("⚙️", "Stop.command"), ("⚙️", "Autostart On.command"), ("⚙️", "Autostart Off.command"), ("⚙️", "Reset Password.command")], ("Autostart On.command",)))}
 {step(2, "Wait for <b>Autostart is on.</b> Press Return.", terminal(["  Manual Assistant", "  ----------------", "  Autostart is on. The assistant now runs in the background", "  at http://127.0.0.1:8000 and starts by itself after you log in.", "  Press Return to close."], ring_last=False))}
 """))
-P.append(("7. Final check", """
+P.append(("8. Final check", """
 <table class='check'><tr><th></th><th>Check</th></tr>
+<tr><td>☐</td><td><code>python3 --version</code> shows Python 3.1… (not 3.9)</td></tr>
 <tr><td>☐</td><td>Llama icon at the top of the screen</td></tr>
 <tr><td>☐</td><td><code>ollama list</code> shows phi4-mini and nomic-embed-text</td></tr>
 <tr><td>☐</td><td>Pill icon at the top; Launch at Login is ticked</td></tr>
@@ -170,6 +184,9 @@ h2 { font-size: 20pt; margin: 0 0 5mm; border-bottom: 2.5px solid #1d2733; paddi
 table.check { border-collapse: collapse; width: 100%; font-size: 13pt; } table.check td, table.check th { border: 1px solid #c9d1d9; padding: 3mm; text-align: left; }
 table.check th { background: #1d2733; color: #fff; } table.check td:first-child { width: 12mm; text-align: center; font-size: 18pt; }
 code { font-family: Menlo, 'DejaVu Sans Mono', monospace; }
+.url { background: #fff; border: 1px solid #c9d1d9; border-radius: 6px; margin: 2mm 4mm; padding: 1mm 3mm; font-size: 9.5pt; color: #4a5866; }
+.page { background: #fff; padding: 6mm; text-align: center; } .pyh { font-size: 13pt; margin-bottom: 4mm; }
+.ybtn { display: inline-block; background: #ffd343; border: 1px solid #d1a800; border-radius: 6px; padding: 2.5mm 6mm; font: bold 12pt Arial; color: #1d2733; }
 .toc ol { font-size: 13pt; line-height: 2; }
 """
 
