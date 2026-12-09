@@ -70,7 +70,13 @@ cd ~/MacLLM
 git pull
 cd 正式版 && xattr -dr com.apple.quarantine . && chmod +x *.command
 ```
-
+```
+~/MacLLM/正式版/.venv/bin/python -c "import hashlib,sys; print(sys.version); print(hasattr(hashlib,'scrypt'))"
+```
+```
+cd ~/MacLLM && git pull
+rm -rf ~/MacLLM/正式版/.venv
+```
 更新時一樣只會拿這兩樣。
 
 ## 之後每次更新
