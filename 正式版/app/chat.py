@@ -19,12 +19,12 @@ PROBLEM = ("First decide: is this question about something going wrong with the 
            "- If so, the reader needs to know what to do about it, even when they only ask why it happens, what is wrong or what it means. "
            "Start with what to do, as numbered steps, using every action the excerpts give for it. If the question names no model and the excerpts give the action for particular models, that counts: give it and say which models it is for. Then add the cause in one short sentence, only if the excerpts state it. Never comment on a missing cause.\n")
 MORE = "SEARCH AGAIN:"
-PROBLEM_MORE = (f"- If the excerpts say what is wrong but contain no action for it, do not answer yet. Reply with only one line: {MORE} followed by a few words, in the language of the excerpts, naming the repair or replacement to look up in the manual. "
+PROBLEM_MORE = (f"- If the excerpts say what is wrong but contain no action for it, do not answer yet. Reply with only one line: {MORE} followed by a few words, in the language of the excerpts, naming the repair or replacement to look up in the manual (what to do, not what is wrong). "
                 "Never do this to look for a cause.")
 PROBLEM_LAST = "- If the excerpts say what is wrong but contain no action for it, say what is wrong and that the manual does not give the steps."
 # 補找之後要說清楚那幾段是為了什麼找來的。不說的話，模型會在裡面找原本的字（例如「紅燈」），找不到就說沒寫。
 PROBLEM_FOUND = ("- The first excerpts said what is wrong but not what to do about it, so excerpts [{a}] to [{b}] were looked up for: {what}. "
-                 "They will not mention the light, code or symptom in the question; that is expected. If they say how to do this, those are the steps to give.\n")
+                 "They will not mention the light, code or symptom in the question; that is expected. If they say how to do this, those are the steps to give: write the steps first, and the cause after them.\n")
 FIXED = ("Each excerpt marked CORRECTION holds a question and an answer that a person has checked. First decide whether one of them is about the same product and the same matter as the question.\n"
          "- If so, give that checked answer in full: keep every step, number, limit and condition in it, add nothing, and cite the excerpt.\n"
          f"- If they are about a different product, model or matter, reply with exactly: {NOT_FOUND}")

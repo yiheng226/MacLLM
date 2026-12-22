@@ -25,6 +25,7 @@ SOLVE = [
     ("狀況", "The ADF does not beep when I put the paper in. Why?", [r"push|press|straighten"]),
     ("狀況", "Why do the corners of my originals get folded in the ADF?", [r"straighten"]),
     ("狀況", "Why are the scanned pages not coming out in a straight stack?", [r"adjust"]),
+    ("狀況（馬來文）", "Lampu merah pada pencetak saya sentiasa menyala. Kenapa?", [r"kartrij|cartridge|kartrid|toner", r"\n"]),
     ("狀況（馬來文）", "Kenapa pencetak PX-5800 saya tunjuk Toner Low?", [r"TN-580", r"kartrij|cartridge|toner"]),
     ("手冊沒寫做法", "E-09 shows on the display. What is wrong?", [r"memory"]),
     ("一般問題", "How many pages per minute does the PX-3250 print?", [r"\b20\b"]),
@@ -82,7 +83,9 @@ with sync_playwright() as p:
         if need is None: ok = m["state"] == "notfound"
         else:
             ok = m["state"] == "done" and all(re.search(x, low, re.I) for x in need)
-            if kind.startswith("狀況"): ok = ok and any(re.match(r"\s*1\.", l) for l in [x for x in t.strip().splitlines() if not re.fullmatch(r"[\s\[\]\d]*", x)][:2])          # 一開頭就是步驟（前面可以有一句「請照下面步驟」；只有引用編號的行不算）
+            if kind.startswith("狀況"):                                                                      # 有條列的步驟，而且步驟之前沒有先講原因（可以有「請照下面步驟」「PX-5800：」這種引言）
+                pre = re.split(r"(?m)^\s*(?:1\.|[*\-•])\s", t, maxsplit=1)
+                ok = ok and len(pre) == 2 and not re.search(r"\b(means|cause|because|empty|overheat\w*|not recognised|habis|kosong)\b", pre[0], re.I)
         if kind == "一般問題" and "How do I" not in q: ok = ok and not re.match(r"\s*1\.", t)
         OUT["solve"].append({"kind": kind, "q": q, "ok": bool(ok), "text": t[:600], "state": m["state"], "more": m["stats"].get("more"), "ttft": m["stats"].get("ttft"), "total": m["stats"].get("total"), "cited": m["cited"]})
         log(f"   [{kind}] {q}\n      → {t[:260]!r}\n      {'✅' if ok else '❌'} {m['stats'].get('total')} 秒" + (f"，再找一次：{m['stats'].get('more')}" if m["stats"].get("more") else ""))
