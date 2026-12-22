@@ -125,7 +125,7 @@ def run(user, doc_id, questions):
         if x["page"] is not None:      # 正確的段落排第幾名：第一個含有那一頁的段落
             rank = next((k + 1 for k, c in enumerate(ranked) if x["page"] in c["pages"]), None)
         end = None
-        for ev in chat.answer_rounds(x["q"], ranked, s, t0):
+        for ev in chat.answer_rounds(x["q"], ranked, s, t0, **chat.extras(user, x["q"], s, [doc_id])):
             if ev["type"] == "_end":
                 end = ev
         final, log = end["final"], end["log"]

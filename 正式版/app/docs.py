@@ -55,6 +55,17 @@ def index():
         return INDEX
 
 
+def chunk_full(cid):
+    """單獨拿一個段落，格式和索引裡的一樣。舊版本的、修正時自己框的都拿得到（索引裡只有目前生效的）。文件被刪除就是 None。"""
+    c = db.one("SELECT c.*, d.name, d.kind, v.labels, v.page_sizes FROM chunks c JOIN docs d ON d.id = c.doc_id JOIN versions v ON v.id = c.ver_id WHERE c.id = ?", (cid,))
+    if not c:
+        return None
+    pages, labels = json.loads(c["pages"]), json.loads(c["labels"] or "[]")
+    return {"cid": c["id"], "doc_id": c["doc_id"], "doc": c["name"], "kind": c["kind"], "title": c["title"], "text": c["text"], "words": c["words"], "pages": pages, "vec": None, "idx": -c["id"],
+            "rects": {int(k): v for k, v in json.loads(c["rects"]).items()}, "sizes": json.loads(c["page_sizes"] or "[]"),
+            "labels": [labels[p - 1] if 0 < p <= len(labels) and labels[p - 1] is not None else str(p) for p in pages]}
+
+
 # ---------------------------------------------------------------- 上傳：先分析
 def analyse(data, name):
     s = db.settings()
@@ -87,7 +98,7 @@ def _embed_version(ver_id, set_progress):
     """替某個版本的所有段落建立比對資料。找資料的方式是「關鍵字」而且沒選比對模型時可以略過。"""
     s = db.settings()
     model = s["embModel"]
-    rows = db.q("SELECT id, title, text FROM chunks WHERE ver_id = ? ORDER BY idx", (ver_id,))
+    rows = db.q("SELECT id, title, text FROM chunks WHERE ver_id = ? AND idx >= 0 ORDER BY idx", (ver_id,))     # idx 是 -1 的是修正時自己框的，不拿來找
     if not model:
         if s["mode"] == "kw":
             return
@@ -320,7 +331,7 @@ def list_docs():
     for d in db.q("SELECT * FROM docs ORDER BY id"):
         latest = db.one("SELECT * FROM versions WHERE doc_id = ? ORDER BY id DESC LIMIT 1", (d["id"],))
         act = db.one("SELECT * FROM versions WHERE id = ?", (d["active_ver"],)) if d["active_ver"] else None
-        n = db.one("SELECT COUNT(*) AS n FROM chunks WHERE ver_id = ?", ((act or latest)["id"],))["n"]
+        n = db.one("SELECT COUNT(*) AS n FROM chunks WHERE ver_id = ? AND idx >= 0", ((act or latest)["id"],))["n"]
         out.append({"id": d["id"], "name": d["name"], "kind": d["kind"], "folder_id": d["folder_id"], "updated": d["updated"], "version": (act or latest)["version"], "pages": (act or latest)["pages"] if d["kind"] == "pdf" else None,
                     "cut": (act or latest)["cut"], "caption": (act or latest)["caption"], "item": json.loads((act or latest)["item"] or "{}"), "chunks": n, "usable": bool(act),
                     "status": latest["status"] if latest["status"] in ("processing", "error") else "ready", "progress": latest["progress"], "error": latest["error"],
@@ -335,7 +346,7 @@ def preview(doc_id):
         return None
     labels, sizes = json.loads(d["labels"] or "[]"), json.loads(d["page_sizes"] or "[]")
     out = []
-    for c in db.q("SELECT * FROM chunks WHERE ver_id = ? ORDER BY idx", (d["ver_id"],)):
+    for c in db.q("SELECT * FROM chunks WHERE ver_id = ? AND idx >= 0 ORDER BY idx", (d["ver_id"],)):
         pages = json.loads(c["pages"])
         rects = {}
         for p, r in json.loads(c["rects"]).items():

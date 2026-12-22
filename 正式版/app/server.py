@@ -15,7 +15,7 @@ import pymupdf
 from fastapi import FastAPI, Request
 from fastapi.responses import FileResponse, JSONResponse, Response, StreamingResponse
 
-from . import access, auth, chat, db, docs, items_import, ollama, testing, word
+from . import access, auth, chat, db, docs, fixes, items_import, ollama, testing, word
 
 app = FastAPI()
 
@@ -155,7 +155,7 @@ async def setup(request: Request):
     uid = db.ex("INSERT INTO users(username, name, role, active, pw) VALUES(?, ?, 'admin', 1, ?)", (un, name, auth.hash_pw(pw)))
     st = ollama.status()        # 順便把模型預選好，管理員之後可以到設定頁改
     if st["ok"]:
-        db.save_settings({"chatModel": st["models"][0] if st["models"] else "", "embModel": st["embed_models"][0] if st["embed_models"] else ""})
+        db.save_settings({"chatModel": ollama.pick_answer_model(st), "embModel": st["embed_models"][0] if st["embed_models"] else ""})
     return _login_response(db.one("SELECT * FROM users WHERE id = ?", (uid,)))
 
 
@@ -739,6 +739,95 @@ async def stop(request: Request):
     conv_id = (await request.json()).get("conv_id")
     if conv_id and _own_conv(u, conv_id):
         chat.request_stop(conv_id)
+    return {"ok": True}
+
+
+# ---------------------------------------------------------------- 修正（答案不對）
+@app.post("/api/fix/options")
+async def fix_options(request: Request):
+    """用他寫的正確答案去找，列出最像的幾段給他挑。"""
+    u, e = need(request)
+    if e:
+        return e
+    b = await request.json()
+    a = str(b.get("answer") or "").strip()
+    if not a:
+        return err("Type the correct answer.")
+    try:
+        return {"options": fixes.options(u, str(b.get("question") or "")[:500], a[:4000])}
+    except ollama.OllamaError as ex:
+        return err(str(ex))
+
+
+@app.get("/api/fix/doc/{doc_id}")
+def fix_doc(doc_id: int, request: Request):
+    u, e = need(request)
+    if e:
+        return e
+    info = fixes.doc_info(doc_id) if doc_id in access.allowed_docs(u) else None
+    return info or err("No such file.", 404)
+
+
+@app.get("/api/fix/doc/{doc_id}/page/{p}.png")
+def fix_page(doc_id: int, p: int, request: Request):
+    """自己找頁面時看的整頁。只給看得到這份文件的人。"""
+    u, e = need(request)
+    if e:
+        return e
+    f = docs.active_file(doc_id) if doc_id in access.allowed_docs(u) else None
+    if not f or f["kind"] not in ("pdf", "img"):
+        return err("No such file.", 404)
+    if f["kind"] == "img":
+        return FileResponse(f["path"], media_type=mimetypes.guess_type(f["path"])[0] or "image/png")
+    if not (1 <= p <= (f["pages"] or 0)):
+        return err("No such page.", 404)
+    return Response(docs.page_png(f, p), media_type="image/png", headers={"Cache-Control": "private, max-age=600"})
+
+
+@app.post("/api/fixes")
+async def fix_add(request: Request):
+    u, e = need(request)
+    if e:
+        return e
+    try:
+        return fixes.add(u, await request.json())
+    except ValueError as ex:
+        return err(str(ex))
+
+
+@app.get("/api/fixes")
+def fix_list(request: Request):
+    u, e = need(request, True)
+    return e or {"fixes": fixes.all_fixes()}
+
+
+@app.put("/api/fixes/{fid}")
+async def fix_edit(fid: int, request: Request):
+    u, e = need(request, True)
+    if e:
+        return e
+    try:
+        fixes.edit(u, fid, await request.json())
+    except ValueError as ex:
+        return err(str(ex))
+    return {"ok": True}
+
+
+@app.post("/api/fixes/{fid}/approve")
+def fix_approve(fid: int, request: Request):
+    u, e = need(request, True)
+    if e:
+        return e
+    fixes.approve(fid)
+    return {"ok": True}
+
+
+@app.delete("/api/fixes/{fid}")
+def fix_delete(fid: int, request: Request):
+    u, e = need(request, True)
+    if e:
+        return e
+    fixes.delete(fid)
     return {"ok": True}
 
 

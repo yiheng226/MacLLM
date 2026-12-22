@@ -32,6 +32,7 @@ CREATE INDEX IF NOT EXISTS msg_sources_u ON msg_sources(user_id, chunk_id);
 CREATE TABLE IF NOT EXISTS folders(id INTEGER PRIMARY KEY, name TEXT, parent INTEGER);
 CREATE TABLE IF NOT EXISTS grants(user_id INTEGER, node TEXT, PRIMARY KEY(user_id, node));
 CREATE TABLE IF NOT EXISTS meta(k TEXT PRIMARY KEY, v TEXT);
+CREATE TABLE IF NOT EXISTS fixes(id INTEGER PRIMARY KEY, question TEXT, answer TEXT, wrong TEXT, chunk_id INTEGER, user_id INTEGER, status TEXT, created TEXT, vec BLOB, vec_model TEXT);
 CREATE TABLE IF NOT EXISTS asked(key TEXT PRIMARY KEY, text TEXT, n INTEGER DEFAULT 0, last TEXT);
 """)
 for _sql in ("ALTER TABLE docs ADD COLUMN folder_id INTEGER", "ALTER TABLE conversations ADD COLUMN scope TEXT", "ALTER TABLE messages ADD COLUMN meta TEXT", "ALTER TABLE versions ADD COLUMN item TEXT"):

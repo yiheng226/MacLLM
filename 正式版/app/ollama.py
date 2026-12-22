@@ -43,6 +43,20 @@ def status():
             "sizes": {m["name"]: m.get("size") or 0 for m in tags}, "base": BASE}
 
 
+def can_think(model):
+    """這個模型回答前會不會先思考（Ollama 會列出每個模型的能力）。"""
+    try:
+        return "thinking" in (json.load(_open("/api/show", {"model": model}, timeout=10)).get("capabilities") or [])
+    except OllamaError:
+        return False
+
+
+def pick_answer_model(st):
+    """第一次設定時選哪個回答模型：會思考的優先，好幾個就選最小的（記憶體最不會不夠）；都不會思考就選第一個。"""
+    think = [m for m in st["models"] if can_think(m)]
+    return min(think, key=lambda m: st["sizes"].get(m) or 0) if think else (st["models"][0] if st["models"] else "")
+
+
 def _prefix(model, kind):
     """有些比對模型要求在文字前面加固定的開頭，效果才會好。"""
     m = model.lower()

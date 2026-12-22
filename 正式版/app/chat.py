@@ -12,7 +12,16 @@ SYSTEM = ("You answer questions about product manuals. Use only the excerpts pro
           "Put every number in its own brackets: write [2][3], never [2, 3] or [2-3]. "
           f"If the excerpts do not contain the answer, reply with exactly this sentence and nothing else: {NOT_FOUND} "
           "Earlier messages in the conversation are only context for understanding what the question refers to; never use them as a source for the answer. "
-          "Answer in the same language as the question. Be concise.")
+          "Answer in the same language as the question. Be concise. "
+          "When the question describes a problem, a fault or something not working, the reader wants to get it working again, even when they ask why it happens or what it means. "
+          "Start with what to do, as numbered steps. After the steps, give the cause in one short sentence if the excerpts state it; if they do not, leave the cause out without comment. "
+          "Excerpts that tell the reader what to do do contain the answer, even if they do not explain why it happens.")
+MORE = "SEARCH AGAIN:"
+SYSTEM_MORE = (f" If the excerpts tell what is wrong but not what to do about it, do not answer yet: reply with only one line, {MORE} followed by a few words naming the action to look up in the manual. "
+               "This line is only for problems whose fix is missing.")
+SYSTEM_LAST = " If the excerpts tell what is wrong but not what to do about it, say what is wrong and say that the manual does not give the steps."
+SYSTEM_FIX = (" An excerpt marked CORRECTION holds an answer that a person has checked. If it is about the same product and the same matter as the question, give that answer, cite that excerpt, "
+              "and ignore anything in the other excerpts that disagrees with it. If it is about a different product or a different matter, ignore it.")
 REWRITE = ("Rewrite the user's latest question as one standalone question that can be understood without the earlier conversation. "
            "Keep its meaning; do not answer it. Output only the rewritten question on one line.")
 STOP = set()            # 被要求停止的對話
@@ -137,7 +146,8 @@ def build_user(q, groups):
     def one(i, h, parts):
         labels = list(dict.fromkeys(l for c in parts for l in c["labels"]))
         head = f"[{i + 1}] ({h['doc']}" + (f", page {', '.join(labels)}" if h["kind"] == "pdf" else "") + ")" + (f" {h['title']}" if h["title"] and h["kind"] in ("pdf", "docx") else "")
-        return head + "\n" + "\n".join(c["text"] for c in parts)
+        fix = f"\nCORRECTION\nQuestion: {h['fix']['q']}\nChecked answer: {h['fix']['a']}\nFrom this part of the manual:" if h.get("fix") else ""
+        return head + fix + "\n" + "\n".join(c["text"] for c in parts)
     ex = "\n\n".join(one(i, h, parts) for i, (h, parts) in enumerate(groups))
     return f"Excerpts:\n{ex}\n\nQuestion: {q}"
 
@@ -159,10 +169,23 @@ def _maybe_not_found(buf):
     return nf.startswith(t) or t.startswith(nf.rstrip("."))
 
 
+def _asks_more(buf):
+    """模型是不是在說「還要再找」，或目前的字還看不出來。"""
+    t = re.sub(r"^[\s\"'“”*_`]+", "", buf).upper()
+    return t.startswith(MORE) or MORE.startswith(t)
+
+
+def _more_query(ans):
+    """「SEARCH AGAIN: 要找的字」→ 要找的字（可能是空的）；不是這種回答就是 None。"""
+    m = re.match(r"[\s\"'“”*_`]*" + re.escape(MORE) + r"[\s*_`]*(.*)", ans, re.I)
+    return re.sub(r"[\s\"'“”*_`.]+$", "", m.group(1))[:200] if m else None
+
+
 def _norm_rects(c, d):
     rects = {}
+    sizes = c.get("sizes") or d.get("sizes") or []          # 修正指到的段落可能是舊版本的，自己帶著頁面大小
     for p, r in c["rects"].items():
-        w, h = d["sizes"][p - 1] if d.get("sizes") and p <= len(d["sizes"]) else (1, 1)
+        w, h = sizes[p - 1] if p <= len(sizes) else (1, 1)
         rects[str(p)] = [r[0] / w, r[1] / h, (r[2] - r[0]) / w, (min(r[3], h) - r[1]) / h]
     return rects
 
@@ -381,48 +404,90 @@ def history_for(conv_id, n):
     return hist, prev_q, sticky
 
 
-def answer_rounds(q, ranked, s, t0, hist=None, should_stop=None):
+def _one_answer(system, q, groups, s, hist, should_stop, hold):
+    """請模型回答一次，逐字送出。hold(目前的字) 為真時先不送：那可能是「找不到」或「還要再找」，不是給人看的。
+    結束時回傳 (統計, 已經送出的字)；都沒送出就是空字串。"""
+    buf, shown, final = "", False, None
+    for kind, val in ollama.chat_stream(s["chatModel"], system, build_user(q, groups), s["numCtx"], history=hist, should_stop=should_stop):
+        if kind == "done":
+            final = val
+            continue
+        buf += val
+        if shown:
+            yield val
+        elif not hold(buf):
+            shown = True
+            yield buf
+    return final, buf if shown else ""
+
+
+def answer_rounds(q, ranked, s, t0, hist=None, should_stop=None, fixed=(), find=None):
     """把排好名次的段落一輪一輪交給模型回答；這一輪答「找不到」而且後面還有段落，就換下一批再問。
 
+    fixed：和這一題很像、已經生效的修正，排在第一輪最前面一起交給模型，要不要用由模型判斷。
+    find：模型看完發現「知道是什麼問題，但沒寫怎麼處理」時，用它說的字再找一次（一題只有一次），
+    連同原本那幾段一起交給它重新回答。例如說明書在一頁寫紅燈是墨水用完，換墨水的步驟在另一頁。
+
     提問頁和測試頁共用這一段，所以兩邊的行為一定相同。
-    逐一送出 round、token 事件，最後送出一個 _end 事件，帶著結果給呼叫的人整理（不是給畫面的）。
+    逐一送出 round、more、token 事件，最後送出一個 _end 事件，帶著結果給呼叫的人整理（不是給畫面的）。
     """
     topk, rounds = s["topk"], (s["fbRounds"] if s["fbOn"] else 0)
     final, hits, groups, log, shown_at, text_shown = None, [], [], [], None, ""
+
+    def token(txt):
+        nonlocal shown_at
+        shown_at = shown_at if shown_at is not None else time.time() - t0
+        return {"type": "token", "t": txt}
+
     for r in range(rounds + 1):
         hits = ranked[r * topk:(r + 1) * topk]
+        if r == 0 and fixed:
+            hits = list(fixed) + [h for h in hits if h["cid"] not in {f["cid"] for f in fixed}]
         if not hits:
             break
         last = r == rounds or not ranked[(r + 1) * topk:(r + 2) * topk]
         groups = with_neighbors(hits, s["ctxNeighbors"])
         yield {"type": "round", "round": r + 1, "from": r * topk + 1, "to": r * topk + len(hits), **_where(hits)}
-        buf, shown = "", False
-        for kind, val in ollama.chat_stream(s["chatModel"], SYSTEM, build_user(q, groups), s["numCtx"], history=hist, should_stop=should_stop):
-            if kind == "token":
-                if shown:
-                    text_shown += val
-                    yield {"type": "token", "t": val}
-                    continue
-                buf += val
-                if not _maybe_not_found(buf):       # 確定不是「找不到」，才開始顯示
-                    shown, text_shown = True, buf
-                    shown_at = shown_at if shown_at is not None else time.time() - t0
-                    yield {"type": "token", "t": buf}
-            else:
-                final = val
+        more = None
+        while True:
+            system = SYSTEM + (SYSTEM_FIX if any(h.get("fix") for h in hits) else "") + (SYSTEM_MORE if find else SYSTEM_LAST)
+            run = _one_answer(system, q, groups, s, hist, should_stop, lambda b: _maybe_not_found(b) or _asks_more(b))
+            text_shown = ""
+            while True:
+                try:
+                    txt = next(run)
+                except StopIteration as e:
+                    final, text_shown = e.value
+                    break
+                yield token(txt)
+            want = _more_query(final["answer"]) if find and not text_shown and not final["stopped"] else None
+            if want is None:
+                break
+            more = want or q                              # 知道原因、沒有做法：用模型說的字再找一次，和原本的放在一起重新回答
+            have = {c["cid"] for _, parts in groups for c in parts}
+            extra = [h for h in find(more) if h["cid"] not in have][:topk]
+            find = None
+            hits, groups = hits + extra, groups + with_neighbors(extra, s["ctxNeighbors"])
+            yield {"type": "more", "q": more, **_where(extra)}
         nf = said_not_found(final["answer"]) and not final["stopped"]
-        log.append({"round": r + 1, "not_found": nf})
+        log.append({"round": r + 1, "not_found": nf, "more": more})
         if final["stopped"]:
             break
-        if not shown:
+        if not text_shown:
             if nf and not last:
                 continue                              # 這一輪落空，往下找
-            shown_at = shown_at if shown_at is not None else time.time() - t0
             text_shown = final["answer"]
-            yield {"type": "token", "t": final["answer"]}
+            yield token(text_shown)
         break
 
     yield {"type": "_end", "final": final, "hits": hits, "groups": groups, "log": log, "shown_at": shown_at, "text_shown": text_shown}
+
+
+def extras(user, q, s, scope=None, prev_q=None, rewritten=None):
+    """answer_rounds 除了排好名次的段落之外還要的兩樣：可能適用的修正、「再找一次」要怎麼找。"""
+    from . import fixes
+    return {"fixed": fixes.matching(user, [rewritten] if rewritten else [q] + ([prev_q + " " + q] if prev_q else []), scope),
+            "find": lambda want: retrieve(user, want, s["topk"] * 2, scope, q)}
 
 
 def ask(user, conv_id, q, scope=None, scope_label=None, pick_cid=None):
@@ -451,7 +516,7 @@ def ask(user, conv_id, q, scope=None, scope_label=None, pick_cid=None):
     yield {"type": "found", **_where(ranked[:topk])}
 
     end = None
-    for ev in answer_rounds(q, ranked, s, t0, hist, lambda: _stopping(conv_id)):
+    for ev in answer_rounds(q, ranked, s, t0, hist, lambda: _stopping(conv_id), **extras(user, q, s, scope, prev_q, rewritten)):
         if ev["type"] == "_end":
             end = ev
         else:
@@ -472,7 +537,8 @@ def ask(user, conv_id, q, scope=None, scope_label=None, pick_cid=None):
                 x["cited"] = True
         stats = {"rounds_used": len(log), "ttft": round(shown_at, 2) if shown_at is not None else None, "total": round(time.time() - t0, 2),
                  "words_per_s": final.get("words_per_s"), "prompt_tokens": final.get("prompt_tokens"), "truncated": final.get("truncated"), "rewritten": rewritten,
-                 "memory": len(hist), "neighbors": s["ctxNeighbors"]}
+                 "memory": len(hist), "neighbors": s["ctxNeighbors"], "more": next((x["more"] for x in log if x["more"]), None),
+                 "fixed": [h["cid"] for h, _ in groups if h.get("fix")]}
     items, choices, links, links_ask = [], [], [], False
     if state != "stopped" and s["itemMode"] != "off":
         yield {"type": "stage", "k": "items"}
