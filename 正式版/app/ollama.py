@@ -100,7 +100,7 @@ def fill(model, system, user, schema, num_ctx=8192, history=None, keep_alive="30
     """請模型填一張固定格式的表（schema），不先思考，所以只要一兩秒。填出來的不合格式就回傳空的。"""
     d = json.load(_open("/api/chat", {"model": model, "stream": False, "think": False, "format": schema, "keep_alive": keep_alive,
                                       "messages": [{"role": "system", "content": system}] + list(history or []) + [{"role": "user", "content": user}],
-                                      "options": {"temperature": 0, "num_ctx": num_ctx, "num_predict": 1200}}))
+                                      "options": {"temperature": 0, "num_ctx": num_ctx, "num_predict": 1500}}))
     try:
         out = json.loads((d.get("message") or {}).get("content") or "")
     except ValueError:

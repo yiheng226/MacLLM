@@ -26,10 +26,17 @@ READ = ("You read a question about a product and excerpts from its manuals, and 
         "model: the model name the reader mentions in the question or the conversation, copied exactly. Empty if they mention none. Never take it from the excerpts.\n"
         "wrong: what this problem is according to the excerpts, in a few words.\n"
         "repair: the job that puts it right, as a short title starting with a verb, the way a manual would title it. Always fill this in when problem is true, even if the excerpts do not say how to do it.")
-MODELS_FORM = _form(models={"type": "array", "items": _form(model=_TXT, how=_TXT)})
 MODELS = ("You read excerpts from product manuals and fill in a form. The problem: {wrong}. The job that puts it right: {repair}.\n"
-          "models: every model for which the excerpts say how to do this job in the part about that model. For each: model is the model name, how is what they say to do first, copied word for word from the excerpts, at most 12 words, never translated. "
-          "Do not leave any model out. Leave the list empty if there is none.")
+          "excerpts: one entry for every excerpt, in order, from [1] to [{n}]. Skip none. n is its number.\n"
+          "models: every model this excerpt gives the way to put this problem right for, even if the parts or the wording differ from other models. For each: model is the model name, "
+          "how is what the excerpt says to do first, copied word for word, at most 12 words, never translated. Empty if this excerpt does not say it for a particular model.")
+
+
+def models_form(n):
+    """每一段都要填一格：讓模型自由列型號時，看到前面幾台就會停手，漏掉後面的。"""
+    return _form(excerpts={"type": "array", "minItems": n, "maxItems": n, "items": _form(n={"type": "integer"}, models={"type": "array", "items": _form(model=_TXT, how=_TXT)})})
+
+
 # 接在問題後面（不是放在最前面）：會思考的模型很照字面回答，問「為什麼」就只講原因，放在問題旁邊才會照做。
 STEPS = ("The reader reports a problem and needs to get the product working again, even if they only ask why it happens or what it means.\n"
          "Start with what to do, as numbered steps, using every action the excerpts give for it. After the steps, add the cause in one short sentence if the excerpts state it. Never comment on a missing cause.\n"
@@ -520,8 +527,9 @@ def answer_rounds(q, ranked, s, t0, hist=None, should_stop=None, fixed=(), find=
                 if extra:
                     yield {"type": "more", "q": repair, **_where(extra)}
                 if can_ask and not model:
-                    rows = ollama.fill(s["chatModel"], MODELS.format(wrong=f.get("wrong") or "", repair=repair), build_user(q, groups).rsplit("\n\nQuestion:", 1)[0], MODELS_FORM, s["numCtx"]).get("models")
-                    which, n_models = _models_that_differ([x for x in rows if isinstance(x, dict)] if isinstance(rows, list) else [], groups)
+                    sheet = ollama.fill(s["chatModel"], MODELS.format(wrong=f.get("wrong") or "", repair=repair, n=len(groups)), build_user(q, groups).rsplit("\n\nQuestion:", 1)[0], models_form(len(groups)), s["numCtx"])
+                    rows = [x for e in sheet.get("excerpts") or [] if isinstance(e, dict) for x in e.get("models") or [] if isinstance(x, dict)]
+                    which, n_models = _models_that_differ(rows, groups)
                     if which:
                         final = {"answer": "", "stopped": False}
                         log.append({"round": 1, "not_found": False, "more": more})
