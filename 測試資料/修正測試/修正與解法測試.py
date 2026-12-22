@@ -84,7 +84,7 @@ with sync_playwright() as p:
         else:
             ok = m["state"] == "done" and all(re.search(x, low, re.I) for x in need)
             if kind.startswith("狀況"):                                                                      # 有條列的步驟，而且步驟之前沒有先講原因（可以有「請照下面步驟」「PX-5800：」這種引言）
-                pre = re.split(r"(?m)^\s*(?:1\.|[*\-•])\s", t, maxsplit=1)
+                pre = re.split(r"(?m)^\s*(?:\[\d+\]\s*)*(?:1\.|[*\-•])\s", t, maxsplit=1)
                 ok = ok and len(pre) == 2 and not re.search(r"\b(means|cause|because|empty|overheat\w*|not recognised|habis|kosong)\b", pre[0], re.I)
         if kind == "一般問題" and "How do I" not in q: ok = ok and not re.match(r"\s*1\.", t)
         OUT["solve"].append({"kind": kind, "q": q, "ok": bool(ok), "text": t[:600], "state": m["state"], "more": m["stats"].get("more"), "ttft": m["stats"].get("ttft"), "total": m["stats"].get("total"), "cited": m["cited"]})
