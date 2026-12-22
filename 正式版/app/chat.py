@@ -479,7 +479,11 @@ def answer_rounds(q, ranked, s, t0, hist=None, should_stop=None, fixed=(), find=
                 break
             more = want or q                              # 知道原因、沒有做法：用模型說的字再找一次，和原本的放在一起重新回答
             have = {c["cid"] for _, parts in groups for c in parts}
-            extra = [h for h in find(more) if h["cid"] not in have][:topk]
+            extra, room = [], s["numCtx"] * 0.4 - sum(c["words"] for _, parts in groups for c in parts)     # 最多用掉「Reading length」的四成（字數），免得太長被截斷
+            for h in find(more):
+                if h["cid"] not in have and h["words"] <= room:
+                    extra.append(h)
+                    room -= h["words"]
             find = None
             hits, groups = hits + extra, groups + with_neighbors(extra, s["ctxNeighbors"])
             yield {"type": "more", "q": more, **_where(extra)}

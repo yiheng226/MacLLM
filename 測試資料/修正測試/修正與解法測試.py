@@ -20,6 +20,8 @@ SOLVE = [
     ("狀況", "There are lines on the photos from my PX-3400. Why?", [r"head cleaning"]),
     ("狀況", "Why does the orange light keep flashing?", [r"pull|open"]),
     ("狀況", "Why is the light on my printer red all the time?", [r"insert|slide|slot|replace", r"cartridge|toner"]),
+    ("狀況", "There is a solid red light on the printer. What now?", [r"insert|slide|slot|replace", r"cartridge|toner"]),
+    ("狀況", "My printer is blinking orange", [r"pull|open"]),
     ("狀況", "The ADF does not beep when I put the paper in. Why?", [r"push|press|straighten"]),
     ("狀況", "Why do the corners of my originals get folded in the ADF?", [r"straighten"]),
     ("狀況", "Why are the scanned pages not coming out in a straight stack?", [r"adjust"]),
