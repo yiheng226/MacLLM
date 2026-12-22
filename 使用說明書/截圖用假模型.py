@@ -25,9 +25,10 @@ class H(BaseHTTPRequestHandler):
         b = json.dumps(o).encode(); self.send_response(200); self.send_header("Content-Type", "application/json"); self.send_header("Content-Length", str(len(b))); self.end_headers(); self.wfile.write(b)
     def do_GET(self):
         if self.path == "/api/version": self.j({"version": "0.12.0"})
-        else: self.j({"models": [{"name": "phi4-mini:latest", "size": 2491876774}, {"name": "gemma4:e4b", "size": 9600000000}, {"name": "nomic-embed-text:latest", "size": 274302450}]})
+        else: self.j({"models": [{"name": "gemma4:e4b", "size": 6600000000}, {"name": "nomic-embed-text:latest", "size": 274302450}]})
     def do_POST(self):
         b = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+        if self.path == "/api/show": return self.j({"capabilities": ["completion", "thinking"]})
         if self.path == "/api/embed": return self.j({"embeddings": [vec(t) for t in b["input"]]})
         sysm = b["messages"][0]["content"]; u = b["messages"][-1]["content"]
         if "Write ONE question" in u:

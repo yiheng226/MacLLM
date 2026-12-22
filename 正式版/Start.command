@@ -60,7 +60,7 @@ from app import ollama
 st = ollama.status()
 if st["ok"]:
     if not st["models"]:
-        print("\n  No answer model was found. Open the Terminal app and run, for example:\n      ollama pull phi4-mini")
+        print("\n  No answer model was found. Open the Terminal app and run, for example:\n      ollama pull gemma4:e4b")
     if not st["embed_models"]:
         print("\n  No matching model was found. Open the Terminal app and run:\n      ollama pull nomic-embed-text")
     if st["models"] and st["embed_models"]:

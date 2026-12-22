@@ -78,9 +78,9 @@ P.append(("A. How to open Terminal", f"""
 {step(3, "This window opens. It is ready when you see <b>%</b>.", terminal(["Last login: Mon on ttys000", PROMPT], ring_last=True))}
 """))
 P.append(("B. How to paste a command", f"""
-{step(1, "In this guide, select one grey line and press <b>Command + C</b>.", copybox("ollama pull phi4-mini") + keys("⌘ Command", "C"))}
-{step(2, "Click inside Terminal, press <b>Command + V</b>, then <b>Return</b>.", terminal([PROMPT + " ollama pull phi4-mini"], ring_last=True) + keys("⌘ Command", "V"))}
-{step(3, "Wait until <b>%</b> appears again. Then paste the next line.", terminal([PROMPT + " ollama pull phi4-mini", "pulling manifest", "success", PROMPT], ring_last=True))}
+{step(1, "In this guide, select one grey line and press <b>Command + C</b>.", copybox("ollama pull gemma4:e4b") + keys("⌘ Command", "C"))}
+{step(2, "Click inside Terminal, press <b>Command + V</b>, then <b>Return</b>.", terminal([PROMPT + " ollama pull gemma4:e4b"], ring_last=True) + keys("⌘ Command", "V"))}
+{step(3, "Wait until <b>%</b> appears again. Then paste the next line.", terminal([PROMPT + " ollama pull gemma4:e4b", "pulling manifest", "success", PROMPT], ring_last=True))}
 """))
 P.append(("1. Install Python", f"""
 {step(1, "In Safari, open <b>python.org/downloads</b>. Click the yellow <b>Download Python</b> button.", browser("python.org/downloads", "<div class='pyh'>Download the latest version for macOS</div><span class='ybtn rg'>Download Python 3.15.2</span>"))}
@@ -101,9 +101,9 @@ P.append(("2. Install Ollama (continued)", f"""
 {step(5, "Done when the llama icon appears at the top of the screen.", menubar(["🦙", "📶", "🔋"], "🦙"))}
 """))
 P.append(("3. Download the AI models", f"""
-{step(1, "Open Terminal. Paste these 3 lines, one at a time.", copybox("ollama pull phi4-mini", 1) + copybox("ollama pull nomic-embed-text", 2) + copybox("ollama list", 3))}
+{step(1, "Open Terminal. Paste these 3 lines, one at a time.", copybox("ollama pull gemma4:e4b", 1) + copybox("ollama pull nomic-embed-text", 2) + copybox("ollama list", 3))}
 {step(2, "Line 1 takes a few minutes. Wait for <b>success</b>.", terminal([PROMPT + " ollama pull nomic-embed-text", "pulling c71d239df917: 100% ▕██████████████████▏  11 KB", "verifying sha256 digest", "writing manifest", "success"], ring_last=True))}
-{step(3, "After line 3 you must see both names.", terminal([PROMPT + " ollama list", "NAME                       ID              SIZE", "nomic-embed-text:latest    0a109f422b47    274 MB", "phi4-mini:latest           78fad5d182a7    2.5 GB"]))}
+{step(3, "After line 3 you must see both names.", terminal([PROMPT + " ollama list", "NAME                       ID              SIZE", "nomic-embed-text:latest    0a109f422b47    274 MB", "gemma4:e4b                 dc35e8d9c606    6.6 GB"]))}
 """))
 P.append(("4. Install Amphetamine (keeps the Mac awake)", f"""
 {step(1, "Open <b>App Store</b>, search <b>Amphetamine</b> (free), click <b>Get</b>.", shot("s_amph"))}
@@ -133,7 +133,7 @@ P.append(("8. Final check", """
 <table class='check'><tr><th></th><th>Check</th></tr>
 <tr><td>☐</td><td><code>python3 --version</code> shows Python 3.1… (not 3.9)</td></tr>
 <tr><td>☐</td><td>Llama icon at the top of the screen</td></tr>
-<tr><td>☐</td><td><code>ollama list</code> shows phi4-mini and nomic-embed-text</td></tr>
+<tr><td>☐</td><td><code>ollama list</code> shows gemma4:e4b and nomic-embed-text</td></tr>
 <tr><td>☐</td><td>Pill icon at the top; Launch at Login is ticked</td></tr>
 <tr><td>☐</td><td>MacLLM has only 2 folders</td></tr>
 <tr><td>☐</td><td>Browser opens <code>http://127.0.0.1:8000</code></td></tr>

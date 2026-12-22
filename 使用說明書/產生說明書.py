@@ -50,8 +50,7 @@ CH.append(("Install and start", "What you need first", f"""
 <tr><td>Python 3.9 or newer</td><td>Download and install it from python.org (the version that comes with the Mac is usually too old).</td></tr>
 <tr><td>Ollama</td><td>Download the Ollama app from ollama.com and install it. It runs the AI models on this Mac.</td></tr>
 <tr><td>The models</td><td>Open the <b>Terminal</b> app, paste each line below, press Return and wait for the download to finish:<br>
-<code>ollama pull phi4-mini</code> (writes the answers)<br><code>ollama pull nomic-embed-text</code> (finds the right passages)<br>
-<code>ollama pull gemma4:e4b</code> (only used by the Test page to write questions; you can add it later)</td></tr></table>
+<code>ollama pull gemma4:e4b</code> (writes the answers; it thinks before it answers, about 6.6 GB)<br><code>ollama pull nomic-embed-text</code> (finds the right passages)</td></tr></table>
 {tip("The first install needs the internet to download the packages and models. After that, everyday use works without the internet.")}
 """))
 CH.append(("Install and start", "Put the assistant on your Mac", f"""
@@ -128,7 +127,7 @@ CH.append(("First use", "The pages", f"""
 CH.append(("First use", "Check which models are used", f"""
 <p>The assistant picks a model for each job by itself. On first use, check them on the <b>Settings</b> page:</p>
 {img("04_models")}
-{steps("<b>Answer model</b>: writes the answers. Choose phi4-mini.", "<b>Matching model</b>: finds the right passages. Choose nomic-embed-text.", "If you changed anything, click <b>Save</b> at the bottom right.")}
+{steps("<b>Answer model</b>: writes the answers. Choose gemma4:e4b, which thinks before it answers.", "<b>Matching model</b>: finds the right passages. Choose nomic-embed-text.", "If you changed anything, click <b>Save</b> at the bottom right.")}
 {tip("If you change the Matching model and click Save, the assistant warns you that all files will be processed again. This happens by itself.")}
 """))
 
@@ -234,6 +233,19 @@ CH.append(("Asking questions", "See the original page", f"""
 {steps("The original page opens on the right, with the passage that was used marked by a box.", "Click <b>Close</b> when you are done.")}
 {tip("When an answer has several sources, use Previous and Next at the top.")}
 """))
+CH.append(("Asking questions", "If an answer is wrong", f"""
+{img("25_wrong")}
+{steps("Under the answer, click <b>Wrong answer</b>.")}
+{img("25_answer")}
+{steps("Check the question. It should make sense on its own, for example with the model number.", "Type the correct answer.", "Click <b>Find it in the manual</b>.")}
+{img("25_pick")}
+{steps("The assistant lists the parts of the manual that are closest to your answer. Click the right one.", "The page opens beside it, with that part marked.", "Click <b>Send</b>. (An administrator sees <b>Save and use</b>.)")}
+"""))
+CH.append(("Asking questions", "If none of the listed parts is right", f"""
+{img("25_draw")}
+{steps("Click <b>None of these. I will choose it myself</b>, then choose the file.", "Type the page number, or use the arrows.", "Drag a box around the right part of the page.", "Click <b>Send</b>.")}
+{tip("A correction from a user is used only after an administrator agrees to it. A correction from an administrator is used at once. It is then used for the same or a very similar question about the same product.")}
+"""))
 CH.append(("Asking questions", "Suggested questions while you type", f"""
 <p>Questions that people have asked and that were answered are suggested to everyone while they type. The most asked come first.</p>
 {img("16_suggest")}
@@ -293,6 +305,11 @@ CH.append(("Administration and settings", "Settings: manage suggested questions"
 {img("24_sugadmin")}
 {steps("<b>Find</b>: type to find a suggested question.", "<b>Delete</b>: remove a question that should not be suggested any more (for example one with a typo, or one that should stay private).")}
 <p><i>asked 1×</i> shows how many times it was asked.</p>
+"""))
+CH.append(("Administration and settings", "Settings: corrections", f"""
+<p>Answers that people marked as wrong are listed under <b>Corrections</b> on the Settings page. The ones waiting for you come first.</p>
+{img("26_fixes")}
+{steps("Click <b>Agree and use</b> to use a correction from now on.", "Click <b>View or change</b> to see the marked page, or to change the question, the answer or the part of the manual.", "Click <b>Delete</b> to stop using it.")}
 """))
 CH.append(("Administration and settings", "Let other computers connect", f"""
 <p>By default, only the Mac the assistant is installed on can open it. To let other computers and phones in the same office use it, turn on <b>Let computers on the same network connect</b>. Computers outside your office network are always refused, even when this is on.</p>
