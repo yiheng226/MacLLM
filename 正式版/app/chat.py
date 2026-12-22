@@ -17,7 +17,7 @@ SYSTEM = ("You answer questions about product manuals. Use only the excerpts pro
 PROBLEM = ("First decide: is this question about something going wrong with the product, such as a warning light, an error code, a message on the display, a fault or a bad result?\n"
            "- If not, just answer the question.\n"
            "- If so, the reader needs to know what to do about it, even when they only ask why it happens, what is wrong or what it means. "
-           "Start with what to do, as numbered steps, using every action the excerpts give for it. Then add the cause in one short sentence, only if the excerpts state it. Never comment on a missing cause.\n")
+           "Start with what to do, as numbered steps, using every action the excerpts give for it. If the question names no model and the excerpts give the action for particular models, that counts: give it and say which models it is for. Then add the cause in one short sentence, only if the excerpts state it. Never comment on a missing cause.\n")
 MORE = "SEARCH AGAIN:"
 PROBLEM_MORE = (f"- If the excerpts say what is wrong but contain no action for it, do not answer yet. Reply with only one line: {MORE} followed by a few words, in the language of the excerpts, naming the repair or replacement to look up in the manual. "
                 "Never do this to look for a cause.")
