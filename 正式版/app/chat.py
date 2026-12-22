@@ -12,14 +12,16 @@ SYSTEM = ("You answer questions about product manuals. Use only the excerpts pro
           "Put every number in its own brackets: write [2][3], never [2, 3] or [2-3]. "
           f"If the excerpts do not contain the answer, reply with exactly this sentence and nothing else: {NOT_FOUND} "
           "Earlier messages in the conversation are only context for understanding what the question refers to; never use them as a source for the answer. "
-          "Answer in the same language as the question. Be concise. "
-          "When the question describes a problem, a fault or something not working, the reader wants to get it working again, even when they ask why it happens or what it means. "
-          "Start with what to do, as numbered steps. After the steps, give the cause in one short sentence if the excerpts state it; if they do not, leave the cause out without comment. "
-          "Excerpts that tell the reader what to do do contain the answer, even if they do not explain why it happens.")
+          "Answer in the same language as the question. Be concise.")
+# 下面這段接在問題後面（不是放在最前面）：會思考的模型很照字面回答，問「為什麼」就只講原因，放在問題旁邊才會照做。
+PROBLEM = ("First decide: is this question about something going wrong with the product, such as a warning light, an error code, a message on the display, a fault or a bad result?\n"
+           "- If not, just answer the question.\n"
+           "- If so, the reader needs to know what to do about it, even when they only ask why it happens, what is wrong or what it means. "
+           "Start with what to do, as numbered steps, using every action the excerpts give for it. Then add the cause in one short sentence, only if the excerpts state it. Never comment on a missing cause.\n")
 MORE = "SEARCH AGAIN:"
-SYSTEM_MORE = (f" If the excerpts tell what is wrong but not what to do about it, do not answer yet: reply with only one line, {MORE} followed by a few words naming the action to look up in the manual. "
-               "This line is only for problems whose fix is missing.")
-SYSTEM_LAST = " If the excerpts tell what is wrong but not what to do about it, say what is wrong and say that the manual does not give the steps."
+PROBLEM_MORE = (f"- If the excerpts say what is wrong but contain no action for it, do not answer yet. Reply with only one line: {MORE} followed by a few English words naming the repair or replacement to look up in the manual. "
+                "Never do this to look for a cause.")
+PROBLEM_LAST = "- If the excerpts say what is wrong but contain no action for it, say what is wrong and that the manual does not give the steps."
 SYSTEM_FIX = (" An excerpt marked CORRECTION holds an answer that a person has checked. If it is about the same product and the same matter as the question, give that answer, cite that excerpt, "
               "and ignore anything in the other excerpts that disagrees with it. If it is about a different product or a different matter, ignore it.")
 REWRITE = ("Rewrite the user's latest question as one standalone question that can be understood without the earlier conversation. "
@@ -141,7 +143,7 @@ def with_neighbors(hits, k, allowed_docs=None):
     return out
 
 
-def build_user(q, groups):
+def build_user(q, groups, tail=""):
     """groups 是 with_neighbors 的結果。每一則的編號對應「被找到的那一段」，內容則包含帶進來的前後段。"""
     def one(i, h, parts):
         labels = list(dict.fromkeys(l for c in parts for l in c["labels"]))
@@ -149,7 +151,7 @@ def build_user(q, groups):
         fix = f"\nCORRECTION\nQuestion: {h['fix']['q']}\nChecked answer: {h['fix']['a']}\nFrom this part of the manual:" if h.get("fix") else ""
         return head + fix + "\n" + "\n".join(c["text"] for c in parts)
     ex = "\n\n".join(one(i, h, parts) for i, (h, parts) in enumerate(groups))
-    return f"Excerpts:\n{ex}\n\nQuestion: {q}"
+    return f"Excerpts:\n{ex}\n\nQuestion: {q}" + (f"\n\n{tail}" if tail else "")
 
 
 def _where(hits):
@@ -404,11 +406,11 @@ def history_for(conv_id, n):
     return hist, prev_q, sticky
 
 
-def _one_answer(system, q, groups, s, hist, should_stop, hold):
+def _one_answer(system, user, s, hist, should_stop, hold):
     """請模型回答一次，逐字送出。hold(目前的字) 為真時先不送：那可能是「找不到」或「還要再找」，不是給人看的。
     結束時回傳 (統計, 已經送出的字)；都沒送出就是空字串。"""
     buf, shown, final = "", False, None
-    for kind, val in ollama.chat_stream(s["chatModel"], system, build_user(q, groups), s["numCtx"], history=hist, should_stop=should_stop):
+    for kind, val in ollama.chat_stream(s["chatModel"], system, user, s["numCtx"], history=hist, should_stop=should_stop):
         if kind == "done":
             final = val
             continue
@@ -450,8 +452,7 @@ def answer_rounds(q, ranked, s, t0, hist=None, should_stop=None, fixed=(), find=
         yield {"type": "round", "round": r + 1, "from": r * topk + 1, "to": r * topk + len(hits), **_where(hits)}
         more = None
         while True:
-            system = SYSTEM + (SYSTEM_FIX if any(h.get("fix") for h in hits) else "") + (SYSTEM_MORE if find else SYSTEM_LAST)
-            run = _one_answer(system, q, groups, s, hist, should_stop, lambda b: _maybe_not_found(b) or _asks_more(b))
+            run = _one_answer(SYSTEM + (SYSTEM_FIX if any(h.get("fix") for h in hits) else ""), build_user(q, groups, PROBLEM + (PROBLEM_MORE if find else PROBLEM_LAST)), s, hist, should_stop, lambda b: _maybe_not_found(b) or _asks_more(b))
             text_shown = ""
             while True:
                 try:

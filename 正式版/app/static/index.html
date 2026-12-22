@@ -255,6 +255,7 @@ table.grid{border-collapse:collapse;width:100%;font-size:.93rem}
 .cutest{color:var(--muted);font-size:.84rem;margin-left:8px}
 .hint2{font-size:.82rem;color:var(--muted);margin:0 0 10px}
 .modal .box.wide{width:min(560px,100%)}
+.modal .box:has(.fixgrid){width:min(1080px,100%)}
 
 /* 存取權限 */
 .accgrid{display:grid;grid-template-columns:250px minmax(0,1fr);gap:16px;align-items:start}
@@ -583,6 +584,30 @@ input[type=checkbox]{width:17px;height:17px;accent-color:var(--blue);margin:0;fl
 .links{margin-top:14px}.links h3{font-size:.85rem;margin:0 0 8px;color:#5d594d;font-family:var(--ui)}.links ul{margin:0;padding:0;list-style:none;display:grid;gap:6px}
 .links li{padding:8px 12px;background:#fff;border:1.5px solid #c9ccc4;border-radius:8px}.links a{font-weight:600;overflow-wrap:anywhere}.links small{display:block;color:#5d594d;overflow-wrap:anywhere}
 .badge.link{color:#1f4e8c}
+/* 修正答錯的回答 */
+.msg.bot .mact{justify-content:flex-end;margin:8px 0 0}
+.fixgrid{display:grid;grid-template-columns:minmax(260px,5fr) 7fr;gap:16px;margin-top:4px}
+.fixopts{display:flex;flex-direction:column;gap:8px;max-height:52vh;overflow:auto;padding:3px}
+.fixopt{text-align:left;background:#fff;border:1.5px solid var(--line);border-radius:8px;padding:9px 12px}
+.fixopt:hover{border-color:var(--blue)}
+.fixopt[aria-pressed="true"]{border-color:var(--blue);background:var(--blue-soft)}
+.fixopt b{display:block;overflow-wrap:anywhere}
+.fixopt small{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;color:var(--muted);white-space:pre-line}
+.fixopt .where{color:var(--muted);font-size:.88rem}
+.fixview{background:#dfe3e6;border-radius:8px;padding:12px;max-height:52vh;overflow:auto;min-height:220px}
+.fixbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px;font-size:.9rem}
+.fixbar input{width:76px;border:1.5px solid var(--ink);border-radius:6px;padding:3px 8px;background:#fff}
+.fixbar .name{font-weight:600;overflow-wrap:anywhere}
+.fixdraw{cursor:crosshair;touch-action:none;user-select:none;-webkit-user-select:none}
+.fixdraw img{pointer-events:none}
+.fixnote{margin:0 0 8px;font-size:.88rem;color:var(--muted)}
+.fixlist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+.fixlist li{border:1.5px solid var(--line);border-radius:8px;padding:12px 14px}
+.fixlist p{margin:4px 0;overflow-wrap:anywhere;white-space:pre-line}
+.fixlist .meta{color:var(--muted);font-size:.86rem}
+.fixlist .was{color:var(--muted);font-size:.88rem;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.fixlist .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+@media (max-width:860px){ .fixgrid{grid-template-columns:1fr} .fixopts,.fixview{max-height:none} }
 </style>
 </head>
 <body>
@@ -847,6 +872,11 @@ Object.assign(T.en,{caption:"Description", itBrand:"Brand", itModel:"Model", itD
   impTable:"Table (.csv or .xlsx)", impPics:"Pictures (PNG or JPG, choose several at once)", impTemplate:"Download a blank table", impChoose:"Choose", impNoTable:"Choose a table first.", impNoPics:"Choose the pictures first.",
   impCheck:"Check", impRow:"Row", impFile:"File", impStatus:"Status", impOk:"Ready", impMissing:"No picture with this file name was chosen.", impUnknown:c=>`Columns not used: ${c}`,
   impGo:n=>`Import ${n} ${n===1?"item":"items"}`, impBack:"Back", impRunning:(a,b)=>`Importing ${a} of ${b}…`, impDone:(a,b)=>`${a} imported, ${b} skipped.`, impNone:"No row is ready to import.",
+  fixBtn:"Wrong answer", fixTitle:"Correct this answer", fixEdit:"Check this correction", fixQ:"Question", fixQHelp:"Write it so that it makes sense on its own, for example with the model number.", fixA:"Correct answer", fixFind:"Find it in the manual", fixFindAgain:"Find again", fixFinding:"Looking…",
+  fixPick:"Which part of the manual is right?", fixNow:"Chosen now", fixNone:"None of these. I will choose it myself", fixNoOpts:"Nothing close was found.", fixDocFind:"Find a file", fixDocNone:"No file with that name.", fixDocChange:"Choose another file", fixPage:"Page", fixPageOf:n=>`of ${n}`, fixPageBad:"There is no such page.",
+  fixDraw:"Drag a box around the right part of the page.", fixRedraw:"Drag again to change the box.", fixPart:"Choose the right part.", fixSend:"Send", fixSave:"Save and use", fixSending:"Sending…", fixSent:"Sent. It will be used after an administrator agrees.", fixSaved:"Saved. It is used from now on.", fixNeedA:"Type the correct answer.", fixNeedQ:"Type the question.",
+  fixAdmin:"Corrections", fixAdminLead:"Answers that people marked as wrong. A correction is used for the same or a very similar question after you agree to it.", fixEmpty:"No corrections yet.", fixWait:"Waiting", fixOn:"In use", fixWaitN:n=>`${n} waiting`, fixWas:"The answer was", fixGone:"The file has been removed, so this is no longer used.", fixAgree:"Agree and use", fixLook:"View or change", fixDelTitle:"Delete this correction?", fixDelBody:"It will no longer be used for answers.", fixDone:"Deleted.",
+  pgMoreFix:"Found the problem. Looking up what to do about it",
   sugAdmin:"Suggested questions", sugAdminLead:"Questions that were answered are suggested to everyone as they type, most asked first. Delete any that should not be suggested.", sugFind:"Find", sugTimes:n=>`asked ${n}×`, sugEmpty:"No suggested questions yet.", setItemGap:"Pictures this close count as a tie (%)",
   setItemGapHelp:"If other pictures are within this much of the closest one, no picture is shown. The assistant lists them and asks which one is meant."});
 Object.assign(T.ms,{caption:"Keterangan", itBrand:"Jenama", itModel:"Model", itDesc:"Keterangan",
@@ -874,6 +904,11 @@ Object.assign(T.ms,{caption:"Keterangan", itBrand:"Jenama", itModel:"Model", itD
   impTable:"Jadual (.csv atau .xlsx)", impPics:"Gambar (PNG atau JPG, pilih beberapa sekali gus)", impTemplate:"Muat turun jadual kosong", impChoose:"Pilih", impNoTable:"Pilih jadual dahulu.", impNoPics:"Pilih gambar dahulu.",
   impCheck:"Semak", impRow:"Baris", impFile:"Fail", impStatus:"Status", impOk:"Sedia", impMissing:"Tiada gambar dengan nama fail ini dipilih.", impUnknown:c=>`Lajur tidak digunakan: ${c}`,
   impGo:n=>`Import ${n} item`, impBack:"Kembali", impRunning:(a,b)=>`Mengimport ${a} daripada ${b}…`, impDone:(a,b)=>`${a} diimport, ${b} dilangkau.`, impNone:"Tiada baris yang sedia untuk diimport.",
+  fixBtn:"Jawapan salah", fixTitle:"Betulkan jawapan ini", fixEdit:"Semak pembetulan ini", fixQ:"Soalan", fixQHelp:"Tulis supaya soalan ini jelas dengan sendirinya, contohnya dengan nombor model.", fixA:"Jawapan yang betul", fixFind:"Cari dalam manual", fixFindAgain:"Cari semula", fixFinding:"Sedang mencari…",
+  fixPick:"Bahagian manual yang mana betul?", fixNow:"Pilihan sekarang", fixNone:"Tiada yang betul. Saya akan pilih sendiri", fixNoOpts:"Tiada bahagian yang hampir ditemui.", fixDocFind:"Cari fail", fixDocNone:"Tiada fail dengan nama itu.", fixDocChange:"Pilih fail lain", fixPage:"Muka surat", fixPageOf:n=>`daripada ${n}`, fixPageBad:"Muka surat itu tidak wujud.",
+  fixDraw:"Seret untuk melukis kotak pada bahagian yang betul.", fixRedraw:"Seret sekali lagi untuk mengubah kotak.", fixPart:"Pilih bahagian yang betul.", fixSend:"Hantar", fixSave:"Simpan dan guna", fixSending:"Sedang menghantar…", fixSent:"Dihantar. Ia akan digunakan selepas pentadbir bersetuju.", fixSaved:"Disimpan. Ia digunakan mulai sekarang.", fixNeedA:"Taip jawapan yang betul.", fixNeedQ:"Taip soalan.",
+  fixAdmin:"Pembetulan", fixAdminLead:"Jawapan yang ditandakan salah oleh pengguna. Pembetulan digunakan untuk soalan yang sama atau sangat serupa selepas anda bersetuju.", fixEmpty:"Belum ada pembetulan.", fixWait:"Menunggu", fixOn:"Digunakan", fixWaitN:n=>`${n} menunggu`, fixWas:"Jawapan asal", fixGone:"Fail ini telah dibuang, jadi pembetulan ini tidak lagi digunakan.", fixAgree:"Setuju dan guna", fixLook:"Lihat atau ubah", fixDelTitle:"Padam pembetulan ini?", fixDelBody:"Ia tidak akan digunakan lagi untuk jawapan.", fixDone:"Dipadam.",
+  pgMoreFix:"Masalah ditemui. Sedang mencari cara mengatasinya",
   sugAdmin:"Soalan dicadangkan", sugAdminLead:"Soalan yang telah dijawab dicadangkan kepada semua orang semasa menaip, yang paling kerap ditanya dahulu. Padam yang tidak patut dicadangkan.", sugFind:"Cari", sugTimes:n=>`ditanya ${n}×`, sugEmpty:"Belum ada soalan dicadangkan.", setItemGap:"Gambar sedekat ini dikira seri (%)",
   setItemGapHelp:"Jika gambar lain berada dalam lingkungan ini daripada yang paling hampir, tiada gambar ditunjukkan. Pembantu menyenaraikannya dan bertanya yang mana satu."});
 
@@ -1101,11 +1136,12 @@ function progEvent(m,o){   /* 把後端回報的進度套到清單上 */
   if(o.type==="stage"&&o.k==="rewrite"){ P.splice(1,0,{k:"rewrite",state:"active"}); P[2].state="todo"; }
   else if(o.type==="stage"&&o.k==="search"){ act(at("search")); }
   else if(o.type==="found"){ const i=P.findIndex(s=>s.k==="search"); P[i]={k:"found",state:"done",n:o.n,pages:o.pages,images:o.images}; if(o.n) act(at("read")); }
+  else if(o.type==="more"){ const w=P.findIndex(s=>s.k==="write"); P.forEach((s,j)=>{ if(j<w) s.state="done"; }); P.splice(w,0,{k:"morefix",state:"done",pages:o.pages,images:o.images},{k:"read",state:"active"}); }
   else if(o.type==="round"&&o.round>1){ const w=P.findIndex(s=>s.k==="write"); P.forEach((s,j)=>{ if(j<w) s.state="done"; }); P.splice(w,0,{k:"more",state:"done",from:o.from,to:o.to,pages:o.pages,images:o.images},{k:"read",state:"active"}); }
 }
 function progHTML(m){
-  const label=s=>s.k==="sent"?t("pgSent"):s.k==="rewrite"?t("pgRewrite"):s.k==="search"?t("pgSearch"):s.k==="found"?(s.n?t("pgFound")(s.n):t("pgNone")):s.k==="more"?t("pgMore")(s.from,s.to):s.k==="read"?t("pgRead"):t("pgWrite");
-  return `<div class="pg" role="status">${m.prog.map(s=>{ const sub=(s.k==="found"||s.k==="more")?t("pgPages")(s.pages||[],s.images||0):""; return `<div class="row ${s.state}"><span class="ic">${s.state==="done"?"✓":s.state==="active"?'<span class="spin"></span>':""}</span><span>${esc(label(s))}${sub?`<small>${esc(sub)}</small>`:""}</span></div>`; }).join("")}</div>`;
+  const label=s=>s.k==="sent"?t("pgSent"):s.k==="rewrite"?t("pgRewrite"):s.k==="search"?t("pgSearch"):s.k==="found"?(s.n?t("pgFound")(s.n):t("pgNone")):s.k==="more"?t("pgMore")(s.from,s.to):s.k==="morefix"?t("pgMoreFix"):s.k==="read"?t("pgRead"):t("pgWrite");
+  return `<div class="pg" role="status">${m.prog.map(s=>{ const sub=(s.k==="found"||s.k==="more"||s.k==="morefix")?t("pgPages")(s.pages||[],s.images||0):""; return `<div class="row ${s.state}"><span class="ic">${s.state==="done"?"✓":s.state==="active"?'<span class="spin"></span>':""}</span><span>${esc(label(s))}${sub?`<small>${esc(sub)}</small>`:""}</span></div>`; }).join("")}</div>`;
 }
 function msgHTML(m){
   if(m.role==="user") return `<div class="msg user" id="m${m.key}"><div class="bubble">${esc(m.text)}</div>${m.scope?`<div class="scopetag">${t("scLooked")}: ${esc(m.scope)}</div>`:""}</div>`;
@@ -1121,6 +1157,7 @@ function msgHTML(m){
       else body+=`<div class="srcs"><h3>${t("sources")}</h3><ol>${srcs.map(s=>`<li><button data-act="open" data-m="${m.id}" data-n="${s.n}" aria-pressed="${isOpen(m,s.n)}" ${dead(s)?"disabled":""}><span class="n">${s.n}</span>${kindBadge(s.kind)}<span>${esc(s.doc)}${dead(s)?" "+goneNote(s):where(s)}</span></button></li>`).join("")}</ol></div>`; }
     if(m.state==="done") body+=itemsHTML(m)+choicesHTML(m)+linksHTML(m);
     if(m.state==="streaming"&&m.itemsWait) body+=`<p class="itwait"><span class="spin"></span>${t("itWait")}</p>`; }
+  if(m.id&&!["searching","streaming","error"].includes(m.state)) body+=`<div class="mact"><button data-act="fixopen" data-m="${m.id}">${t("fixBtn")}</button></div>`;
   return `<div class="msg bot" id="m${m.key}"><div class="body">${body}</div></div>`;
 }
 const isOpen=(m,n)=>!!(S.open&&S.open.m===m.id&&S.open.n===n);
@@ -1153,7 +1190,7 @@ async function ask(text,pick){
   try{ await stream("/api/ask",{conv_id:S.conv,q:text,scope,scope_label:scopeLabelTxt,pick_cid:pick==null?null:pick},o=>{
       if(o.type==="conv"){ if(S.msgs===mine) S.conv=o.conv_id; S.asking=o.conv_id; }
       else if(o.type==="stage"&&o.k==="items"){ bot.itemsWait=true; if(bot.state==="streaming") updateMsg(bot); }
-      else if(o.type==="stage"||o.type==="found"||o.type==="round"){ if(bot.state==="searching"){ progEvent(bot,o); updateMsg(bot); } }
+      else if(o.type==="stage"||o.type==="found"||o.type==="round"||o.type==="more"){ if(bot.state==="searching"){ progEvent(bot,o); updateMsg(bot); } }
       else if(o.type==="token"){ bot.state="streaming"; bot.text+=o.t; updateMsg(bot); }
       else if(o.type==="done"){ Object.assign(bot,o.message,{itemsWait:false}); updateMsg(bot); } });
   }catch(e){ bot.state="error"; bot.text=e.message; updateMsg(bot); }
@@ -1296,7 +1333,7 @@ function analyseHTML(M){   /* 上傳後的分析：數字來自後端，說明�
 
 /* ---------- 管理：設定 ---------- */
 const SET_LABEL={chatModel:"setChat",embModel:"setEmb",numCtx:"setCtx",mode:"setMode",topk:"setTopk",fbOn:"setFbShort",fbRounds:"setFbRounds",ctxNeighbors:"setNb",memN:"setMemN",memRewrite:"setMemRewrite",cutDefault:"setCutDefault",fxSize:"setFx",fxOver:"setOver",maxWords:"setMax",citeMode:"setCite",itemMode:"setItems",itemSim:"setItemSim",itemGap:"setItemGap",synonyms:"setSyn",lanAccess:"setLanOn"};
-async function loadSettings(){ S.set=await api("GET","/api/settings"); S.setDraft={...S.set.settings}; S.setTried=false; S.sugFind=""; await loadSug(); }
+async function loadSettings(){ S.set=await api("GET","/api/settings"); S.setDraft={...S.set.settings}; S.setTried=false; S.sugFind=""; await loadFixes(); await loadSug(); }
 async function loadSug(){ S.sugAll=(await api("GET","/api/suggest/all?q="+encodeURIComponent(S.sugFind||""))).items; }
 const sugAdminRows=()=>S.sugAll&&S.sugAll.length?`<ul class="sugadmin">${S.sugAll.map(x=>`<li><span>${esc(x.text)}</span><small>${t("sugTimes")(x.n)}</small><button class="btn small danger" data-act="sugdel" data-text="${esc(x.text)}">${t("del")}</button></li>`).join("")}</ul>`:`<p class="sethelp">${t("sugEmpty")}</p>`;
 const setChanged=()=>S.set?Object.keys(SET_LABEL).filter(k=>JSON.stringify(S.setDraft[k])!==JSON.stringify(S.set.settings[k])):[];
@@ -1342,6 +1379,7 @@ function viewSettings(){
     <section class="setcard" id="lancard"><h2>${t("setLan")}</h2>${ck("lanAccess")}<p class="sethelp">${t("setLanHelp")}</p>${lanHTML()}</section>
     <section class="setcard"><h2>${t("setCut")}</h2>${sel("cutDefault",[["auto",t("cutAuto")]].concat(CUTS.map(c=>[c,t(CUTKEY[c])])))}<p class="sethelp">${t("setCutHelp")}</p>${num("fxSize")}${num("fxOver")}${num("maxWords")}</section>
   </div>
+  <section class="setcard sugcard" id="fixcard">${fixCardHTML()}</section>
   <section class="setcard sugcard"><h2>${t("sugAdmin")}</h2><p class="sethelp">${t("sugAdminLead")}</p><label class="field"><span>${t("sugFind")}</span><input id="sugfind" value="${esc(S.sugFind||"")}" autocomplete="off"></label><div id="sugbox">${sugAdminRows()}</div></section>
   <div id="setWarnBox">${setWarnHTML()}</div>
   <div class="setbar"><span id="setState" class="${bad.length?"err":""}" role="status">${setStateText()}</span><span class="grow"></span>
@@ -1363,6 +1401,79 @@ async function waitRestart(){
   location.reload();
 }
 function leaveSettings(next){ if(setDirty()){ S.modal={type:"unsaved",next}; render(); return false; } S.setSavedFlash=false; return true; }
+
+/* ---------- 修正答錯的回答：寫正確答案 → 系統列出幾段 → 都不對就自己選文件、頁數、框起來 ---------- */
+const fixWhere=o=>o.kind==="pdf"?`${t("page")} ${esc(o.labels.join(", "))}`:o.title&&o.kind==="docx"?esc(o.title):"";
+const fixReady=M=>M.pick===-1?!!(M.man.cid||(M.man.info&&M.man.info.kind==="pdf"&&M.man.rect)):M.pick!=null;
+function fixHTML(M,err){
+  const isAdmin=S.me.role==="admin";
+  return `<h2>${t(M.fid?"fixEdit":"fixTitle")}</h2>${err}
+    <label class="field"><span>${t("fixQ")}</span><input id="fixq" value="${esc(M.question)}" autocomplete="off" maxlength="500"><small>${t("fixQHelp")}</small></label>
+    <label class="field"><span>${t("fixA")}</span><textarea id="fixa" rows="4" maxlength="4000" ${M.opts?"":"data-autofocus"}>${esc(M.answer)}</textarea></label>
+    ${M.opts?`<div class="fixbar"><b>${t("fixPick")}</b><button type="button" class="btn small" data-act="fixfind" ${M.busy?"disabled":""}>${t(M.busy==="find"?"fixFinding":"fixFindAgain")}</button></div><div id="fixpick">${fixPickHTML(M)}</div>`:""}
+    <div class="row"><button type="button" class="btn" data-act="closemodal" ${M.busy==="send"?"disabled":""}>${t("cancel")}</button>${M.opts
+      ?`<button type="button" class="btn primary" id="fixsend" data-act="fixsend" ${M.busy||!fixReady(M)?"disabled":""}>${t(M.busy==="send"?"fixSending":isAdmin?"fixSave":"fixSend")}</button>`
+      :`<button type="button" class="btn primary" data-act="fixfind" ${M.busy?"disabled":""}>${t(M.busy?"fixFinding":"fixFind")}</button>`}</div>`;
+}
+function fixPickHTML(M){
+  const opt=(o,i)=>`<button type="button" class="fixopt" data-act="fixopt" data-i="${i}" aria-pressed="${M.pick===i}"><b>${kindBadge(o.kind)} ${esc(o.doc)}</b>${o.now?`<span class="badge ok">${t("fixNow")}</span> `:""}<span class="where">${fixWhere(o)}</span><small>${esc(o.text)}</small></button>`;
+  return `<div class="fixgrid"><div class="fixopts">${M.opts.length?M.opts.map(opt).join(""):`<p class="fixnote">${t("fixNoOpts")}</p>`}<button type="button" class="fixopt" data-act="fixopt" data-i="-1" aria-pressed="${M.pick===-1}"><b>${t("fixNone")}</b></button></div>
+    <div class="fixview" id="fixview">${M.pick===-1?fixManHTML(M):M.pick!=null?fixShowHTML(M):""}</div></div>`;
+}
+function fixShowHTML(M){   /* 挑到的那一段：整頁，那一段框起來 */
+  const o=M.opts[M.pick];
+  if(o.kind==="docx") return `<div class="dxsheet"><p class="dxp">${esc(o.text)}</p></div>`;
+  const pi=Math.min(M.pi||0,o.pages.length-1), p=o.pages[pi], r=o.rects[p], src=o.now?`/api/chunk/${o.cid}/page.png?p=${p}`:`/api/fix/doc/${o.doc_id}/page/${p}.png`;
+  if(o.kind==="img") return `<div class="photo"><img src="${src}" alt="${esc(o.doc)}" style="display:block;width:100%;height:auto"></div>`;
+  return `${o.pages.length>1?`<div class="fixbar"><button type="button" class="btn small" data-act="fixpi" data-d="-1" ${pi<=0?"disabled":""}>‹</button><span>${t("page")} <b>${esc(o.labels[pi])}</b></span><button type="button" class="btn small" data-act="fixpi" data-d="1" ${pi>=o.pages.length-1?"disabled":""}>›</button></div>`:""}
+    <div class="pagesheet"><img src="${src}" alt="${esc(o.doc)}, ${t("page")} ${esc(o.labels[pi])}">${r?fixBoxHTML(r):""}</div>`;
+}
+const fixBoxHTML=r=>`<div class="hl" style="left:${r[0]*100}%;top:${r[1]*100}%;width:${r[2]*100}%;height:${r[3]*100}%"></div>`;
+const fixDocRows=M=>{ const f=(M.man.find||"").trim().toLowerCase(), ds=S.docs.filter(d=>d.kind!=="link"&&d.name.toLowerCase().includes(f)).sort(byName); return ds.length?ds.map(d=>`<button type="button" class="fixopt" data-act="fixdoc" data-id="${d.id}"><b>${kindBadge(d.kind)} ${esc(d.name)}</b></button>`).join(""):`<p class="fixnote">${t("fixDocNone")}</p>`; };
+function fixManHTML(M){   /* 自己選：文件 → 頁 → 框 */
+  const m=M.man, d=m.info;
+  if(!d) return `<label class="field"><span>${t("fixDocFind")}</span><input id="fixdocfind" value="${esc(m.find||"")}" autocomplete="off"></label><div class="fixopts" id="fixdocs">${fixDocRows(M)}</div>`;
+  const head=`<div class="fixbar"><span class="name">${kindBadge(d.kind)} ${esc(d.name)}</span><button type="button" class="btn small" data-act="fixdocback">${t("fixDocChange")}</button></div>`;
+  if(d.kind==="img") return `${head}<div class="photo"><img src="/api/fix/doc/${d.id}/page/1.png" alt="${esc(d.name)}" style="display:block;width:100%;height:auto"></div>`;
+  if(d.kind==="docx") return `${head}<p class="fixnote">${t("fixPart")}</p><div class="fixopts">${d.parts.map(x=>`<button type="button" class="fixopt" data-act="fixpart" data-cid="${x.cid}" aria-pressed="${m.cid===x.cid}"><b>${esc(x.title||"")}</b><small style="-webkit-line-clamp:8">${esc(x.text)}</small></button>`).join("")}</div>`;
+  return `${head}<div class="fixbar"><button type="button" class="btn small" data-act="fixpg" data-d="-1" ${m.page<=1?"disabled":""} aria-label="${t("prev")}">‹</button><label>${t("fixPage")} <input id="fixpage" value="${esc(d.labels[m.page-1])}" autocomplete="off"></label><span>${t("fixPageOf")(esc(d.labels[d.pages-1]))}</span><button type="button" class="btn small" data-act="fixpg" data-d="1" ${m.page>=d.pages?"disabled":""} aria-label="${t("next")}">›</button></div>
+    ${m.bad?`<p class="err" role="alert">${t("fixPageBad")}</p>`:""}<p class="fixnote" id="fixhint">${t(m.rect?"fixRedraw":"fixDraw")}</p>
+    <div class="pagesheet fixdraw" id="fixdraw"><img src="/api/fix/doc/${d.id}/page/${m.page}.png" alt="${esc(d.name)}, ${t("page")} ${esc(d.labels[m.page-1])}" draggable="false">${m.rect?fixBoxHTML(m.rect):""}</div>`;
+}
+function fixDraw(){   /* 只重畫下半部，上面正在填的字不動 */
+  const el=document.getElementById("fixpick"), M=S.modal; if(!el||!M) return; const top=(el.querySelector(".fixopts")||{}).scrollTop||0; el.innerHTML=fixPickHTML(M);
+  const o=el.querySelector(".fixopts"); if(o) o.scrollTop=top; fixSync(); fixToBox(); }
+function fixSync(){ const b=document.getElementById("fixsend"); if(b) b.disabled=!!S.modal.busy||!fixReady(S.modal); }
+function fixToBox(){ const v=document.getElementById("fixview"), i=v&&v.querySelector(".pagesheet img"); if(!i||S.modal.pick===-1) return; const go=()=>{ const h=v.querySelector(".hl"); if(h) v.scrollTop=Math.max(0,h.offsetTop+h.parentElement.offsetTop-v.offsetTop-40); }; i.complete?go():i.addEventListener("load",go,{once:true}); }
+function fixOpen(mid){ const i=S.msgs.findIndex(x=>x.id===mid), u=S.msgs.slice(0,i).reverse().find(x=>x.role==="user");
+  S.modal={type:"fix",mid,question:u?u.text:"",answer:"",opts:null,pick:null,man:{}}; render(); }
+async function fixFind(){ const M=S.modal; M.err=null; if(!M.answer.trim()){ M.err=t("fixNeedA"); render(); return; }
+  M.busy="find"; render();
+  try{ const r=await api("POST","/api/fix/options",{question:M.question,answer:M.answer}); const now=(M.opts||[]).filter(o=>o.now); M.opts=now.concat(r.options.filter(o=>!now.some(n=>n.cid===o.cid))); M.pick=M.opts.length?0:-1; M.pi=0; }
+  catch(e){ M.err=e.message; }
+  M.busy=null; if(S.modal===M){ render(); fixToBox(); } }
+async function fixSend(){ const M=S.modal; M.err=null; if(!M.question.trim()||!M.answer.trim()){ M.err=t(M.question.trim()?"fixNeedA":"fixNeedQ"); render(); return; }
+  const body={message_id:M.mid,question:M.question,answer:M.answer}; if(M.pick>=0) body.cid=M.opts[M.pick].cid; else if(M.man.cid) body.cid=M.man.cid; else Object.assign(body,{doc_id:M.man.info.id,page:M.man.page,rect:M.man.rect});
+  M.busy="send"; render();
+  try{ let on=true; if(M.fid) await api("PUT","/api/fixes/"+M.fid,body); else on=(await api("POST","/api/fixes",body)).status==="on";
+    S.modal=null; if(M.fid) await loadFixes(); render(); toast(t(on?"fixSaved":"fixSent")); }
+  catch(e){ M.err=e.message; M.busy=null; render(); } }
+function fixGoPage(p){ const m=S.modal.man; m.bad=false; if(p===m.page) return; m.page=p; m.rect=null; fixDraw(); }
+async function loadFixes(){ S.fixes=(await api("GET","/api/fixes")).fixes; }
+function fixRows(){ return S.fixes&&S.fixes.length?`<ul class="fixlist">${S.fixes.map(f=>`<li><span class="badge ${f.status==="on"?"ok":"busy"}">${t(f.status==="on"?"fixOn":"fixWait")}</span> <b>${esc(f.question)}</b><p>${esc(f.answer)}</p>
+    ${f.wrong?`<p class="was">${t("fixWas")}: ${esc(f.wrong)}</p>`:""}<p class="meta">${f.place?`${esc(f.place.doc)}${fixWhere(f.place)?", "+fixWhere(f.place):""}`:t("fixGone")} · ${esc(f.by)} · ${esc(f.created)}</p>
+    <div class="acts">${f.status==="on"||!f.place?"":`<button type="button" class="btn small primary" data-act="fixagree" data-id="${f.id}">${t("fixAgree")}</button>`}<button type="button" class="btn small" data-act="fixedit" data-id="${f.id}">${t("fixLook")}</button><button type="button" class="btn small danger" data-act="fixdel" data-id="${f.id}">${t("del")}</button></div></li>`).join("")}</ul>`:`<p class="sethelp">${t("fixEmpty")}</p>`; }
+const fixCardHTML=()=>{ const n=(S.fixes||[]).filter(f=>f.status!=="on").length; return `<h2>${t("fixAdmin")}${n?` <span class="badge busy">${t("fixWaitN")(n)}</span>`:""}</h2><p class="sethelp">${t("fixAdminLead")}</p>${fixRows()}`; };
+/* 在頁面上拖出一個框（滑鼠和手指都可以） */
+document.addEventListener("pointerdown",e=>{ const el=e.target.closest&&e.target.closest("#fixdraw"); if(!el||e.button) return; e.preventDefault();
+  const b=el.querySelector("img").getBoundingClientRect(), at=v=>[Math.min(1,Math.max(0,(v.clientX-b.left)/b.width)),Math.min(1,Math.max(0,(v.clientY-b.top)/b.height))], a=at(e), M=S.modal, was=M.man.rect; let box=null;
+  el.setPointerCapture(e.pointerId);
+  const move=v=>{ const c=at(v); box=[Math.min(a[0],c[0]),Math.min(a[1],c[1]),Math.abs(a[0]-c[0]),Math.abs(a[1]-c[1])]; const h=el.querySelector(".hl"); if(h) h.remove(); el.insertAdjacentHTML("beforeend",fixBoxHTML(box)); };
+  const up=()=>{ el.removeEventListener("pointermove",move); M.man.rect=box&&box[2]>=.01&&box[3]>=.004?box:was; const h=el.querySelector(".hl"); if(h) h.remove(); if(M.man.rect) el.insertAdjacentHTML("beforeend",fixBoxHTML(M.man.rect));
+    const n=document.getElementById("fixhint"); if(n) n.textContent=t(M.man.rect?"fixRedraw":"fixDraw"); fixSync(); };
+  el.addEventListener("pointermove",move); el.addEventListener("pointerup",up,{once:true}); el.addEventListener("pointercancel",up,{once:true}); });
+document.addEventListener("change",e=>{ if(e.target.id!=="fixpage") return; const M=S.modal, d=M.man.info, v=e.target.value.trim().toLowerCase(); let i=d.labels.findIndex(x=>x.toLowerCase()===v);   /* 先對印在頁面上的頁碼，對不到再當第幾頁 */
+  if(i<0&&/^\d+$/.test(v)&&+v>=1&&+v<=d.pages) i=+v-1; if(i<0){ M.man.bad=true; fixDraw(); return; } fixGoPage(i+1); });
 
 /* ---------- 對話框 ---------- */
 function viewModal(){
@@ -1394,9 +1505,11 @@ function viewModal(){
   if(M.type==="delFolder"){ const x=fxGet(M.k); h=`<h2>${t("fxDelFolder")(esc(x.name))}</h2>${err}<p>${t("fxDelFolderBody")}</p><div class="row"><button type="button" class="btn" data-act="closemodal" data-autofocus>${t("cancel")}</button><button type="button" class="btn danger" data-act="delfolder">${t("del")}</button></div>`; }
   if(M.type==="delConv"){ const c=S.convs.find(x=>x.id===M.id)||{title:""}; h=`<h2>${t("cvDelTitle")(esc(c.title))}</h2>${err}<p>${t("cvDelBody")}</p><div class="row"><button type="button" class="btn" data-act="closemodal" data-autofocus>${t("cancel")}</button><button type="button" class="btn danger" data-act="cvdelok">${t("del")}</button></div>`; }
   if(M.type==="delDoc"){ const x=S.manuals.find(a=>a.id===M.id); h=`<h2>${t("delTitle")(esc(x.name))}</h2>${err}<p>${t("delBody")}</p><div class="row"><button type="button" class="btn" data-act="closemodal" data-autofocus>${t("cancel")}</button><button type="button" class="btn danger" data-act="deldoc">${t("del")}</button></div>`; }
+  if(M.type==="fix") h=fixHTML(M,err);
+  if(M.type==="delFix") h=`<h2>${t("fixDelTitle")}</h2>${err}<p>${t("fixDelBody")}</p><div class="row"><button type="button" class="btn" data-act="closemodal" data-autofocus>${t("cancel")}</button><button type="button" class="btn danger" data-act="fixdelok">${t("del")}</button></div>`;
   if(M.type==="unsaved") h=`<h2>${t("unsavedTitle")}</h2><p>${t("unsavedBody")}</p><div class="row"><button type="button" class="btn" data-act="closemodal" data-autofocus>${t("stay")}</button><button type="button" class="btn danger" data-act="discardset">${t("discard")}</button></div>`;
   if(M.type==="setconfirm") h=`<h2>${t("setConfirmTitle")}</h2><ul style="margin:0 0 10px;padding-left:1.2em">${setReprocess().map(x=>`<li>${x}</li>`).join("")}</ul><p>${t("warnKeep")}</p>${two(t("setConfirmBtn"),"setsavego")}`;
-  return `<div class="modal" data-act="backdrop"><div class="box ${M.type==="analyse"||M.type==="import"?"wide":""}" role="dialog" aria-modal="true">${h}</div></div>`;
+  return `<div class="modal" data-act="backdrop"><div class="box ${M.type==="analyse"||M.type==="import"||(M.type==="fix"&&M.opts)?"wide":""}" role="dialog" aria-modal="true">${h}</div></div>`;
 }
 
 /* ---------- 操作 ---------- */
@@ -1491,7 +1604,7 @@ document.addEventListener("click",async e=>{
   const a=el.dataset.act;
   if(a==="fxmenu"){ const r=el.getBoundingClientRect(), same=S.menu&&S.menu.k===el.dataset.k&&!S.menu.pane; fxCloseMenu(); if(!same) fxOpenMenu(el.dataset.k,r.right-160,r.bottom+4,false,r.top); return; }
   if(S.menu){ S.menu=null; const m=document.getElementById("fxmenu"); if(m) m.remove(); }
-  if(a==="backdrop"){ if(e.target===el&&!["analyse","dropimg","import"].includes(S.modal.type)&&!S.modal.queued){ S.modal=null; render(); } return; }
+  if(a==="backdrop"){ if(e.target===el&&!["analyse","dropimg","import","fix"].includes(S.modal.type)&&!S.modal.queued){ S.modal=null; render(); } return; }
   if(a==="closemodal"&&S.modal&&(S.modal.queued||S.modal.type==="dropimg")){ fxStopQueue(); return; }
   if(a==="submit"){ submitForm(el.closest("[data-form]")); return; }
   try{
@@ -1533,6 +1646,19 @@ document.addEventListener("click",async e=>{
     else if(a==="itemedit"){ S.modal={type:"itemedit",id:+el.dataset.k.slice(2)}; render(); }
     else if(a==="itzoom"){ S.zoom={m:+el.dataset.m,i:+el.dataset.i}; render(); }
     else if(a==="zoomclose"){ if(el.classList.contains("lightbox")&&e.target.closest("figure")) return; S.zoom=null; render(); }
+    else if(a==="fixopen"){ fixOpen(+el.dataset.m); }
+    else if(a==="fixfind"){ await fixFind(); }
+    else if(a==="fixsend"){ await fixSend(); }
+    else if(a==="fixopt"){ S.modal.pick=+el.dataset.i; S.modal.pi=0; fixDraw(); }
+    else if(a==="fixpi"){ S.modal.pi=(S.modal.pi||0)+(+el.dataset.d); fixDraw(); }
+    else if(a==="fixdoc"){ const M=S.modal, d=await api("GET","/api/fix/doc/"+el.dataset.id); M.man={find:M.man.find,info:d,page:1,rect:null,cid:d.kind==="img"&&d.parts.length?d.parts[0].cid:null}; fixDraw(); }
+    else if(a==="fixdocback"){ S.modal.man={find:S.modal.man.find}; fixDraw(); }
+    else if(a==="fixpart"){ S.modal.man.cid=+el.dataset.cid; const v=document.getElementById("fixview"), y=v.scrollTop, z=v.querySelector(".fixopts").scrollTop; fixDraw(); const w=document.getElementById("fixview"); w.scrollTop=y; w.querySelector(".fixopts").scrollTop=z; }
+    else if(a==="fixpg"){ fixGoPage(S.modal.man.page+(+el.dataset.d)); }
+    else if(a==="fixagree"){ await api("POST","/api/fixes/"+el.dataset.id+"/approve",{}); await loadFixes(); document.getElementById("fixcard").innerHTML=fixCardHTML(); toast(t("fixSaved")); }
+    else if(a==="fixedit"){ const f=S.fixes.find(x=>x.id===+el.dataset.id); S.modal={type:"fix",fid:f.id,question:f.question,answer:f.answer,opts:f.place?[{...f.place,now:true}]:[],pick:f.place?0:-1,pi:0,man:{}}; render(); fixToBox(); }
+    else if(a==="fixdel"){ S.modal={type:"delFix",id:+el.dataset.id}; render(); }
+    else if(a==="fixdelok"){ const M=S.modal; try{ await api("DELETE","/api/fixes/"+M.id); }catch(er){ M.err=er.message; render(); return; } S.modal=null; await loadFixes(); render(); toast(t("fixDone")); }
     else if(a==="sugpick"){ sugPick(+el.dataset.i); }
     else if(a==="pickitem"){ if(!S.busy) await ask(el.dataset.label,+el.dataset.cid); }
     else if(a==="fxreplace"){ S.modal={type:"upload",id:+el.dataset.k.slice(2)}; render(); }
@@ -1666,6 +1792,9 @@ document.addEventListener("drop",e=>{
 });
 document.addEventListener("input",e=>{
   if(e.target.id==="q"){ S.draft=e.target.value; autosize(); syncComposer(); sugFetch(); }
+  if(e.target.id==="fixq") S.modal.question=e.target.value;
+  if(e.target.id==="fixa") S.modal.answer=e.target.value;
+  if(e.target.id==="fixdocfind"){ S.modal.man.find=e.target.value; document.getElementById("fixdocs").innerHTML=fixDocRows(S.modal); }
   if(e.target.id==="pvfind"){ S.pv.find=e.target.value; document.getElementById("pvlist").innerHTML=pvListHTML(); }
   if(e.target.id==="pvq"){ S.pv.q=e.target.value; }
   if(e.target.id==="synin"){ S.setDraft.synonyms=synParse(e.target.value); S.setSavedFlash=false; syncSettings(); }
