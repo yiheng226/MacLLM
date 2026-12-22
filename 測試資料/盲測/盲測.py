@@ -74,7 +74,7 @@ with sync_playwright() as p:
     pg.goto(B); pg.wait_for_selector("[data-form=setup]")
     pg.fill("[data-form=setup] [name=username]", "admin"); pg.fill("[data-form=setup] [name=name]", "Admin"); pg.fill("[data-form=setup] [name=password]", "Passw0rd!x")
     pg.click("[data-form=setup] [data-act=submit]"); pg.wait_for_selector("nav.tabs")
-    pg.evaluate("""async()=>{ const s=(await (await fetch('/api/settings')).json()).settings; s.chatModel='phi4-mini:latest'; s.embModel='nomic-embed-text:latest';
+    pg.evaluate("""async()=>{ const s=(await (await fetch('/api/settings')).json()).settings; s.chatModel='gemma4:e4b'; s.embModel='nomic-embed-text:latest';
         await fetch('/api/settings',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({settings:s})}); }""")
     pg.click("nav.tabs button:has-text('Documents')"); pg.click("button:has-text('Add file')")
     pg.set_input_files("#fileIn", str(SRC / "Printex_Office_Printing_Guide.pdf"))

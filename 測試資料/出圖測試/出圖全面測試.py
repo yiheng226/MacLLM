@@ -104,9 +104,9 @@ with sync_playwright() as p:
     pg.goto(B); pg.wait_for_selector("[data-form=setup]")
     pg.fill("[data-form=setup] [name=username]", "admin"); pg.fill("[data-form=setup] [name=name]", "Admin"); pg.fill("[data-form=setup] [name=password]", "Passw0rd!x")
     pg.click("[data-form=setup] [data-act=submit]"); pg.wait_for_selector("nav.tabs")
-    r = pg.evaluate("""async()=>{ const s=(await (await fetch('/api/settings')).json()).settings; s.chatModel='phi4-mini:latest'; s.embModel='nomic-embed-text:latest';
+    r = pg.evaluate("""async()=>{ const s=(await (await fetch('/api/settings')).json()).settings; s.chatModel='gemma4:e4b'; s.embModel='nomic-embed-text:latest';
         return (await fetch('/api/settings',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({settings:s})})).status; }""")
-    chk("模型設定存好（回答 phi4-mini、找資料 nomic-embed-text）", r == 200, r)
+    chk("模型設定存好（回答 gemma4:e4b、找資料 nomic-embed-text）", r == 200, r)
     st = pg.evaluate("async()=>(await (await fetch('/api/settings')).json()).settings")
     chk("出圖預設：照型號或描述、最像要 60%、差 1% 內算差不多", st["itemMode"] == "match" and st["itemSim"] == 60 and st["itemGap"] == 1, st)
 

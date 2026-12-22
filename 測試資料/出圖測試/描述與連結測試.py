@@ -86,7 +86,7 @@ with sync_playwright() as p:
     pg.goto(B); pg.wait_for_selector("[data-form=setup]")
     pg.fill("[data-form=setup] [name=username]", "admin"); pg.fill("[data-form=setup] [name=name]", "Admin"); pg.fill("[data-form=setup] [name=password]", "Passw0rd!x")
     pg.click("[data-form=setup] [data-act=submit]"); pg.wait_for_selector("nav.tabs")
-    r = pg.evaluate("""async()=>{ const s=(await (await fetch('/api/settings')).json()).settings; s.chatModel='phi4-mini:latest'; s.embModel='nomic-embed-text:latest';
+    r = pg.evaluate("""async()=>{ const s=(await (await fetch('/api/settings')).json()).settings; s.chatModel='gemma4:e4b'; s.embModel='nomic-embed-text:latest';
         return (await fetch('/api/settings',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({settings:s})})).status; }""")
     chk("模型設定存好", r == 200, r)
 

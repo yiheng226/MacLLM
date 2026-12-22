@@ -28,8 +28,8 @@ with sync_playwright() as p:
     pg.fill("[data-form=setup] [name=username]", "admin"); pg.fill("[data-form=setup] [name=name]", "Admin"); pg.fill("[data-form=setup] [name=password]", "Passw0rd!x")
     pg.click("[data-form=setup] [data-act=submit]"); pg.wait_for_selector("nav.tabs")
     chk("設好管理員並登入", pg.locator("nav.tabs").count() == 1)
-    step("設定模型：回答用 phi4-mini，找資料用 nomic-embed-text")
-    r = pg.evaluate("""async()=>{ const s=(await (await fetch('/api/settings')).json()).settings; s.chatModel='phi4-mini:latest'; s.embModel='nomic-embed-text:latest';
+    step("設定模型：回答用 gemma4:e4b，找資料用 nomic-embed-text")
+    r = pg.evaluate("""async()=>{ const s=(await (await fetch('/api/settings')).json()).settings; s.chatModel='gemma4:e4b'; s.embModel='nomic-embed-text:latest';
         return (await fetch('/api/settings',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({settings:s})})).status; }""")
     chk("模型設定存好", r == 200, r)
     step("到 Documents 放入測試手冊 PDF")
