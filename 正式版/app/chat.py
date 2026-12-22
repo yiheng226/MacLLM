@@ -22,8 +22,9 @@ MORE = "SEARCH AGAIN:"
 PROBLEM_MORE = (f"- If the excerpts say what is wrong but contain no action for it, do not answer yet. Reply with only one line: {MORE} followed by a few words, in the language of the excerpts, naming the repair or replacement to look up in the manual. "
                 "Never do this to look for a cause.")
 PROBLEM_LAST = "- If the excerpts say what is wrong but contain no action for it, say what is wrong and that the manual does not give the steps."
-SYSTEM_FIX = (" An excerpt marked CORRECTION holds an answer that a person has checked. If it is about the same product and the same matter as the question, give that answer, cite that excerpt, "
-              "and ignore anything in the other excerpts that disagrees with it. If it is about a different product or a different matter, ignore it.")
+FIXED = ("Each excerpt marked CORRECTION holds a question and an answer that a person has checked. First decide whether one of them is about the same product and the same matter as the question.\n"
+         "- If so, give that checked answer in full: keep every step, number, limit and condition in it, add nothing, and cite the excerpt.\n"
+         f"- If they are about a different product, model or matter, reply with exactly: {NOT_FOUND}")
 REWRITE = ("Rewrite the user's latest question as one standalone question that can be understood without the earlier conversation. "
            "Keep its meaning; do not answer it. Output only the rewritten question on one line.")
 STOP = set()            # 被要求停止的對話
@@ -427,7 +428,8 @@ def _one_answer(system, user, s, hist, should_stop, hold):
 def answer_rounds(q, ranked, s, t0, hist=None, should_stop=None, fixed=(), find=None):
     """把排好名次的段落一輪一輪交給模型回答；這一輪答「找不到」而且後面還有段落，就換下一批再問。
 
-    fixed：和這一題很像、已經生效的修正，排在第一輪最前面一起交給模型，要不要用由模型判斷。
+    fixed：和這一題很像、已經生效的修正。先只給模型看這些：適用就完整照修正回答；不適用（例如別的型號）它會說找不到，
+    再照平常的方式看手冊。分開給是因為放在一起時，模型有時會改用手冊原文，漏掉修正的內容。
     find：模型看完發現「知道是什麼問題，但沒寫怎麼處理」時，用它說的字再找一次（一題只有一次），
     連同原本那幾段一起交給它重新回答。例如說明書在一頁寫紅燈是墨水用完，換墨水的步驟在另一頁。
 
@@ -442,10 +444,26 @@ def answer_rounds(q, ranked, s, t0, hist=None, should_stop=None, fixed=(), find=
         shown_at = shown_at if shown_at is not None else time.time() - t0
         return {"type": "token", "t": txt}
 
+    def passed(run):
+        """把一次回答的字送出去，回傳 (統計, 已經送出的字)。"""
+        while True:
+            try:
+                txt = next(run)
+            except StopIteration as e:
+                return e.value
+            yield token(txt)
+
+    if fixed:
+        hits, groups = list(fixed), [(h, [h]) for h in fixed]
+        final, text_shown = yield from passed(_one_answer(SYSTEM, build_user(q, groups, FIXED), s, hist, should_stop, _maybe_not_found))
+        if text_shown or final["stopped"]:
+            log.append({"round": 1, "not_found": False, "more": None})
+            yield {"type": "_end", "final": final, "hits": hits, "groups": groups, "log": log, "shown_at": shown_at, "text_shown": text_shown}
+            return
+        final = None
+
     for r in range(rounds + 1):
         hits = ranked[r * topk:(r + 1) * topk]
-        if r == 0 and fixed:
-            hits = list(fixed) + [h for h in hits if h["cid"] not in {f["cid"] for f in fixed}]
         if not hits:
             break
         last = r == rounds or not ranked[(r + 1) * topk:(r + 2) * topk]
@@ -453,15 +471,8 @@ def answer_rounds(q, ranked, s, t0, hist=None, should_stop=None, fixed=(), find=
         yield {"type": "round", "round": r + 1, "from": r * topk + 1, "to": r * topk + len(hits), **_where(hits)}
         more = None
         while True:
-            run = _one_answer(SYSTEM + (SYSTEM_FIX if any(h.get("fix") for h in hits) else ""), build_user(q, groups, PROBLEM + (PROBLEM_MORE if find else PROBLEM_LAST)), s, hist, should_stop, lambda b: _maybe_not_found(b) or _asks_more(b))
-            text_shown = ""
-            while True:
-                try:
-                    txt = next(run)
-                except StopIteration as e:
-                    final, text_shown = e.value
-                    break
-                yield token(txt)
+            run = _one_answer(SYSTEM, build_user(q, groups, PROBLEM + (PROBLEM_MORE if find else PROBLEM_LAST)), s, hist, should_stop, lambda b: _maybe_not_found(b) or _asks_more(b))
+            final, text_shown = yield from passed(run)
             want = _more_query(final["answer"]) if find and not text_shown and not final["stopped"] else None
             if want is None:
                 break
@@ -540,7 +551,7 @@ def ask(user, conv_id, q, scope=None, scope_label=None, pick_cid=None):
         stats = {"rounds_used": len(log), "ttft": round(shown_at, 2) if shown_at is not None else None, "total": round(time.time() - t0, 2),
                  "words_per_s": final.get("words_per_s"), "prompt_tokens": final.get("prompt_tokens"), "truncated": final.get("truncated"), "rewritten": rewritten,
                  "memory": len(hist), "neighbors": s["ctxNeighbors"], "more": next((x["more"] for x in log if x["more"]), None),
-                 "fixed": [h["cid"] for h, _ in groups if h.get("fix")]}
+                 "fixed": any(h.get("fix") for h, _ in groups)}
     items, choices, links, links_ask = [], [], [], False
     if state != "stopped" and s["itemMode"] != "off":
         yield {"type": "stage", "k": "items"}

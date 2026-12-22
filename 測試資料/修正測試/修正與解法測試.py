@@ -80,7 +80,7 @@ with sync_playwright() as p:
         if need is None: ok = m["state"] == "notfound"
         else:
             ok = m["state"] == "done" and all(re.search(x, low, re.I) for x in need)
-            if kind.startswith("狀況"): ok = ok and bool(re.match(r"\s*1\.", t))          # 一開頭就是步驟
+            if kind.startswith("狀況"): ok = ok and any(re.match(r"\s*1\.", l) for l in t.strip().splitlines()[:2])          # 一開頭就是步驟（前面可以有一句「請照下面步驟」）
         if kind == "一般問題" and "How do I" not in q: ok = ok and not re.match(r"\s*1\.", t)
         OUT["solve"].append({"kind": kind, "q": q, "ok": bool(ok), "text": t[:600], "state": m["state"], "more": m["stats"].get("more"), "ttft": m["stats"].get("ttft"), "total": m["stats"].get("total"), "cited": m["cited"]})
         log(f"   [{kind}] {q}\n      → {t[:260]!r}\n      {'✅' if ok else '❌'} {m['stats'].get('total')} 秒" + (f"，再找一次：{m['stats'].get('more')}" if m["stats"].get("more") else ""))
@@ -131,7 +131,7 @@ with sync_playwright() as p:
     m = ask(u, Q); rec("管理員改過之後用新的內容", Q, m, re.search(r"\b40\b", m["text"]) and not re.search(r"\b25\b", m["text"]), "40 分鐘")
     ids = {d["name"]: d["id"] for d in pg.evaluate("async()=>(await (await fetch('/api/docs')).json()).docs")}; gid = ids["Printex_Office_Printing_Guide.pdf"]
     pg.evaluate("""async d=>{ for(const n of ['root','d:'+d]) await fetch('/api/access/bob/toggle',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({node:n})}); }""", ids["Operating_Instructions.pdf"])
-    u.reload(); u.wait_for_selector("#q"); st = u.evaluate(f"async()=>[(await fetch('/api/fix/doc/{gid}')).status,(await fetch('/api/fix/doc/{gid}/page/6.png')).status]"); chk("沒有權限的文件，整頁和頁數都打不開", st == [404, 404], st)
+    u.reload(); u.wait_for_selector("#q"); st = u.evaluate(f"async()=>[(await fetch('/api/fix/doc/{gid}')).status,(await fetch('/api/fix/doc/{gid}/page/6.png',{{cache:'no-store'}})).status]"); chk("沒有權限的文件，整頁和頁數都打不開", st == [404, 404], st)
     m = ask(u, Q); rec("沒有權限的人拿不到那份文件的修正", Q, m, not re.search(r"\b40\b", m["text"]), "不能出現 40")
     pg.click("nav.tabs button:has-text('Settings')"); pg.wait_for_selector("#fixcard li"); pg.locator("#fixcard li", has_text="PX-5800").locator("[data-act=fixdel]").click(); pg.click("[data-act=fixdelok]"); pg.wait_for_selector(".modal", state="detached")
     m = ask(pg, Q); rec("刪掉修正後，回到照手冊回答", Q, m, not re.search(r"\b40\b", m["text"]) and re.search(r"\bten\b|\b10\b", m["text"], re.I), "10 分鐘")
