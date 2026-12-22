@@ -13,25 +13,35 @@ SYSTEM = ("You answer questions about product manuals. Use only the excerpts pro
           f"If the excerpts do not contain the answer, reply with exactly this sentence and nothing else: {NOT_FOUND} "
           "Earlier messages in the conversation are only context for understanding what the question refers to; never use them as a source for the answer. "
           "Answer in the same language as the question. Be concise.")
-# 下面這段接在問題後面（不是放在最前面）：會思考的模型很照字面回答，問「為什麼」就只講原因，放在問題旁邊才會照做。
-PROBLEM = ("First decide: is this question about something going wrong with the product, such as a warning light, an error code, a message on the display, a fault or a bad result?\n"
-           "- If not, just answer the question.\n"
-           "- If so, the reader needs to know what to do about it, even when they only ask why it happens, what is wrong or what it means. "
-           "Start with what to do, as numbered steps, using every action the excerpts give for it. Then add the cause in one short sentence, only if the excerpts state it. Never comment on a missing cause.\n")
-MORE = "SEARCH AGAIN:"
-PROBLEM_MORE = (f"- Do not answer yet in these two cases. Reply with only one line: {MORE} followed by a few words, in the language of the excerpts, naming the repair or replacement to look up in the manual (what to do, not what is wrong).\n"
-                "  1. The excerpts say what is wrong but contain no action for it.\n"
-                "  2. No model is named in the question or earlier in the conversation, and the excerpts give the action only for particular models. Other models may need something else, so they must be looked up first.\n"
-                "  Never do this to look for a cause.")
+# 下面這張清單接在問題後面（不是放在最前面）：會思考的模型很照字面回答，問「為什麼」就只講原因，放在問題旁邊才會照做。
+# 寫成「由上往下、符合就停」：分開寫成好幾條規則時會互相打架，例如只有原因沒有做法，它會選「找不到」。
+MORE, WHICH = "SEARCH AGAIN:", "WHICH MODEL:"
+_NO_MODEL = "no model is named in the question or earlier in the conversation"
+_LOOK = f"Reply with only one line: {MORE} followed by a few words, in the language of the excerpts, naming the repair or replacement to look up in the manual (what to do, not what is wrong)."
+_STEPS = "Give what to do as numbered steps, using every action the excerpts give for it. After the steps, add the cause in one short sentence if the excerpts state it. Never comment on a missing cause."
+
+
+def problem_rules(find, can_ask, looked_up=""):
+    """接在問題後面的指示。find：還可以再找一次；can_ask：可以先問是哪一台；looked_up：第二次找回來的那幾段是為了什麼。"""
+    rules = ["The question is not about something going wrong with the product (a warning light, an error code, a message, a fault, a bad result): just answer it.",
+             f"The excerpts say nothing about this problem, neither what it is nor what to do: reply with exactly: {NOT_FOUND}"]
+    if find:
+        rules += ["The excerpts say what is wrong but contain no action for it: do not answer yet. " + _LOOK,
+                  f"The excerpts give the action only for particular models, and {_NO_MODEL}: do not answer yet, because other models may need something else. " + _LOOK]
+    elif can_ask:
+        rules += [f"The steps are not the same for every model in the excerpts, and {_NO_MODEL}: do not give any steps. Reply with only one line: {WHICH} followed by the name of every model in the excerpts that has steps for this, separated by commas."]
+    else:
+        rules += [f"The steps are not the same for every model in the excerpts, and {_NO_MODEL}: give the steps for each of the models and say which models they are for."]
+    if not find:
+        rules += ["The excerpts say what is wrong but contain no action for it: say what is wrong and that the manual does not give the steps."]
+    rules += ["Otherwise: " + _STEPS]
+    return ("A reader who reports a problem needs to get the product working again, even when they only ask why it happens, what is wrong or what it means.\n" + looked_up
+            + "Go through this list from the top and do only the first one that applies:\n" + "\n".join(f"{n}. {r}" for n, r in enumerate(rules, 1)))
+
+
 # 補找之後要說清楚那幾段是為了什麼找來的。不說的話，模型會在裡面找原本的字（例如「紅燈」），找不到就說沒寫。
-PROBLEM_FOUND = ("- Excerpts [{a}] to [{b}] were looked up for: {what}. They will not mention the light, code or symptom in the question; that is expected. "
-                 "If they say how to do this, those are the steps to give: write the steps first, and the cause after them.\n")
-WHICH = "WHICH MODEL:"
-PROBLEM_ASK = (f"- If no model is named in the question or earlier in the conversation, and the steps are not the same for every model in the excerpts, do not give any steps. Reply with only one line: {WHICH} "
-               "followed by the name of every model in the excerpts that has steps for this, separated by commas.\n"
-               "- If the steps are the same for every model, give them once.\n")
-PROBLEM_EACH = "- If no model is named and the excerpts give the action for particular models, give it for each of them and say which models it is for.\n"
-PROBLEM_LAST = "- If the excerpts say what is wrong but contain no action for it, say what is wrong and that the manual does not give the steps."
+LOOKED_UP = ("Excerpts [{a}] to [{b}] were looked up for: {what}. They will not mention the light, code or symptom in the question; that is expected. "
+             "If they say how to do this, those are the steps to give.\n")
 FIXED = ("Each excerpt marked CORRECTION holds a question and an answer that a person has checked. First decide whether one of them is about the same product and the same matter as the question.\n"
          "- If so, give that checked answer in full: keep every step, number, limit and condition in it, add nothing, and cite the excerpt.\n"
          f"- If they are about a different product, model or matter, reply with exactly: {NOT_FOUND}")
@@ -496,8 +506,7 @@ def answer_rounds(q, ranked, s, t0, hist=None, should_stop=None, fixed=(), find=
         yield {"type": "round", "round": r + 1, "from": r * topk + 1, "to": r * topk + len(hits), **_where(hits)}
         more, found, which = None, "", []
         while True:
-            tail = PROBLEM_MORE if find else (PROBLEM_ASK if can_ask else PROBLEM_EACH) + PROBLEM_LAST
-            run = _one_answer(SYSTEM, build_user(q, groups, PROBLEM + found + tail), s, hist, should_stop, lambda b: _maybe_not_found(b) or _signal(b))
+            run = _one_answer(SYSTEM, build_user(q, groups, problem_rules(find, can_ask, found)), s, hist, should_stop, lambda b: _maybe_not_found(b) or _signal(b))
             final, text_shown = yield from passed(run)
             want = _more_query(final["answer"]) if find and not text_shown and not final["stopped"] else None
             if want is None:
@@ -514,7 +523,7 @@ def answer_rounds(q, ranked, s, t0, hist=None, should_stop=None, fixed=(), find=
                     extra.append(h)
                     room -= h["words"]
             find = None
-            found = PROBLEM_FOUND.format(a=len(hits) + 1, b=len(hits) + len(extra), what=more) if extra else ""
+            found = LOOKED_UP.format(a=len(hits) + 1, b=len(hits) + len(extra), what=more) if extra else ""
             hits, groups = hits + extra, groups + with_neighbors(extra, s["ctxNeighbors"])
             yield {"type": "more", "q": more, **_where(extra)}
         nf = said_not_found(final["answer"]) and not final["stopped"]
