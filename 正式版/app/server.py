@@ -703,7 +703,7 @@ def conv(conv_id: int, request: Request):
                     "items": [x for x in ((json.loads(r["meta"] or "{}") or {}).get("items") or []) if x["doc_id"] in can and db.one("SELECT 1 AS x FROM chunks WHERE id = ?", (x["cid"],))],
                     "choices": [x for x in ((json.loads(r["meta"] or "{}") or {}).get("choices") or []) if x["doc_id"] in can and db.one("SELECT 1 AS x FROM chunks WHERE id = ?", (x["cid"],))],
                     "links": [x for x in ((json.loads(r["meta"] or "{}") or {}).get("links") or []) if x["doc_id"] in can and db.one("SELECT 1 AS x FROM chunks WHERE id = ?", (x["cid"],))],
-                    "links_ask": bool((json.loads(r["meta"] or "{}") or {}).get("links_ask"))})
+                    "links_ask": bool((json.loads(r["meta"] or "{}") or {}).get("links_ask")), "which": (json.loads(r["meta"] or "{}") or {}).get("which")})
     c = _own_conv(u, conv_id)
     return {"messages": out, "scope": json.loads(c["scope"]) if c.get("scope") else None}
 
@@ -728,7 +728,10 @@ async def ask(request: Request):
     pick = b.get("pick_cid")
     if pick is not None and not isinstance(pick, int):
         return err("The chosen item is not valid.")
-    return ndjson(chat.ask(u, conv_id, q[:2000], scope, (b.get("scope_label") or "")[:200] or None, pick))
+    about = b.get("about")
+    if about is not None and not isinstance(about, int):
+        return err("The chosen model is not valid.")
+    return ndjson(chat.ask(u, conv_id, q[:2000], scope, (b.get("scope_label") or "")[:200] or None, pick, about))
 
 
 @app.post("/api/stop")

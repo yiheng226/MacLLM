@@ -17,14 +17,21 @@ SYSTEM = ("You answer questions about product manuals. Use only the excerpts pro
 PROBLEM = ("First decide: is this question about something going wrong with the product, such as a warning light, an error code, a message on the display, a fault or a bad result?\n"
            "- If not, just answer the question.\n"
            "- If so, the reader needs to know what to do about it, even when they only ask why it happens, what is wrong or what it means. "
-           "Start with what to do, as numbered steps, using every action the excerpts give for it. If the question names no model and the excerpts give the action for particular models, that counts: give it and say which models it is for. Then add the cause in one short sentence, only if the excerpts state it. Never comment on a missing cause.\n")
+           "Start with what to do, as numbered steps, using every action the excerpts give for it. Then add the cause in one short sentence, only if the excerpts state it. Never comment on a missing cause.\n")
 MORE = "SEARCH AGAIN:"
-PROBLEM_MORE = (f"- If the excerpts say what is wrong but contain no action for it, do not answer yet. Reply with only one line: {MORE} followed by a few words, in the language of the excerpts, naming the repair or replacement to look up in the manual (what to do, not what is wrong). "
-                "Never do this to look for a cause.")
-PROBLEM_LAST = "- If the excerpts say what is wrong but contain no action for it, say what is wrong and that the manual does not give the steps."
+PROBLEM_MORE = (f"- Do not answer yet in these two cases. Reply with only one line: {MORE} followed by a few words, in the language of the excerpts, naming the repair or replacement to look up in the manual (what to do, not what is wrong).\n"
+                "  1. The excerpts say what is wrong but contain no action for it.\n"
+                "  2. No model is named in the question or earlier in the conversation, and the excerpts give the action only for particular models. Other models may need something else, so they must be looked up first.\n"
+                "  Never do this to look for a cause.")
 # 補找之後要說清楚那幾段是為了什麼找來的。不說的話，模型會在裡面找原本的字（例如「紅燈」），找不到就說沒寫。
-PROBLEM_FOUND = ("- The first excerpts said what is wrong but not what to do about it, so excerpts [{a}] to [{b}] were looked up for: {what}. "
-                 "They will not mention the light, code or symptom in the question; that is expected. If they say how to do this, those are the steps to give: write the steps first, and the cause after them.\n")
+PROBLEM_FOUND = ("- Excerpts [{a}] to [{b}] were looked up for: {what}. They will not mention the light, code or symptom in the question; that is expected. "
+                 "If they say how to do this, those are the steps to give: write the steps first, and the cause after them.\n")
+WHICH = "WHICH MODEL:"
+PROBLEM_ASK = (f"- If no model is named in the question or earlier in the conversation, and the steps are not the same for every model in the excerpts, do not give any steps. Reply with only one line: {WHICH} "
+               "followed by the name of every model in the excerpts that has steps for this, separated by commas.\n"
+               "- If the steps are the same for every model, give them once.\n")
+PROBLEM_EACH = "- If no model is named and the excerpts give the action for particular models, give it for each of them and say which models it is for.\n"
+PROBLEM_LAST = "- If the excerpts say what is wrong but contain no action for it, say what is wrong and that the manual does not give the steps."
 FIXED = ("Each excerpt marked CORRECTION holds a question and an answer that a person has checked. First decide whether one of them is about the same product and the same matter as the question.\n"
          "- If so, give that checked answer in full: keep every step, number, limit and condition in it, add nothing, and cite the excerpt.\n"
          f"- If they are about a different product, model or matter, reply with exactly: {NOT_FOUND}")
@@ -177,16 +184,27 @@ def _maybe_not_found(buf):
     return nf.startswith(t) or t.startswith(nf.rstrip("."))
 
 
-def _asks_more(buf):
-    """模型是不是在說「還要再找」，或目前的字還看不出來。"""
+def _signal(buf):
+    """模型是不是在說「還要再找」或「要先問型號」，或目前的字還看不出來。這兩種都不是給人看的字。"""
     t = re.sub(r"^[\s\"'“”*_`]+", "", buf).upper()
-    return t.startswith(MORE) or MORE.startswith(t)
+    return any(t.startswith(x) or x.startswith(t) for x in (MORE, WHICH))
 
 
 def _more_query(ans):
     """「SEARCH AGAIN: 要找的字」→ 要找的字（可能是空的）；不是這種回答就是 None。"""
     m = re.match(r"[\s\"'“”*_`]*" + re.escape(MORE) + r"[\s*_`]*(.*)", ans, re.I)
     return re.sub(r"[\s\"'“”*_`.]+$", "", m.group(1))[:200] if m else None
+
+
+def _which_models(ans, groups):
+    """「WHICH MODEL: A, B」→ [A, B]。只留段落裡真的有寫到的型號；不到兩個就沒什麼好選，回傳空的。"""
+    m = re.match(r"[\s\"'“”*_`]*" + re.escape(WHICH) + r"[\s*_`]*(.*)", ans, re.I | re.S)
+    if not m:
+        return []
+    text = "\n".join(c["title"] + "\n" + c["text"] for _, parts in groups for c in parts)
+    names = [re.sub(r"\[\d+\]|[*_`\"]", "", x).strip(" .") for x in re.split(r"[,，、;\n]|\band\b", m.group(1))]
+    names = [x for x in dict.fromkeys(names) if x and _model_hit(x, text)]
+    return names[:20] if len(names) > 1 else []
 
 
 def _norm_rects(c, d):
@@ -429,7 +447,7 @@ def _one_answer(system, user, s, hist, should_stop, hold):
     return final, buf if shown else ""
 
 
-def answer_rounds(q, ranked, s, t0, hist=None, should_stop=None, fixed=(), find=None):
+def answer_rounds(q, ranked, s, t0, hist=None, should_stop=None, fixed=(), find=None, can_ask=False):
     """把排好名次的段落一輪一輪交給模型回答；這一輪答「找不到」而且後面還有段落，就換下一批再問。
 
     fixed：和這一題很像、已經生效的修正。先只給模型看這些：適用就完整照修正回答；不適用（例如別的型號）它會說找不到，
@@ -437,11 +455,14 @@ def answer_rounds(q, ranked, s, t0, hist=None, should_stop=None, fixed=(), find=
     find：模型看完發現「知道是什麼問題，但沒寫怎麼處理」時，用它說的字再找一次（一題只有一次），
     連同原本那幾段一起交給它重新回答。例如說明書在一頁寫紅燈是墨水用完，換墨水的步驟在另一頁。
 
-    提問頁和測試頁共用這一段，所以兩邊的行為一定相同。
+    can_ask：做法因型號而不同、客人又沒說型號時，可不可以先問是哪一台（型號放在 _end 的 which）。
+    測試頁沒有人可以回答，所以不問，改成照型號列出來。
+
+    其餘的提問頁和測試頁都共用這一段，所以兩邊的行為相同。
     逐一送出 round、more、token 事件，最後送出一個 _end 事件，帶著結果給呼叫的人整理（不是給畫面的）。
     """
     topk, rounds = s["topk"], (s["fbRounds"] if s["fbOn"] else 0)
-    final, hits, groups, log, shown_at, text_shown = None, [], [], [], None, ""
+    final, hits, groups, log, shown_at, text_shown, which = None, [], [], [], None, "", []
 
     def token(txt):
         nonlocal shown_at
@@ -473,12 +494,17 @@ def answer_rounds(q, ranked, s, t0, hist=None, should_stop=None, fixed=(), find=
         last = r == rounds or not ranked[(r + 1) * topk:(r + 2) * topk]
         groups = with_neighbors(hits, s["ctxNeighbors"])
         yield {"type": "round", "round": r + 1, "from": r * topk + 1, "to": r * topk + len(hits), **_where(hits)}
-        more, found = None, ""
+        more, found, which = None, "", []
         while True:
-            run = _one_answer(SYSTEM, build_user(q, groups, PROBLEM + found + (PROBLEM_MORE if find else PROBLEM_LAST)), s, hist, should_stop, lambda b: _maybe_not_found(b) or _asks_more(b))
+            tail = PROBLEM_MORE if find else (PROBLEM_ASK if can_ask else PROBLEM_EACH) + PROBLEM_LAST
+            run = _one_answer(SYSTEM, build_user(q, groups, PROBLEM + found + tail), s, hist, should_stop, lambda b: _maybe_not_found(b) or _signal(b))
             final, text_shown = yield from passed(run)
             want = _more_query(final["answer"]) if find and not text_shown and not final["stopped"] else None
             if want is None:
+                which = _which_models(final["answer"], groups) if can_ask and not text_shown and not final["stopped"] else []
+                if not which and not text_shown and can_ask and re.match(r"\W*" + re.escape(WHICH), final["answer"], re.I):
+                    can_ask = False                       # 說要問型號，卻沒列出兩個以上手冊裡有的型號：不問了，重新回答
+                    continue
                 break
             more = want or q                              # 知道原因、沒有做法：用模型說的字再找一次，和原本的放在一起重新回答
             have = {c["cid"] for _, parts in groups for c in parts}
@@ -493,7 +519,7 @@ def answer_rounds(q, ranked, s, t0, hist=None, should_stop=None, fixed=(), find=
             yield {"type": "more", "q": more, **_where(extra)}
         nf = said_not_found(final["answer"]) and not final["stopped"]
         log.append({"round": r + 1, "not_found": nf, "more": more})
-        if final["stopped"]:
+        if final["stopped"] or which:
             break
         if not text_shown:
             if nf and not last:
@@ -502,17 +528,38 @@ def answer_rounds(q, ranked, s, t0, hist=None, should_stop=None, fixed=(), find=
             yield token(text_shown)
         break
 
-    yield {"type": "_end", "final": final, "hits": hits, "groups": groups, "log": log, "shown_at": shown_at, "text_shown": text_shown}
+    yield {"type": "_end", "final": final, "hits": hits, "groups": groups, "log": log, "shown_at": shown_at, "text_shown": text_shown, "which": which}
 
 
 def extras(user, q, s, scope=None, prev_q=None, rewritten=None):
     """answer_rounds 除了排好名次的段落之外還要的兩樣：可能適用的修正、「再找一次」要怎麼找。"""
     from . import fixes
     return {"fixed": fixes.matching(user, [rewritten] if rewritten else [q] + ([prev_q + " " + q] if prev_q else []), scope),
-            "find": lambda want: retrieve(user, want, s["topk"] * 2, scope, q, kinds=("pdf", "docx"))}      # 找步驟：只看手冊文字，不讓產品圖片佔掉名額
+            "find": lambda want: retrieve(user, want, s["topk"] * 4, scope, q, kinds=("pdf", "docx"))}      # 找步驟：只看手冊文字，不讓產品圖片佔掉名額
 
 
-def ask(user, conv_id, q, scope=None, scope_label=None, pick_cid=None):
+ASK_MODEL = "The steps depend on the model. Which model is it?"      # 存進對話紀錄的字；畫面上照介面語言顯示
+
+
+def answers_which(conv_id, q, about=None):
+    """這一句是不是在回答「是哪一台」。是的話回傳原本的問題，不是就回傳 None。
+
+    about：點了按鈕，帶著是哪一則問的。自己打字的，看上一則是不是在問型號：只打了一兩個字，或講到列出的型號而且不是另一個問句。
+    """
+    if about is not None:
+        r = db.one("SELECT meta FROM messages WHERE id = ? AND conv_id = ? AND role = 'bot'", (about, conv_id))
+    else:
+        r = db.one("SELECT meta FROM messages WHERE conv_id = ? AND role = 'bot' ORDER BY id DESC LIMIT 1", (conv_id,))
+    w = (json.loads(r["meta"] or "{}") or {}).get("which") if r else None
+    if not w:
+        return None
+    n = len(q.split())
+    if about is not None or n <= 2 or (n <= 6 and not re.search(r"[?？]", q) and any(_model_hit(x, q) for x in w["models"])):
+        return w["q"]
+    return None
+
+
+def ask(user, conv_id, q, scope=None, scope_label=None, pick_cid=None, about=None):
     """處理一次提問。逐一送出事件：conv、round、token、done。"""
     s = db.settings()
     if not s["chatModel"]:
@@ -521,7 +568,10 @@ def ask(user, conv_id, q, scope=None, scope_label=None, pick_cid=None):
     if new:
         conv_id = db.ex("INSERT INTO conversations(user_id, title, updated) VALUES(?, ?, ?)", (user["id"], q[:80], db.now()))
     hist, prev_q, sticky = history_for(conv_id, s["memN"])
-    umid = db.ex("INSERT INTO messages(conv_id, role, text, state, created, meta) VALUES(?, 'user', ?, 'done', ?, ?)", (conv_id, q, db.now(), json.dumps({"scope": scope_label})))
+    said, first_q = q, None if new or pick_cid is not None else answers_which(conv_id, q, about)
+    if first_q:                       # 回答了是哪一台：把型號加回原本的問題，當成一個完整的新問題
+        q, hist, prev_q, sticky = f"{first_q} ({q})", [], None, []
+    umid = db.ex("INSERT INTO messages(conv_id, role, text, state, created, meta) VALUES(?, 'user', ?, 'done', ?, ?)", (conv_id, said, db.now(), json.dumps({"scope": scope_label})))
     yield {"type": "conv", "conv_id": conv_id, "title": q[:80] if new else None}
     with _stop_lock:
         STOP.discard(conv_id)
@@ -537,13 +587,14 @@ def ask(user, conv_id, q, scope=None, scope_label=None, pick_cid=None):
     ranked = retrieve(user, q, topk * (1 + rounds), scope, prev_q, sticky, rewritten)
     yield {"type": "found", **_where(ranked[:topk])}
 
-    end = None
-    for ev in answer_rounds(q, ranked, s, t0, hist, lambda: _stopping(conv_id), **extras(user, q, s, scope, prev_q, rewritten)):
+    end, which = None, []
+    for ev in answer_rounds(q, ranked, s, t0, hist, lambda: _stopping(conv_id), can_ask=True, **extras(user, q, s, scope, prev_q, rewritten)):
         if ev["type"] == "_end":
             end = ev
         else:
             yield ev
     final, hits, groups, log, shown_at, text_shown = (end[k] for k in ("final", "hits", "groups", "log", "shown_at", "text_shown"))
+    which = end.get("which") or []
 
     if final is None:       # 完全沒有可用的段落
         answer, state, sources, stats = NOT_FOUND, "notfound", [], {"rounds_used": 0, "ttft": None}
@@ -551,9 +602,11 @@ def ask(user, conv_id, q, scope=None, scope_label=None, pick_cid=None):
     else:
         answer = split_cites(final["answer"] if not final["stopped"] else text_shown, len(hits))
         nf = said_not_found(answer)
-        state = "stopped" if final["stopped"] else ("notfound" if nf else "done")
+        state = "stopped" if final["stopped"] else ("askmodel" if which else "notfound" if nf else "done")
+        if which:
+            answer = ASK_MODEL
         cited = {int(n) for n in re.findall(r"\[(\d+)\]", answer)}
-        sources = [] if state == "notfound" else [dict(source_view(c, i + 1, parts), cited=(i + 1) in cited) for i, (c, parts) in enumerate(groups)]
+        sources = [] if state in ("notfound", "askmodel") else [dict(source_view(c, i + 1, parts), cited=(i + 1) in cited) for i, (c, parts) in enumerate(groups)]
         if sources and not any(x["cited"] for x in sources) and state == "done":
             for x in sources:      # 模型作答了卻沒有標出處：把交給它的段落都列出來
                 x["cited"] = True
@@ -581,14 +634,19 @@ def ask(user, conv_id, q, scope=None, scope_label=None, pick_cid=None):
             stats["items_s"] = round(took + took2, 2)
         except ollama.OllamaError:
             items, choices, links, links_ask = [], [], [], False          # 出圖失敗不影響回答
+    if which:
+        choices, links_ask = [], False          # 已經在問型號了，不要同時再問另一個問題
+    ask_meta = {"q": q, "models": which} if which else None
     if not db.one("SELECT id FROM conversations WHERE id = ?", (conv_id,)):     # 回答途中這則對話被刪掉了：不再存回去
         yield {"type": "done", "message": {"id": None, "role": "bot", "text": answer, "state": "stopped", "sources": [], "stats": stats, "items": [], "choices": [], "links": [], "links_ask": False}}
         return
+    if first_q:
+        stats["asked"] = q                      # 完整的問題（原本的問題＋型號），按「答案不對」時帶入
     stats["total_with_items"] = round(time.time() - t0, 2)
-    if state == "done" and pick_cid is None:
+    if state in ("done", "askmodel") and pick_cid is None and not first_q:
         record_question(q)       # 只把答得出來的問題放進推薦；點候選送出的型號不算
-    mid = db.ex("INSERT INTO messages(conv_id, role, text, state, sources, stats, created, meta) VALUES(?, 'bot', ?, ?, ?, ?, ?, ?)", (conv_id, answer, state, json.dumps(sources), json.dumps(stats), db.now(), json.dumps({"items": items, "choices": choices, "links": links, "links_ask": links_ask})))
+    mid = db.ex("INSERT INTO messages(conv_id, role, text, state, sources, stats, created, meta) VALUES(?, 'bot', ?, ?, ?, ?, ?, ?)", (conv_id, answer, state, json.dumps(sources), json.dumps(stats), db.now(), json.dumps({"items": items, "choices": choices, "links": links, "links_ask": links_ask, "which": ask_meta})))
     cids = dict.fromkeys([x["cid"] for x in sources] + [x["cid"] for x in items])     # 附上的品項圖也記下來，之後才打得開（權限檢查同一套）
     db.many("INSERT INTO msg_sources(message_id, chunk_id, user_id) VALUES(?, ?, ?)", [(mid, cid, user["id"]) for cid in cids])
     db.ex("UPDATE conversations SET updated = ? WHERE id = ?", (db.now(), conv_id))
-    yield {"type": "done", "message": {"id": mid, "role": "bot", "text": answer, "state": state, "sources": sources, "stats": stats, "items": items, "choices": choices, "links": links, "links_ask": links_ask}}
+    yield {"type": "done", "message": {"id": mid, "role": "bot", "text": answer, "state": state, "sources": sources, "stats": stats, "items": items, "choices": choices, "links": links, "links_ask": links_ask, "which": ask_meta}}

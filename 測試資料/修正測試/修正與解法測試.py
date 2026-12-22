@@ -12,20 +12,21 @@ SRC = Path(__file__).resolve().parent.parent
 OUT = {"checks": [], "solve": [], "fix": []}
 MODEL = "gemma4:e4b"
 # 種類, 問題, 一定要講到的做法（正規表示式，全部都要有）
+ALL6 = ["PX-3250", "PX-3400", "PX-3600", "PX-5800", "PX-6200", "PX-7100"]      # 手冊裡每一台都有自己的做法，一台都不能漏
 SOLVE = [
     ("狀況", "E-05 came up on the screen. What does that mean?", [r"remove|take .*out", r"insert|put .*back"]),
     ("狀況", "What is the meaning of E-07 on my printer?", [r"off", r"30"]),
     ("狀況", "Why is my PX-6200 jammed?", [r"front door", r"rear door"]),
     ("狀況", "PX-7100 says Toner Low, what is going on?", [r"TN-710", r"slide|pull"]),
     ("狀況", "There are lines on the photos from my PX-3400. Why?", [r"head cleaning"]),
-    ("狀況", "Why does the orange light keep flashing?", [r"pull|open"]),
-    ("狀況", "Why is the light on my printer red all the time?", [r"insert|slide|slot|replace", r"cartridge|toner"]),
-    ("狀況", "There is a solid red light on the printer. What now?", [r"insert|slide|slot|replace", r"cartridge|toner"]),
-    ("狀況", "My printer is blinking orange", [r"pull|open"]),
+    ("沒說型號，要先問", "Why does the orange light keep flashing?", ALL6),
+    ("沒說型號，要先問", "Why is the light on my printer red all the time?", ALL6),
+    ("沒說型號，要先問", "There is a solid red light on the printer. What now?", ALL6),
+    ("沒說型號，要先問", "My printer is blinking orange", ALL6),
     ("狀況", "The ADF does not beep when I put the paper in. Why?", [r"push|press|straighten"]),
     ("狀況", "Why do the corners of my originals get folded in the ADF?", [r"straighten"]),
     ("狀況", "Why are the scanned pages not coming out in a straight stack?", [r"adjust"]),
-    ("狀況（馬來文）", "Lampu merah pada pencetak saya sentiasa menyala. Kenapa?", [r"kartrij|cartridge|kartrid|toner", r"\n"]),
+    ("沒說型號，要先問", "Lampu merah pada pencetak saya sentiasa menyala. Kenapa?", ALL6),
     ("狀況（馬來文）", "Kenapa pencetak PX-5800 saya tunjuk Toner Low?", [r"TN-580", r"kartrij|cartridge|toner"]),
     ("手冊沒寫做法", "E-09 shows on the display. What is wrong?", [r"memory"]),
     ("一般問題", "How many pages per minute does the PX-3250 print?", [r"\b20\b"]),
@@ -47,7 +48,8 @@ def ask(pg, text, new=True):
     n = pg.evaluate("S.msgs.length")
     pg.fill("#q", text); pg.keyboard.press("Escape"); pg.keyboard.press("Enter")
     pg.wait_for_function(f"!S.busy && S.msgs.length>={n + 2} && !['streaming','searching'].includes(S.msgs.at(-1).state)", timeout=240000, polling=300)
-    return pg.evaluate("(()=>{const m=S.msgs.at(-1);return {state:m.state,text:m.text,stats:m.stats||{},cited:(m.sources||[]).filter(x=>x.cited).map(x=>x.doc+' p'+x.labels.join(','))}})()")
+    return last(pg)
+def last(pg): return pg.evaluate("(()=>{const m=S.msgs.at(-1);return {state:m.state,text:m.text,stats:m.stats||{},which:m.which,cited:(m.sources||[]).filter(x=>x.cited).map(x=>x.doc+' p'+x.labels.join(','))}})()")
 def login(pg, u):
     pg.goto(B); pg.wait_for_selector("[data-form=login]"); pg.fill("[name=username]", u); pg.fill("[name=password]", "Passw0rd!x"); pg.click("[data-act=submit]"); pg.wait_for_selector("#q")
 def rec(name, q, m, ok, want):
@@ -81,6 +83,9 @@ with sync_playwright() as p:
     for kind, q, need in SOLVE:
         m = ask(pg, q); t = m["text"]; low = t.lower()
         if need is None: ok = m["state"] == "notfound"
+        elif kind.startswith("沒說型號"):
+            got = sorted((m["which"] or {}).get("models", [])); ok = m["state"] == "askmodel" and got == need
+            t = "問是哪一台：" + "、".join(got) + ("" if ok else f"｜漏了：{sorted(set(need) - set(got))}｜{t}")
         else:
             ok = m["state"] == "done" and all(re.search(x, low, re.I) for x in need)
             if kind.startswith("狀況"):                                                                      # 有條列的步驟，而且步驟之前沒有先講原因（可以有「請照下面步驟」「PX-5800：」這種引言）
@@ -89,6 +94,24 @@ with sync_playwright() as p:
         if kind == "一般問題" and "How do I" not in q: ok = ok and not re.match(r"\s*1\.", t)
         OUT["solve"].append({"kind": kind, "q": q, "ok": bool(ok), "text": t[:600], "state": m["state"], "more": m["stats"].get("more"), "ttft": m["stats"].get("ttft"), "total": m["stats"].get("total"), "cited": m["cited"]})
         log(f"   [{kind}] {q}\n      → {t[:260]!r}\n      {'✅' if ok else '❌'} {m['stats'].get('total')} 秒" + (f"，再找一次：{m['stats'].get('more')}" if m["stats"].get("more") else ""))
+
+    step("點了型號之後，只給那一台的做法")
+    HOW = {**{x: r"front cover" for x in ALL6[:3]}, "PX-5800": "TN-580", "PX-6200": "TN-620", "PX-7100": "TN-710"}
+    JAM = {**{x: r"rear access cover" for x in ALL6[:3]}, **{x: r"front door" for x in ALL6[3:]}}
+    def after(name, want, m, only):
+        others = [x for x in ALL6 if x != only and x in m["text"]]
+        ok = m["state"] == "done" and re.search(want, m["text"], re.I) and not others
+        OUT.setdefault("pick", []).append({"name": name, "want": want, "text": m["text"][:900], "ok": bool(ok), "total": m["stats"].get("total")}); log(f"   → {m['text'][:200]!r}  {m['stats'].get('total')} 秒"); chk(name, ok, f"{m['state']} 提到別台：{others}｜{m['text'][:200]}")
+    for light, q, how in (("紅燈", "Why is the light on my printer red all the time?", HOW), ("橘燈", "Why does the orange light keep flashing?", JAM)):
+        ask(pg, q)
+        for x in (ALL6 if light == "紅燈" else ["PX-3250", "PX-7100"]):
+            n = pg.evaluate("S.msgs.length"); btn = pg.locator(f"[data-act=pickmodel][data-label='{x}']")
+            if not btn.count(): chk(f"{light}：有 {x} 可以點", False); continue
+            btn.first.click(); pg.wait_for_function(f"!S.busy && S.msgs.length>={n + 2} && S.msgs.at(-1).id", timeout=240000, polling=300)
+            after(f"{light} → 點 {x}", how[x], last(pg), x)
+    pg.locator("[data-act=fixopen]").last.click(); chk("這時按「答案不對」，帶入的是完整問題加型號", pg.input_value("#fixq") == "Why does the orange light keep flashing? (PX-7100)", pg.input_value("#fixq")); pg.click(".modal [data-act=closemodal]")
+    ask(pg, "The red light stays on. What is wrong?"); after("紅燈 → 自己打字「It is the PX-6200」", "TN-620", ask(pg, "It is the PX-6200", new=False), "PX-6200")
+    ask(pg, "How fast does the PX-5800 print?"); m = ask(pg, "The red light on it stays on. Why?", new=False); after("前面已經講過 PX-5800，就不再問是哪一台", "TN-580", m, "PX-5800")
 
     step("（二）一般使用者按「答案不對」")
     c2 = br.new_context(viewport={"width": 1300, "height": 820}); u = c2.new_page(); u.on("pageerror", lambda e: errs.append("bob: " + str(e))); login(u, "bob")

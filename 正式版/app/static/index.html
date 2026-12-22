@@ -587,6 +587,7 @@ input[type=checkbox]{width:17px;height:17px;accent-color:var(--blue);margin:0;fl
 /* 修正答錯的回答 */
 .msg.bot .mact{justify-content:flex-end;margin:8px 0 0}
 .modal .fixfoot{position:sticky;bottom:-22px;background:var(--panel);margin:12px -22px -22px;padding:12px 22px;border-top:1px solid var(--line)}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
 .fixgrid{display:grid;grid-template-columns:minmax(260px,5fr) 7fr;gap:16px;margin-top:4px}
 .fixopts{display:flex;flex-direction:column;gap:8px;max-height:44vh;overflow:auto;padding:3px}
 .fixopt{text-align:left;background:#fff;border:1.5px solid var(--line);border-radius:8px;padding:9px 12px}
@@ -873,7 +874,7 @@ Object.assign(T.en,{caption:"Description", itBrand:"Brand", itModel:"Model", itD
   impTable:"Table (.csv or .xlsx)", impPics:"Pictures (PNG or JPG, choose several at once)", impTemplate:"Download a blank table", impChoose:"Choose", impNoTable:"Choose a table first.", impNoPics:"Choose the pictures first.",
   impCheck:"Check", impRow:"Row", impFile:"File", impStatus:"Status", impOk:"Ready", impMissing:"No picture with this file name was chosen.", impUnknown:c=>`Columns not used: ${c}`,
   impGo:n=>`Import ${n} ${n===1?"item":"items"}`, impBack:"Back", impRunning:(a,b)=>`Importing ${a} of ${b}…`, impDone:(a,b)=>`${a} imported, ${b} skipped.`, impNone:"No row is ready to import.",
-  fixBtn:"Wrong answer", fixTitle:"Correct this answer", fixEdit:"Check this correction", fixQ:"Question", fixQHelp:"Write it so that it makes sense on its own, for example with the model number.", fixA:"Correct answer", fixFind:"Find it in the manual", fixFindAgain:"Find again", fixFinding:"Looking…",
+  amAsk:"The steps depend on the model. Which model is it?", amType:"Not in the list? Type the model name.", fixBtn:"Wrong answer", fixTitle:"Correct this answer", fixEdit:"Check this correction", fixQ:"Question", fixQHelp:"Write it so that it makes sense on its own, for example with the model number.", fixA:"Correct answer", fixFind:"Find it in the manual", fixFindAgain:"Find again", fixFinding:"Looking…",
   fixPick:"Which part of the manual is right?", fixNow:"Chosen now", fixLookAt:"Choose one to see the page.", fixNone:"None of these. I will choose it myself", fixNoOpts:"Nothing close was found.", fixDocFind:"Find a file", fixDocNone:"No file with that name.", fixDocChange:"Choose another file", fixPage:"Page", fixPageOf:n=>`of ${n}`, fixPageBad:"There is no such page.",
   fixDraw:"Drag a box around the right part of the page.", fixRedraw:"Drag again to change the box.", fixPart:"Choose the right part.", fixSend:"Send", fixSave:"Save and use", fixSending:"Sending…", fixSent:"Sent. It will be used after an administrator agrees.", fixSaved:"Saved. It is used from now on.", fixNeedA:"Type the correct answer.", fixNeedQ:"Type the question.",
   fixAdmin:"Corrections", fixAdminLead:"Answers that people marked as wrong. A correction is used for the same or a very similar question after you agree to it.", fixEmpty:"No corrections yet.", fixWait:"Waiting", fixOn:"In use", fixWaitN:n=>`${n} waiting`, fixWas:"The answer was", fixGone:"The file has been removed, so this is no longer used.", fixAgree:"Agree and use", fixLook:"View or change", fixDelTitle:"Delete this correction?", fixDelBody:"It will no longer be used for answers.", fixDone:"Deleted.",
@@ -905,7 +906,7 @@ Object.assign(T.ms,{caption:"Keterangan", itBrand:"Jenama", itModel:"Model", itD
   impTable:"Jadual (.csv atau .xlsx)", impPics:"Gambar (PNG atau JPG, pilih beberapa sekali gus)", impTemplate:"Muat turun jadual kosong", impChoose:"Pilih", impNoTable:"Pilih jadual dahulu.", impNoPics:"Pilih gambar dahulu.",
   impCheck:"Semak", impRow:"Baris", impFile:"Fail", impStatus:"Status", impOk:"Sedia", impMissing:"Tiada gambar dengan nama fail ini dipilih.", impUnknown:c=>`Lajur tidak digunakan: ${c}`,
   impGo:n=>`Import ${n} item`, impBack:"Kembali", impRunning:(a,b)=>`Mengimport ${a} daripada ${b}…`, impDone:(a,b)=>`${a} diimport, ${b} dilangkau.`, impNone:"Tiada baris yang sedia untuk diimport.",
-  fixBtn:"Jawapan salah", fixTitle:"Betulkan jawapan ini", fixEdit:"Semak pembetulan ini", fixQ:"Soalan", fixQHelp:"Tulis supaya soalan ini jelas dengan sendirinya, contohnya dengan nombor model.", fixA:"Jawapan yang betul", fixFind:"Cari dalam manual", fixFindAgain:"Cari semula", fixFinding:"Sedang mencari…",
+  amAsk:"Langkahnya berbeza mengikut model. Model yang mana satu?", amType:"Tiada dalam senarai? Taip nama model.", fixBtn:"Jawapan salah", fixTitle:"Betulkan jawapan ini", fixEdit:"Semak pembetulan ini", fixQ:"Soalan", fixQHelp:"Tulis supaya soalan ini jelas dengan sendirinya, contohnya dengan nombor model.", fixA:"Jawapan yang betul", fixFind:"Cari dalam manual", fixFindAgain:"Cari semula", fixFinding:"Sedang mencari…",
   fixPick:"Bahagian manual yang mana betul?", fixNow:"Pilihan sekarang", fixLookAt:"Pilih satu untuk melihat halamannya.", fixNone:"Tiada yang betul. Saya akan pilih sendiri", fixNoOpts:"Tiada bahagian yang hampir ditemui.", fixDocFind:"Cari fail", fixDocNone:"Tiada fail dengan nama itu.", fixDocChange:"Pilih fail lain", fixPage:"Halaman", fixPageOf:n=>`daripada ${n}`, fixPageBad:"Halaman itu tidak wujud.",
   fixDraw:"Seret untuk melukis kotak pada bahagian yang betul.", fixRedraw:"Seret sekali lagi untuk mengubah kotak.", fixPart:"Pilih bahagian yang betul.", fixSend:"Hantar", fixSave:"Simpan dan guna", fixSending:"Sedang menghantar…", fixSent:"Dihantar. Ia akan digunakan selepas pentadbir bersetuju.", fixSaved:"Disimpan. Ia digunakan mulai sekarang.", fixNeedA:"Taip jawapan yang betul.", fixNeedQ:"Taip soalan.",
   fixAdmin:"Pembetulan", fixAdminLead:"Jawapan yang ditandakan salah oleh pengguna. Pembetulan digunakan untuk soalan yang sama atau sangat serupa selepas anda bersetuju.", fixEmpty:"Belum ada pembetulan.", fixWait:"Menunggu", fixOn:"Digunakan", fixWaitN:n=>`${n} menunggu`, fixWas:"Jawapan asal", fixGone:"Fail ini telah dibuang, jadi pembetulan ini tidak lagi digunakan.", fixAgree:"Setuju dan guna", fixLook:"Lihat atau ubah", fixDelTitle:"Padam pembetulan ini?", fixDelBody:"Ia tidak akan digunakan lagi untuk jawapan.", fixDone:"Dipadam.",
@@ -1150,6 +1151,7 @@ function msgHTML(m){
   if(m.state==="searching") body=progHTML(m);
   else if(m.state==="error") body=`<div class="notfound"><b>${t("errLabel")}</b>${esc(m.text)}</div>`;
   else if(m.state==="notfound") body=`<div class="notfound"><b>${t("nfTitle")}</b>${t("nfBody")}</div>${itemsHTML(m)}${choicesHTML(m)}${linksHTML(m)}`;
+  else if(m.state==="askmodel"){ const w=m.which||{models:[]}; body=`<p>${t("amAsk")}</p><div class="chips">${w.models.map(x=>`<button class="btn small" data-act="pickmodel" data-m="${m.id}" data-label="${esc(x)}">${esc(x)}</button>`).join("")}</div><p class="fixnote">${t("amType")}</p>${itemsHTML(m)}${linksHTML(m)}`; }
   else { body=bodyText(m);
     if(m.state==="stopped") body+=`<p class="stoppednote">${t("stopped")}</p>`;
     if(m.state==="done"&&m.id){ const srcs=cited(m);
@@ -1180,7 +1182,7 @@ function scrollThread(force){ const el=document.getElementById("thread"); if(!el
 function updateMsg(m){ const el=document.getElementById("m"+m.key); if(!el) return; el.outerHTML=msgHTML(m); scrollThread(false); }
 let KEY=0;
 const keyed=m=>Object.assign(m,{key:++KEY});
-async function ask(text,pick){
+async function ask(text,pick,about){
   text=text.trim(); if(!text||S.busy) return;
   const sel=scopeSet(); if(!sel.size) return; const scope=S.scopeSel?[...sel]:null, lab=scopeLabel(), scopeLabelTxt=scope&&!/^\d+ /.test(lab)?`${lab} (${t("scFiles")(sel.size)})`:lab;
   S.scopeOpen=false; const first=S.msgs.length===0; const um=keyed({role:"user",text,scope:scopeLabelTxt}), bot=keyed({role:"bot",state:"searching",text:"",sources:[],prog:progNew()});
@@ -1188,7 +1190,7 @@ async function ask(text,pick){
   { const side=document.querySelector(".side"); if(side&&!first) side.outerHTML=sideHTML(); }   /* 正在回答的那則，刪除鈕先關掉 */
   if(first) render(); else { document.getElementById("thread-inner").insertAdjacentHTML("beforeend",msgHTML(um)+msgHTML(bot)); scrollThread(true); const q=document.getElementById("q"); if(q){ q.value=""; autosize(); } syncComposer(); }
   const mine=S.msgs;
-  try{ await stream("/api/ask",{conv_id:S.conv,q:text,scope,scope_label:scopeLabelTxt,pick_cid:pick==null?null:pick},o=>{
+  try{ await stream("/api/ask",{conv_id:S.conv,q:text,scope,scope_label:scopeLabelTxt,pick_cid:pick==null?null:pick,about:about==null?null:about},o=>{
       if(o.type==="conv"){ if(S.msgs===mine) S.conv=o.conv_id; S.asking=o.conv_id; }
       else if(o.type==="stage"&&o.k==="items"){ bot.itemsWait=true; if(bot.state==="streaming") updateMsg(bot); }
       else if(o.type==="stage"||o.type==="found"||o.type==="round"||o.type==="more"){ if(bot.state==="searching"){ progEvent(bot,o); updateMsg(bot); } }
@@ -1447,7 +1449,7 @@ function fixDraw(){   /* 只重畫下半部，上面正在填的字不動 */
 function fixSync(){ const b=document.getElementById("fixsend"); if(b) b.disabled=!!S.modal.busy||!fixReady(S.modal); }
 function fixToBox(){ const v=document.getElementById("fixview"), i=v&&v.querySelector(".pagesheet img"); if(!i||S.modal.pick===-1) return; const go=()=>{ const h=v.querySelector(".hl"); if(h) v.scrollTop=Math.max(0,h.offsetTop+h.parentElement.offsetTop-v.offsetTop-40); }; i.complete?go():i.addEventListener("load",go,{once:true}); }
 function fixOpen(mid){ const i=S.msgs.findIndex(x=>x.id===mid), u=S.msgs.slice(0,i).reverse().find(x=>x.role==="user");
-  S.modal={type:"fix",mid,question:u?u.text:"",answer:"",opts:null,pick:null,man:{}}; render(); }
+  S.modal={type:"fix",mid,question:(S.msgs[i].stats||{}).asked||(u?u.text:""),answer:"",opts:null,pick:null,man:{}}; render(); }
 async function fixFind(){ const M=S.modal; M.err=null; if(!M.answer.trim()){ M.err=t("fixNeedA"); render(); return; }
   M.busy="find"; render();
   try{ const r=await api("POST","/api/fix/options",{question:M.question,answer:M.answer}); const now=(M.opts||[]).filter(o=>o.now); M.opts=now.concat(r.options.filter(o=>!now.some(n=>n.cid===o.cid))); M.pick=now.length?0:M.opts.length?null:-1; M.pi=0; }
@@ -1661,6 +1663,7 @@ document.addEventListener("click",async e=>{
     else if(a==="fixdel"){ S.modal={type:"delFix",id:+el.dataset.id}; render(); }
     else if(a==="fixdelok"){ const M=S.modal; try{ await api("DELETE","/api/fixes/"+M.id); }catch(er){ M.err=er.message; render(); return; } S.modal=null; await loadFixes(); render(); toast(t("fixDone")); }
     else if(a==="sugpick"){ sugPick(+el.dataset.i); }
+    else if(a==="pickmodel"){ if(!S.busy) await ask(el.dataset.label,null,+el.dataset.m); }
     else if(a==="pickitem"){ if(!S.busy) await ask(el.dataset.label,+el.dataset.cid); }
     else if(a==="fxreplace"){ S.modal={type:"upload",id:+el.dataset.k.slice(2)}; render(); }
     else if(a==="fxdel"){ const k=el.dataset.k; S.modal=k.startsWith("f:")?{type:"delFolder",k}:{type:"delDoc",id:+k.slice(2)}; render(); }
