@@ -7,6 +7,9 @@ OUT = "/home/claude/macllm/測試報告/測試報告.xlsx"
 MAC = "MacBook Pro（mac-home，M5、16GB、macOS 26.5）＋ Chrome"
 CLOUD = "開發環境（雲端）＋ 無畫面瀏覽器"
 REAL = "回答 phi4-mini、找資料 nomic-embed-text、出題 gemma4:e4b"
+THINK = "回答 gemma4:e4b（會思考）、找資料 nomic-embed-text、出題 gemma4:e4b"
+THINK2 = "回答 gemma4:e4b（會思考）、找資料 nomic-embed-text"
+VER36 = "a88469a"
 FAKE = "假模型（照固定規則回答）"
 # 批次：編號, 日期時間, 測什麼, 機器, 模型, 程式版本, 開畫面, 有明細, 通過(沒明細時), 失敗(沒明細時), 備註
 B = [
@@ -59,6 +62,11 @@ B = [
  ("M33","2026-11-28 21:12","描述與連結（第六輪，調整用的題目）",MAC,"回答 phi4-mini、找資料 nomic-embed-text","92ccbc2","是",True,None,None,"跑全部測試 M31 的第三段"),
  ("M34","2026-11-29 13:50","Reset Password：唯一的管理員忘記密碼時，在那台 Mac 上重設",MAC,"不需模型","ab399a0","是（終端機視窗自動打字）",True,None,None,"用 Mac 上最後一次測試留下的資料（測試帳號 admin、bob，36 份假資料）；系統開著的時候重設"),
  ("M35","2026-11-29 14:10","讓同一個網路的電腦連進來：開關、自動重新啟動、只接受內部網路",MAC,"不需模型","458ab0c","是（Chrome 視窗）",True,None,None,"誰會被擋用模擬的位址測（雲端）；打開、關掉、重新啟動、用這台 Mac 的網路號碼連進來在你的 Mac 上測；沒有用另一台電腦或手機實際連（要你來試）"),
+ ("M36","2026-12-22 08:18","改用會思考的模型、先講解決方法、「答案不對」之後的完整流程（確認沒改壞）",MAC,THINK,VER36,"是",True,None,None,"跑全部測試 M36 的第一段；回答模型從 phi4-mini 換成 gemma4:e4b"),
+ ("M37","2026-12-22","出圖全面測試（第九輪，調整用的題目）：換成會思考的模型",MAC,THINK2,VER36,"是",True,None,None,"跑全部測試 M36 的第二段"),
+ ("M38","2026-12-22","描述與連結（第七輪，調整用的題目）：換成會思考的模型",MAC,THINK2,VER36,"是",True,None,None,"跑全部測試 M36 的第三段"),
+ ("M39","2026-12-22","先講解決方法（17 題）、「答案不對」從送出到用上",MAC,THINK2,VER36,"是（兩個視窗：管理員和 bob）",True,None,None,"跑全部測試 M36 的第四段。每一題的回答見「解決方法(M39)」「修正(M39)」"),
+ ("M40","2026-12-22","盲測（第四次）：同一批 130 題，換成會思考的模型",MAC,THINK2,VER36,"是",True,None,None,"跑全部測試 M36 的第五段"),
  ("M14","2026-11-28 17:50","只有描述的圖能不能被叫出來、連結（網址＋描述）能不能被叫出來",MAC,"回答 phi4-mini、找資料 nomic-embed-text","f50ce5e","是",True,None,None,"跑全部測試 M12 的第三段。第一次跑發現：Mac 上的 Python 猜不出只有幾列的 CSV 用什麼分隔，整張讀不了；改成看表頭決定後重跑"),
 ]
 import json as _j0
@@ -69,6 +77,7 @@ R19 = _j0.load(open("/home/claude/macllm/測試報告/結果/M19_報告用.json"
 R23 = _j0.load(open("/home/claude/macllm/測試報告/結果/M23_報告用.json"))
 R28 = _j0.load(open("/home/claude/macllm/測試報告/結果/M28_報告用.json"))
 R31 = _j0.load(open("/home/claude/macllm/測試報告/結果/M31_報告用.json"))
+R36 = _j0.load(open("/home/claude/macllm/測試報告/結果/M36_報告用.json"))
 BQ = _j0.load(open("/home/claude/macllm/測試資料/盲測/盲測題目.json"))
 DLQ = _j0.load(open("/home/claude/macllm/測試資料/出圖測試/描述與連結題目.json"))
 B.sort(key=lambda b: b[0])   # 照批次編號排
@@ -315,6 +324,30 @@ for name, exp, got, res in (
     ("用另一台電腦或手機實際連", "連得到、可以登入", "要你用手機或另一台電腦試", N),
     ("畫面沒有程式錯誤", "沒有", "沒有", P)):
     add("M35", "其他電腦連進來", name, exp, got, res)
+# M36–M38：從結果檔讀
+for name, ok_ in R36["regress"]["checks"]:
+    add("M36", "完整流程", name, "通過", "通過" if ok_ else "沒通過", P if ok_ else F)
+for name, ok_ in R36["checks"]:
+    add("M37", "出圖與推薦", name, "通過", "通過" if ok_ else "沒通過", P if ok_ else F)
+n_ok = sum(r[4] for r in R36["single"]); n_t = sum(len(g) for g in R36["dialogues"]); n_d = sum(t[3] for g in R36["dialogues"] for t in g)
+add("M37", "出圖與推薦", "34 題單句判斷（調整用）", "全對", f"{n_ok} 題對", P if n_ok == 34 else F, "見「出圖單句(M37)」")
+add("M37", "出圖與推薦", f"12 組一來一回的對話（{n_t} 句，調整用）", "每一句都對", f"{n_d} 句對", P if n_d == n_t else F, "見「出圖對話(M37)」")
+for name, ok_ in R36["desc"]["checks"]:
+    add("M38", "描述與連結", name, "通過", "通過" if ok_ else "沒通過", P if ok_ else F)
+DR = R36["desc"]["rows"]
+for kind, lab in (("只有描述的圖", "只有描述的圖那 8 題（圖和連結都要對）"), ("連結", "連結那 8 題（圖和連結都要對）"), ("都不該出", "4 題圖和連結都不該出")):
+    rs = [r for r, q in zip(DR, DLQ) if q["kind"] == kind]
+    good = sum(1 for r in rs if r[3] and r[6]); bad = [f"第 {r[0]} 題" for r in rs if not (r[3] and r[6])]
+    add("M38", "描述與連結", lab, "全對", f"{good} / {len(rs)} 題對", P if good == len(rs) else F, ("錯的：" + "、".join(bad) + "。見「描述與連結(M38)」") if bad else "")
+# M39：先講解決方法、修正
+for c in R36["fix"]["checks"]:
+    add("M39", "修正", c["name"], "通過", "通過" if c["ok"] else "沒通過", P if c["ok"] else F, "" if c["ok"] else c["extra"])
+for kind in dict.fromkeys(x["kind"] for x in R36["fix"]["solve"]):
+    rs = [x for x in R36["fix"]["solve"] if x["kind"] == kind]; n_ = sum(x["ok"] for x in rs)
+    add("M39", "先講解決方法", f"{kind} {len(rs)} 題", "全對", f"{n_} / {len(rs)} 題對", P if n_ == len(rs) else F, "見「解決方法(M39)」")
+# M40：盲測
+for name, ok_ in R36["blind"]["checks"]:
+    add("M40", "盲測", name, "通過", "通過" if ok_ else "沒通過", P if ok_ else F)
 # M03
 add("M03","畫面","提問頁打開出處時的版面","三欄都夠寬","中間只剩 262 寬：問題泡泡擠成一行幾個字、出處檔名被切、Look in 的 All manuals 不見",F,"原因：長標題把左邊對話清單撐到 466（應為 264）")
 add("M03","畫面","Test 分頁四個欄位對齊","輸入框在同一條線","最右邊標題折兩行，它的輸入框低一截",F)
@@ -342,6 +375,7 @@ Q = [
  ("M01","What is the warranty coverage for this product?","沒有","",None,"Not found in the manual.",1.0,1.0,P,""),
  ("M01","How does this model perform compared to similar devices on the market?","沒有","",None,"（整批提問只記結果，沒記回答文字；系統判定為找不到）",0.9,0.9,P,""),
 ]
+Q += [("M36", a["q"], "沒有" if a["state"] == "notfound" else "有", "", None, a["text"], a["ttft"], a["total"], P, "") for a in R36["regress"]["answers"]]
 Q += [("M31", a["q"], "沒有" if a["state"] == "notfound" else "有", "", None, a["text"], a["ttft"], a["total"], P, "") for a in R31["regress"]["answers"]]
 Q += [("M28", a["q"], "沒有" if a["state"] == "notfound" else "有", "", None, a["text"], a["ttft"], a["total"], P, "") for a in R28["regress"]["answers"]]
 Q += [("M23", a["q"], "沒有" if a["state"] == "notfound" else "有", "", None, a["text"], a["ttft"], a["total"], P, "") for a in R23["regress"]["answers"]]
@@ -402,7 +436,7 @@ REL = {"M01": ["問答"], "M02": ["問答"], "M05": ["問答"], "M07": ["問答"
        "M16": ["出圖單句(M16)", "出圖對話(M16)", "出圖試算(M16)", "推薦問題"], "M17": ["描述與連結(M17)"], "M18": ["盲測(M18)"], "M19": ["問答"],
        "M20": ["出圖單句(M20)", "出圖對話(M20)", "出圖試算(M20)", "推薦問題"], "M21": ["描述與連結(M21)"], "M22": ["盲測(M22)"], "M23": ["問答"],
        "M24": ["出圖單句(M24)", "出圖對話(M24)", "出圖試算(M24)", "推薦問題"], "M25": ["描述與連結(M25)"], "M26": ["盲測(M26)"], "M28": ["問答"],
-       "M29": ["出圖單句(M29)", "出圖對話(M29)", "出圖試算(M29)", "推薦問題"], "M30": ["描述與連結(M30)"], "M31": ["問答"],
+       "M29": ["出圖單句(M29)", "出圖對話(M29)", "出圖試算(M29)", "推薦問題"], "M30": ["描述與連結(M30)"], "M31": ["問答"], "M36": ["問答"], "M37": ["出圖單句(M37)", "出圖對話(M37)", "出圖試算(M37)", "推薦問題"], "M38": ["描述與連結(M38)"], "M39": ["解決方法(M39)", "修正(M39)"], "M40": ["盲測(M40)"],
        "M32": ["出圖單句(M32)", "出圖對話(M32)", "出圖試算(M32)", "推薦問題"], "M33": ["描述與連結(M33)"],
        "M06": ["出圖比較", "出圖明細", "推薦問題"], "M08": ["出圖單句", "出圖對話", "出圖試算", "推薦問題"]}
 for r in range(3, len(B) + 3):
@@ -446,7 +480,7 @@ for fill, val in ((green, "通過"), (red, "失敗"), (amber, "未測到")):
 # 問答
 ws3 = wb.create_sheet("問答")
 Q = gap(Q)
-sheet(ws3, ["批次", "問題", "文件裡有答案嗎", "正確頁碼", "正確段落排第幾", "模型回答原文", "第一個字（秒）", "整段回答（秒）", "結果", "備註"], Q, [7, 46, 10, 9, 10, 60, 11, 11, 8, 30], "問答：M01、M02、M05、M07、M09、M10、M12、M15、M19、M23、M28、M31 問過的題目和模型回答")
+sheet(ws3, ["批次", "問題", "文件裡有答案嗎", "正確頁碼", "正確段落排第幾", "模型回答原文", "第一個字（秒）", "整段回答（秒）", "結果", "備註"], Q, [7, 46, 10, 9, 10, 60, 11, 11, 8, 30], "問答：M01、M02、M05、M07、M09、M10、M12、M15、M19、M23、M28、M31、M36 問過的題目和模型回答")
 for r in range(3, len(Q) + 3):
     for col in "GH": ws3[f"{col}{r}"].number_format = "0.0"
 for fill, val in ((green, "通過"), (red, "失敗")):
@@ -741,6 +775,7 @@ SH13 = item_sheets(R12, "M13", "同一批 25 張圖、34 題；這一輪加了�
 SH19 = item_sheets(R19, "M20", "同一批 34 題、12 組對話；這一輪拿掉 AI 換說法、改用對照表（調整用的題目，分數只當參考）")
 SH23 = item_sheets(R23, "M24", "同一批 34 題、12 組對話；這一輪圖改成關鍵字＋意思一起排名、最符合的看不到就不出、接著型號問「它」時機器和耗材都列（調整用的題目，分數只當參考）")
 SH28 = item_sheets(R28, "M29", "同一批 34 題、12 組對話；這一輪先去掉意思分數不到 60% 的再排名，客人的字指向其中一個就直接出（調整用的題目，分數只當參考）")
+SH36 = item_sheets(R36, "M37", "同一批 34 題、12 組對話；這一輪回答模型換成會思考的 gemma4:e4b（調整用的題目，分數只當參考）")
 SH31 = item_sheets(R31, "M32", "同一批 34 題、12 組對話；這一輪接著型號問「它」時，耗材和機器差 5% 內就一起列（調整用的題目，分數只當參考）")
 SH16 = item_sheets(R15, "M16", "同一批 34 題、12 組對話；這一輪拿掉類別字和顏色表、型號接最後講的、AI 換標準說法（這是調整用的題目，分數只當參考）")
 
@@ -805,6 +840,30 @@ NOTES_M33 = ["這一輪只改了「接著型號問『它』」那一條，和 M3
  "・結果和 M30 一樣：19 題對；第 11 題「哪裡下載驅動程式」連結還是只出 Windows 那個（Mac 那個差 2.7%，不算差不多）。",
  "・bob 的三題權限檢查都對。這一輪沒跑盲測。"]
 SH33_ = desc_sheet(R31, "M33", NOTES_M33)
+
+NOTES_M38 = NOTES38()
+SH38_ = desc_sheet(R36, "M38", NOTES_M38)
+
+# ---------- M39：解決方法、修正 ----------
+def text_sheet(name, head, H, rows, widths, okc):
+    w = wb.create_sheet(name); title(w, head, len(H))
+    for i, h in enumerate(H):
+        c = w.cell(row=2, column=i + 1, value=h); c.font = hdr_font; c.fill = hdr_fill; c.alignment = Alignment(vertical="center", wrap_text=True)
+    for k, row in enumerate(rows):
+        for j, v in enumerate(row):
+            c = w.cell(row=3 + k, column=j + 1, value=v); c.font = Font(name=FONT); c.alignment = Alignment(vertical="top", wrap_text=True); c.border = border
+            if isinstance(v, float): c.number_format = "0.0"
+    e_ = 2 + len(rows); L_ = chr(64 + okc)
+    w.conditional_formatting.add(f"{L_}3:{L_}{e_}", FormulaRule(formula=[f'{L_}3="對"'], fill=green)); w.conditional_formatting.add(f"{L_}3:{L_}{e_}", FormulaRule(formula=[f'{L_}3="錯"'], fill=red))
+    w[f"A{e_+2}"] = "合計"; w[f"A{e_+2}"].font = Font(name=FONT, bold=True); w[f"B{e_+2}"] = f'=COUNTIF({L_}3:{L_}{e_},"對")&" / "&COUNTA({L_}3:{L_}{e_})&" 題對"'
+    for i, x in enumerate(widths): w.column_dimensions[chr(65 + i)].width = x
+    w.freeze_panes = "A3"; return w, e_
+WS39A, E39A = text_sheet("解決方法(M39)", "解決方法(M39)：問「出了什麼狀況」時，回答有沒有先講怎麼解決（題目沒拿來調整過）", ["類型", "問題", "模型回答原文", "對嗎", "再找一次用的字", "第一個字（秒）", "整段回答（秒）", "出處"],
+    [(x["kind"], x["q"], x["text"], "對" if x["ok"] else "錯", x["more"] or "", x["ttft"], x["total"], "\n".join(x["cited"])) for x in R36["fix"]["solve"]], [16, 38, 70, 7, 20, 10, 10, 34], 4)
+WS39A[f"A{E39A+3}"] = "整段回答，中間值（秒）"; WS39A[f"B{E39A+3}"] = f"=MEDIAN(G3:G{E39A})"; WS39A[f"B{E39A+3}"].number_format = "0.0"
+WS39A[f"A{E39A+5}"] = "「再找一次用的字」：模型看完發現手冊那一段只寫了原因，就用這幾個字再找一次做法，再重新回答，所以那幾題比較久。"; WS39A.merge_cells(f"A{E39A+5}:H{E39A+5}")
+WS39B, E39B = text_sheet("修正(M39)", "修正(M39)：按「答案不對」送出的修正，什麼時候會用到、什麼時候不會", ["測什麼", "問題", "應該", "模型回答原文", "對嗎", "有用到修正嗎", "整段回答（秒）"],
+    [(x["name"], x["q"], x["want"], x["text"], "對" if x["ok"] else "錯", "有" if x["used"] else "沒有", x["total"]) for x in R36["fix"]["fix"]], [36, 42, 20, 60, 7, 10, 10], 5)
 
 # ---------- 盲測（M18、M22）----------
 def blind_sheet(R, b, note, EXPL, cmp_title, cmp_note, qcol):
@@ -886,6 +945,9 @@ SH26 = blind_sheet(R23, "M26", "這一輪圖和連結改成關鍵字＋意思一
 SH22 = blind_sheet(R19, "M22", "這一輪拿掉 AI 換說法，改用對照表（意思一樣的字綁一組）。", EXPL_M22, "對照表有沒有幫忙：同一批 130 題、同一批資料，只差有沒有對照表重算",
                    "藍字是在 Mac 上用同一批資料重算的（有對照表那欄和畫面上實際跑的結果一模一樣）。兩欄一樣：130 題裡只有 8 題用到對照表（都是 cyan、magenta 這種字），而這些題目本來就答對，所以分數沒變。對照表的用處在客人說「紅色」「藍色」這種跟資料不同的叫法（調整用的題目裡有，出題的 gemma4 沒這樣問）。", "實際拿去找的句子（加上對照表的字）")
 
+R36["blind"]["offline"] = {"上一次（M26）": _cnt(R23), "這一次（M40）": _cnt(R36)}
+SH40 = blind_sheet(R36, "M40", "這一輪回答模型換成會思考的 gemma4:e4b。", EXPL_M40, "和上一次盲測比：同一批 130 題，M26 用 phi4-mini 回答", "出圖和連結是照問題找的，不看回答，所以換回答模型幾乎不影響這個分數。", "實際拿去找的句子（加上對照表的字）")
+
 # ---------- 推薦問題（M06）----------
 ws5 = wb.create_sheet("推薦問題")
 SG = [("M06", no, ch, rk) for no, ch, rk in [(1,10,3),(2,2,1),(3,6,1),(4,5,2),(5,5,1),(6,10,5),(7,3,1),(8,3,5),(9,10,4),(10,2,1),(11,10,2),(12,2,5),(13,3,2),(14,2,1),(15,3,1),(16,2,4),(17,2,5),(18,2,3),(19,2,4),(20,2,2),(21,2,3),(22,2,2),(23,2,1),(24,2,1)]]
@@ -898,10 +960,11 @@ rows5 = [(b, no, QM06[no], ch, rk) for b, no, ch, rk in SG] + [("M08", no, QM08[
         [("M20", no, QM08[no], ch, rk if rk else "答找不到，不放進推薦") for no, ch, rk, skip in R19["suggest"]] + \
         [("M24", no, QM08[no], ch, rk if rk else "答找不到，不放進推薦") for no, ch, rk, skip in R23["suggest"]] + \
         [("M29", no, QM08[no], ch, rk if rk else "答找不到，不放進推薦") for no, ch, rk, skip in R28["suggest"]] + \
-        [("M32", no, QM08[no], ch, rk if rk else "答找不到，不放進推薦") for no, ch, rk, skip in R31["suggest"]]
+        [("M32", no, QM08[no], ch, rk if rk else "答找不到，不放進推薦") for no, ch, rk, skip in R31["suggest"]] + \
+        [("M37", no, QM08[no], ch, rk if rk else "答找不到，不放進推薦") for no, ch, rk, skip in R36["suggest"]]
 rows5 = gap(rows5)
 H5 = ["批次","題號","問題","整題幾個字","打到第幾個字出現","出現時排第幾（共 5 個）","選了之後填進框","有沒有自己送出","省下幾成打字"]
-title(ws5, "推薦問題：M06、M08、M11、M13、M16、M20、M24、M29、M32 的結果（批次欄分開）", len(H5))
+title(ws5, "推薦問題：M06、M08、M11、M13、M16、M20、M24、M29、M32、M37 的結果（批次欄分開）", len(H5))
 for i, h in enumerate(H5):
     c = ws5.cell(row=2, column=i + 1, value=h); c.font = hdr_font; c.fill = hdr_fill; c.alignment = Alignment(vertical="center", wrap_text=True)
 for k, row in enumerate(rows5):
@@ -915,29 +978,29 @@ for k, row in enumerate(rows5):
     ws5[f"I{r}"].number_format = "0%"
 e = 3 + len(rows5)
 ws5[f"A{e+1}"] = "合計"; ws5[f"A{e+1}"].font = Font(name=FONT, bold=True)
-for b_ in ("M06", "M08", "M11", "M13", "M16", "M20", "M24", "M29", "M32"):
-    rr = e + 1 + ("M06", "M08", "M11", "M13", "M16", "M20", "M24", "M29", "M32").index(b_)
+for b_ in ("M06", "M08", "M11", "M13", "M16", "M20", "M24", "M29", "M32", "M37"):
+    rr = e + 1 + ("M06", "M08", "M11", "M13", "M16", "M20", "M24", "M29", "M32", "M37").index(b_)
     ws5[f"B{rr}"] = b_
     ws5[f"E{rr}"] = f'=AVERAGEIF(A3:A{e-1},"{b_}",E3:E{e-1})'; ws5[f"E{rr}"].number_format = "0.0"
     ws5[f"F{rr}"] = f'=COUNTIFS(A3:A{e-1},"{b_}",F3:F{e-1},1)&" 題排第 1"'
     ws5[f"I{rr}"] = f'=AVERAGEIF(A3:A{e-1},"{b_}",I3:I{e-1})'; ws5[f"I{rr}"].number_format = "0%"
-ws5[f"A{e+11}"] = "怎麼測的：題目先被問過（M06 每題 2 次；M08 每題 2～5 次），再一個字一個字打，看想問的那題第幾個字出現在推薦裡、排第幾，用上下鍵選它按 Enter。"
-ws5[f"A{e+12}"] = "很多題都是 How do I… 或 What is… 開頭，所以要多打幾個字才分得出來；被問越多次的排越前面。"
-for rr in (e + 11, e + 12): ws5.merge_cells(f"A{rr}:I{rr}")
+ws5[f"A{e+12}"] = "怎麼測的：題目先被問過（M06 每題 2 次；M08 每題 2～5 次），再一個字一個字打，看想問的那題第幾個字出現在推薦裡、排第幾，用上下鍵選它按 Enter。"
+ws5[f"A{e+13}"] = "很多題都是 How do I… 或 What is… 開頭，所以要多打幾個字才分得出來；被問越多次的排越前面。"
+for rr in (e + 12, e + 13): ws5.merge_cells(f"A{rr}:I{rr}")
 for i, w in enumerate([7, 6, 52, 10, 12, 14, 12, 12, 12]): ws5.column_dimensions[chr(65 + i)].width = w
 ws5.freeze_panes = "A3"
-fit_rows(ws4, 3, 25); fit_rows(ws6, 2); fit_rows(ws5, 2); fit_rows(ws7, 3); fit_rows(ws8, 2); fit_rows(ws9, 3); 
-for w18, e18_, rt_ in (SH18, SH22, SH26):
+fit_rows(WS39A, 2); fit_rows(WS39B, 2); fit_rows(ws4, 3, 25); fit_rows(ws6, 2); fit_rows(ws5, 2); fit_rows(ws7, 3); fit_rows(ws8, 2); fit_rows(ws9, 3); 
+for w18, e18_, rt_ in (SH18, SH22, SH26, SH40):
     fit_rows(w18, 23, e18_); w18.row_dimensions[rt_ + 1].height = 48
-for (w14, e14_), nts in ((SH14, NOTES_M14), (SH17, NOTES_M17), (SH20_, NOTES_M21), (SH25_, NOTES_M25), (SH30_, NOTES_M30), (SH33_, NOTES_M33)):
+for (w14, e14_), nts in ((SH14, NOTES_M14), (SH17, NOTES_M17), (SH20_, NOTES_M21), (SH25_, NOTES_M25), (SH30_, NOTES_M30), (SH33_, NOTES_M33), (SH38_, NOTES_M38)):
     fit_rows(w14, 2, e14_ + 2)
     for i in range(len(nts)): w14.row_dimensions[e14_ + 4 + i].height = 20 if i == 0 else 34
-for w10, w11, w12, e10_ in (SH11, SH13, SH16, SH19, SH23, SH28, SH31):
+for w10, w11, w12, e10_ in (SH11, SH13, SH16, SH19, SH23, SH28, SH31, SH36):
     fit_rows(w10, 2, e10_ + 6); fit_rows(w11, 2); fit_rows(w12, 3); w10.row_dimensions[e10_ + 7].height = 34
 ws7.row_dimensions[1].height = 20; ws7.row_dimensions[2].height = 34; ws9.row_dimensions[1].height = 20; ws9.row_dimensions[10].height = 18; ws9.row_dimensions[11].height = 34; ws6.row_dimensions[last+2].height = 20
 ws4.row_dimensions[2].height = 50; ws4.row_dimensions[10].height = 18; ws4.row_dimensions[25].height = 18
-for rr in (e + 11, e + 12): ws5.row_dimensions[rr].height = 34
-for w_ in (ws4, ws5, ws6, ws7, ws8, ws9, SH14[0], SH17[0], SH20_[0], SH25_[0], SH30_[0], SH33_[0], SH18[0], SH22[0], SH26[0]) + SH11[:3] + SH13[:3] + SH16[:3] + SH19[:3] + SH23[:3] + SH28[:3] + SH31[:3]:
+for rr in (e + 12, e + 13): ws5.row_dimensions[rr].height = 34
+for w_ in (ws4, ws5, ws6, ws7, ws8, ws9, SH14[0], SH17[0], SH20_[0], SH25_[0], SH30_[0], SH33_[0], SH38_[0], SH18[0], SH22[0], SH26[0], SH40[0], WS39A, WS39B) + SH11[:3] + SH13[:3] + SH16[:3] + SH19[:3] + SH23[:3] + SH28[:3] + SH31[:3] + SH36[:3]:
     w_.page_setup.orientation = "landscape"; w_.page_setup.fitToWidth = 1; w_.page_setup.fitToHeight = 0; w_.sheet_properties.pageSetUpPr.fitToPage = True
 
 import re as _re

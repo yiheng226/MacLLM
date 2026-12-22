@@ -1,6 +1,6 @@
 """把一批四段測試的結果檔縮成報表用的一個檔（只留報表會用到的欄位）。
 用法：python3 縮小結果檔.py <批次>   例：python3 縮小結果檔.py M23
-讀 測試報告/結果/<批次>_回歸.json、_出圖.json、_描述連結.json、_盲測.json，寫 <批次>_報告用.json。
+讀 測試報告/結果/<批次>_回歸.json、_出圖.json、_描述連結.json、_盲測.json（有的話還有 _修正.json），寫 <批次>_報告用.json。
 """
 import json, sys
 from pathlib import Path
@@ -24,5 +24,7 @@ out = {
     "blind": {"rows": [[r["no"], r["ok"], r["result"], nopng(r["items"]), nopng(r["choices"]), len(r["links"]), r["find_q"], r["ttft"], r["total"], r["extra_s"], r["find_s"]] for r in bl["rows"]],
               "checks": ck(bl["checks"])},
 }
+if (D / f"{B}_修正.json").exists():      # 修正與解法測試（M36 起才有），整份都用得到
+    out["fix"] = L("修正")
 json.dump(out, open((Path(sys.argv[3]) if len(sys.argv) > 3 else D) / f"{B}_報告用.json", "w"), ensure_ascii=False)
 print("寫好", D / f"{B}_報告用.json")

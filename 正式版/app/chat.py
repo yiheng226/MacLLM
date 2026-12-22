@@ -150,8 +150,9 @@ def build_user(q, groups, tail=""):
     def one(i, h, parts):
         labels = list(dict.fromkeys(l for c in parts for l in c["labels"]))
         head = f"[{i + 1}] ({h['doc']}" + (f", page {', '.join(labels)}" if h["kind"] == "pdf" else "") + ")" + (f" {h['title']}" if h["title"] and h["kind"] in ("pdf", "docx") else "")
-        fix = f"\nCORRECTION\nQuestion: {h['fix']['q']}\nChecked answer: {h['fix']['a']}\nFrom this part of the manual:" if h.get("fix") else ""
-        return head + fix + "\n" + "\n".join(c["text"] for c in parts)
+        if h.get("fix"):       # 不附手冊原文：兩邊不一樣時（手冊寫錯、已經過時），模型會改信手冊。那一段只用來顯示出處
+            return f"[{i + 1}] CORRECTION\nQuestion: {h['fix']['q']}\nChecked answer: {h['fix']['a']}"
+        return head + "\n" + "\n".join(c["text"] for c in parts)
     ex = "\n\n".join(one(i, h, parts) for i, (h, parts) in enumerate(groups))
     return f"Excerpts:\n{ex}\n\nQuestion: {q}" + (f"\n\n{tail}" if tail else "")
 

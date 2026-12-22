@@ -80,7 +80,7 @@ with sync_playwright() as p:
         if need is None: ok = m["state"] == "notfound"
         else:
             ok = m["state"] == "done" and all(re.search(x, low, re.I) for x in need)
-            if kind.startswith("狀況"): ok = ok and any(re.match(r"\s*1\.", l) for l in t.strip().splitlines()[:2])          # 一開頭就是步驟（前面可以有一句「請照下面步驟」）
+            if kind.startswith("狀況"): ok = ok and any(re.match(r"\s*1\.", l) for l in [x for x in t.strip().splitlines() if not re.fullmatch(r"[\s\[\]\d]*", x)][:2])          # 一開頭就是步驟（前面可以有一句「請照下面步驟」；只有引用編號的行不算）
         if kind == "一般問題" and "How do I" not in q: ok = ok and not re.match(r"\s*1\.", t)
         OUT["solve"].append({"kind": kind, "q": q, "ok": bool(ok), "text": t[:600], "state": m["state"], "more": m["stats"].get("more"), "ttft": m["stats"].get("ttft"), "total": m["stats"].get("total"), "cited": m["cited"]})
         log(f"   [{kind}] {q}\n      → {t[:260]!r}\n      {'✅' if ok else '❌'} {m['stats'].get('total')} 秒" + (f"，再找一次：{m['stats'].get('more')}" if m["stats"].get("more") else ""))
