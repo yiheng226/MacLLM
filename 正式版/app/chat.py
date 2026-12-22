@@ -25,10 +25,11 @@ READ = ("You read a question about a product and excerpts from its manuals, and 
         "problem: true if the reader reports that something is wrong or unexpected (a warning light, an error code, a message, a fault, a bad result), even if they only ask what it means.\n"
         "model: the model name the reader mentions in the question or the conversation, copied exactly. Empty if they mention none. Never take it from the excerpts.\n"
         "wrong: what this problem is according to the excerpts, in a few words.\n"
-        "repair: the job that puts it right, as a short title starting with a verb, the way a manual would title it. Always fill this in when problem is true, even if the excerpts do not say how to do it.")
+        "repair: the job that puts it right, as a short title starting with a verb, the way a manual would title it. Always fill this in when problem is true, even if the excerpts do not say how to do it.\n"
+        "Write wrong and repair in the language of the excerpts, not the language of the question.")
 MODELS_FORM = _form(models={"type": "array", "items": _form(model=_TXT, how=_TXT)})
-MODELS = ("You read excerpts from product manuals and fill in a form. A reader reports this problem: {q} ({wrong}). The job that puts it right: {repair}.\n"
-          "models: every model for which the excerpts say how to do this job in the part about that model. For each: model is the model name, how is what they say to do first, copied in at most 12 words. "
+MODELS = ("You read excerpts from product manuals and fill in a form. The problem: {wrong}. The job that puts it right: {repair}.\n"
+          "models: every model for which the excerpts say how to do this job in the part about that model. For each: model is the model name, how is what they say to do first, copied word for word from the excerpts, at most 12 words, never translated. "
           "Do not leave any model out. Leave the list empty if there is none.")
 # 接在問題後面（不是放在最前面）：會思考的模型很照字面回答，問「為什麼」就只講原因，放在問題旁邊才會照做。
 STEPS = ("The reader reports a problem and needs to get the product working again, even if they only ask why it happens or what it means.\n"
@@ -198,6 +199,7 @@ def _words(s):
 
 def _models_that_differ(rows, groups):
     """填表列出的型號裡，手冊真的有寫做法的那些；做法都一樣（或不到兩個型號）就回傳空的，不用問。
+    回傳 (要問的型號, 手冊有寫做法的型號有幾個)。
 
     用程式核對，不全信模型：型號要出現在某一段裡，而且寫的做法大半的字也在提到這個型號的段落裡。
     """
@@ -208,10 +210,10 @@ def _models_that_differ(rows, groups):
         if name and text and how and len(how & _words(text)) >= 0.7 * len(how):
             real.setdefault(name, how)
     if len(real) < 2:
-        return []
+        return [], len(real)
     first = next(iter(real.values()))
     same = all(len(first & h) >= 0.6 * len(first | h) for h in real.values())
-    return [] if same else sorted(real)[:20]
+    return ([] if same else sorted(real)[:20]), len(real)
 
 
 def _norm_rects(c, d):
@@ -514,17 +516,21 @@ def answer_rounds(q, ranked, s, t0, hist=None, should_stop=None, fixed=(), find=
                     if h["cid"] not in have and h["words"] <= room:
                         extra.append(h)
                         room -= h["words"]
-                looked = LOOKED_UP.format(a=len(hits) + 1, b=len(hits) + len(extra), repair=repair) if extra else ""
-                hits, groups, more = hits + extra, groups + with_neighbors(extra, s["ctxNeighbors"]), repair
+                base, more = (hits, groups), repair
+                hits, groups = hits + extra, groups + with_neighbors(extra, s["ctxNeighbors"])
                 if extra:
                     yield {"type": "more", "q": repair, **_where(extra)}
                 if can_ask and not model:
-                    rows = ollama.fill(s["chatModel"], MODELS.format(q=q, wrong=f.get("wrong") or "", repair=repair), build_user(q, groups).rsplit("\n\nQuestion:", 1)[0], MODELS_FORM, s["numCtx"]).get("models")
-                    which = _models_that_differ([x for x in rows if isinstance(x, dict)] if isinstance(rows, list) else [], groups)
+                    rows = ollama.fill(s["chatModel"], MODELS.format(wrong=f.get("wrong") or "", repair=repair), build_user(q, groups).rsplit("\n\nQuestion:", 1)[0], MODELS_FORM, s["numCtx"]).get("models")
+                    which, n_models = _models_that_differ([x for x in rows if isinstance(x, dict)] if isinstance(rows, list) else [], groups)
                     if which:
                         final = {"answer": "", "stopped": False}
                         log.append({"round": 1, "not_found": False, "more": more})
                         break
+                    if not n_models and len(extra) > topk:      # 做法不是照型號寫的：只留最像的幾段，不用讀那麼多
+                        extra = extra[:topk]
+                        hits, groups = base[0] + extra, base[1] + with_neighbors(extra, s["ctxNeighbors"])
+                looked = LOOKED_UP.format(a=len(base[0]) + 1, b=len(base[0]) + len(extra), repair=repair) if extra else ""
                 tail = STEPS.format(looked_up=looked, each=ONE.format(model=model) if model else EACH)
         final, text_shown = yield from passed(_one_answer(SYSTEM, build_user(q, groups, tail), s, hist, should_stop, _maybe_not_found))
         nf = said_not_found(final["answer"]) and not final["stopped"]
@@ -598,7 +604,7 @@ def ask(user, conv_id, q, scope=None, scope_label=None, pick_cid=None, about=Non
     yield {"type": "found", **_where(ranked[:topk])}
 
     end, which = None, []
-    for ev in answer_rounds(q, ranked, s, t0, hist, lambda: _stopping(conv_id), can_ask=True, **extras(user, q, s, scope, prev_q, rewritten)):
+    for ev in answer_rounds(q, ranked, s, t0, hist, lambda: _stopping(conv_id), can_ask=not first_q, **extras(user, q, s, scope, prev_q, rewritten)):
         if ev["type"] == "_end":
             end = ev
         else:
