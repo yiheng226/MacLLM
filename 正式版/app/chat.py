@@ -19,7 +19,7 @@ PROBLEM = ("First decide: is this question about something going wrong with the 
            "- If so, the reader needs to know what to do about it, even when they only ask why it happens, what is wrong or what it means. "
            "Start with what to do, as numbered steps, using every action the excerpts give for it. Then add the cause in one short sentence, only if the excerpts state it. Never comment on a missing cause.\n")
 MORE = "SEARCH AGAIN:"
-PROBLEM_MORE = (f"- If the excerpts say what is wrong but contain no action for it, do not answer yet. Reply with only one line: {MORE} followed by a few English words naming the repair or replacement to look up in the manual. "
+PROBLEM_MORE = (f"- If the excerpts say what is wrong but contain no action for it, do not answer yet. Reply with only one line: {MORE} followed by a few words, in the language of the excerpts, naming the repair or replacement to look up in the manual. "
                 "Never do this to look for a cause.")
 PROBLEM_LAST = "- If the excerpts say what is wrong but contain no action for it, say what is wrong and that the manual does not give the steps."
 SYSTEM_FIX = (" An excerpt marked CORRECTION holds an answer that a person has checked. If it is about the same product and the same matter as the question, give that answer, cite that excerpt, "
@@ -93,19 +93,20 @@ def _rank_one(pool, query, mode, emb_model):
     return lists[0] if len(lists) == 1 else _fuse(lists)
 
 
-def retrieve(user, q, depth, scope=None, prev_q=None, sticky=(), rewritten=None):
+def retrieve(user, q, depth, scope=None, prev_q=None, sticky=(), rewritten=None, kinds=("pdf", "docx", "img")):
     """回傳排好名次的段落。
 
     記憶的三個做法都在這裡：
     - prev_q：把上一個問題和這一題合起來再找一次，兩份排名合併，追問才找得到。
     - sticky：上一輪引用過的段落也算一份排名。
     - rewritten：若開了「改寫追問」，直接用改寫後的問題找。
+    kinds：只在哪幾種文件裡找。連結不是內容，不拿來回答，只在回答後列出來。
     """
     s = db.settings()
     ix = docs.index()
     can = access.allowed_docs(user)           # 沒權限的文件在這一步就排除，後面的回答與引用都碰不到
     pick = can if scope is None else can & set(scope)
-    pool = [c for c in ix["chunks"] if c["doc_id"] in pick and c["kind"] != "link"]     # 連結不是內容，不拿來回答，只在回答後列出來
+    pool = [c for c in ix["chunks"] if c["doc_id"] in pick and c["kind"] in kinds]
     if not pool:
         return []
     if rewritten:
@@ -488,7 +489,7 @@ def extras(user, q, s, scope=None, prev_q=None, rewritten=None):
     """answer_rounds 除了排好名次的段落之外還要的兩樣：可能適用的修正、「再找一次」要怎麼找。"""
     from . import fixes
     return {"fixed": fixes.matching(user, [rewritten] if rewritten else [q] + ([prev_q + " " + q] if prev_q else []), scope),
-            "find": lambda want: retrieve(user, want, s["topk"] * 2, scope, q)}
+            "find": lambda want: retrieve(user, want, s["topk"] * 2, scope, q, kinds=("pdf", "docx"))}      # 找步驟：只看手冊文字，不讓產品圖片佔掉名額
 
 
 def ask(user, conv_id, q, scope=None, scope_label=None, pick_cid=None):

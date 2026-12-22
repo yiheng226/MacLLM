@@ -586,15 +586,16 @@ input[type=checkbox]{width:17px;height:17px;accent-color:var(--blue);margin:0;fl
 .badge.link{color:#1f4e8c}
 /* 修正答錯的回答 */
 .msg.bot .mact{justify-content:flex-end;margin:8px 0 0}
+.modal .fixfoot{position:sticky;bottom:-22px;background:var(--panel);margin:12px -22px -22px;padding:12px 22px;border-top:1px solid var(--line)}
 .fixgrid{display:grid;grid-template-columns:minmax(260px,5fr) 7fr;gap:16px;margin-top:4px}
-.fixopts{display:flex;flex-direction:column;gap:8px;max-height:52vh;overflow:auto;padding:3px}
+.fixopts{display:flex;flex-direction:column;gap:8px;max-height:44vh;overflow:auto;padding:3px}
 .fixopt{text-align:left;background:#fff;border:1.5px solid var(--line);border-radius:8px;padding:9px 12px}
 .fixopt:hover{border-color:var(--blue)}
 .fixopt[aria-pressed="true"]{border-color:var(--blue);background:var(--blue-soft)}
 .fixopt b{display:block;overflow-wrap:anywhere}
 .fixopt small{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;color:var(--muted);white-space:pre-line}
 .fixopt .where{color:var(--muted);font-size:.88rem}
-.fixview{background:#dfe3e6;border-radius:8px;padding:12px;max-height:52vh;overflow:auto;min-height:220px}
+.fixview{background:#dfe3e6;border-radius:8px;padding:12px;max-height:44vh;overflow:auto;min-height:220px}
 .fixbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px;font-size:.9rem}
 .fixbar input{width:76px;border:1.5px solid var(--ink);border-radius:6px;padding:3px 8px;background:#fff}
 .fixbar .name{font-weight:600;overflow-wrap:anywhere}
@@ -873,7 +874,7 @@ Object.assign(T.en,{caption:"Description", itBrand:"Brand", itModel:"Model", itD
   impCheck:"Check", impRow:"Row", impFile:"File", impStatus:"Status", impOk:"Ready", impMissing:"No picture with this file name was chosen.", impUnknown:c=>`Columns not used: ${c}`,
   impGo:n=>`Import ${n} ${n===1?"item":"items"}`, impBack:"Back", impRunning:(a,b)=>`Importing ${a} of ${b}…`, impDone:(a,b)=>`${a} imported, ${b} skipped.`, impNone:"No row is ready to import.",
   fixBtn:"Wrong answer", fixTitle:"Correct this answer", fixEdit:"Check this correction", fixQ:"Question", fixQHelp:"Write it so that it makes sense on its own, for example with the model number.", fixA:"Correct answer", fixFind:"Find it in the manual", fixFindAgain:"Find again", fixFinding:"Looking…",
-  fixPick:"Which part of the manual is right?", fixNow:"Chosen now", fixNone:"None of these. I will choose it myself", fixNoOpts:"Nothing close was found.", fixDocFind:"Find a file", fixDocNone:"No file with that name.", fixDocChange:"Choose another file", fixPage:"Page", fixPageOf:n=>`of ${n}`, fixPageBad:"There is no such page.",
+  fixPick:"Which part of the manual is right?", fixNow:"Chosen now", fixLookAt:"Choose one to see the page.", fixNone:"None of these. I will choose it myself", fixNoOpts:"Nothing close was found.", fixDocFind:"Find a file", fixDocNone:"No file with that name.", fixDocChange:"Choose another file", fixPage:"Page", fixPageOf:n=>`of ${n}`, fixPageBad:"There is no such page.",
   fixDraw:"Drag a box around the right part of the page.", fixRedraw:"Drag again to change the box.", fixPart:"Choose the right part.", fixSend:"Send", fixSave:"Save and use", fixSending:"Sending…", fixSent:"Sent. It will be used after an administrator agrees.", fixSaved:"Saved. It is used from now on.", fixNeedA:"Type the correct answer.", fixNeedQ:"Type the question.",
   fixAdmin:"Corrections", fixAdminLead:"Answers that people marked as wrong. A correction is used for the same or a very similar question after you agree to it.", fixEmpty:"No corrections yet.", fixWait:"Waiting", fixOn:"In use", fixWaitN:n=>`${n} waiting`, fixWas:"The answer was", fixGone:"The file has been removed, so this is no longer used.", fixAgree:"Agree and use", fixLook:"View or change", fixDelTitle:"Delete this correction?", fixDelBody:"It will no longer be used for answers.", fixDone:"Deleted.",
   pgMoreFix:"Found the problem. Looking up what to do about it",
@@ -905,7 +906,7 @@ Object.assign(T.ms,{caption:"Keterangan", itBrand:"Jenama", itModel:"Model", itD
   impCheck:"Semak", impRow:"Baris", impFile:"Fail", impStatus:"Status", impOk:"Sedia", impMissing:"Tiada gambar dengan nama fail ini dipilih.", impUnknown:c=>`Lajur tidak digunakan: ${c}`,
   impGo:n=>`Import ${n} item`, impBack:"Kembali", impRunning:(a,b)=>`Mengimport ${a} daripada ${b}…`, impDone:(a,b)=>`${a} diimport, ${b} dilangkau.`, impNone:"Tiada baris yang sedia untuk diimport.",
   fixBtn:"Jawapan salah", fixTitle:"Betulkan jawapan ini", fixEdit:"Semak pembetulan ini", fixQ:"Soalan", fixQHelp:"Tulis supaya soalan ini jelas dengan sendirinya, contohnya dengan nombor model.", fixA:"Jawapan yang betul", fixFind:"Cari dalam manual", fixFindAgain:"Cari semula", fixFinding:"Sedang mencari…",
-  fixPick:"Bahagian manual yang mana betul?", fixNow:"Pilihan sekarang", fixNone:"Tiada yang betul. Saya akan pilih sendiri", fixNoOpts:"Tiada bahagian yang hampir ditemui.", fixDocFind:"Cari fail", fixDocNone:"Tiada fail dengan nama itu.", fixDocChange:"Pilih fail lain", fixPage:"Muka surat", fixPageOf:n=>`daripada ${n}`, fixPageBad:"Muka surat itu tidak wujud.",
+  fixPick:"Bahagian manual yang mana betul?", fixNow:"Pilihan sekarang", fixLookAt:"Pilih satu untuk melihat halamannya.", fixNone:"Tiada yang betul. Saya akan pilih sendiri", fixNoOpts:"Tiada bahagian yang hampir ditemui.", fixDocFind:"Cari fail", fixDocNone:"Tiada fail dengan nama itu.", fixDocChange:"Pilih fail lain", fixPage:"Halaman", fixPageOf:n=>`daripada ${n}`, fixPageBad:"Halaman itu tidak wujud.",
   fixDraw:"Seret untuk melukis kotak pada bahagian yang betul.", fixRedraw:"Seret sekali lagi untuk mengubah kotak.", fixPart:"Pilih bahagian yang betul.", fixSend:"Hantar", fixSave:"Simpan dan guna", fixSending:"Sedang menghantar…", fixSent:"Dihantar. Ia akan digunakan selepas pentadbir bersetuju.", fixSaved:"Disimpan. Ia digunakan mulai sekarang.", fixNeedA:"Taip jawapan yang betul.", fixNeedQ:"Taip soalan.",
   fixAdmin:"Pembetulan", fixAdminLead:"Jawapan yang ditandakan salah oleh pengguna. Pembetulan digunakan untuk soalan yang sama atau sangat serupa selepas anda bersetuju.", fixEmpty:"Belum ada pembetulan.", fixWait:"Menunggu", fixOn:"Digunakan", fixWaitN:n=>`${n} menunggu`, fixWas:"Jawapan asal", fixGone:"Fail ini telah dibuang, jadi pembetulan ini tidak lagi digunakan.", fixAgree:"Setuju dan guna", fixLook:"Lihat atau ubah", fixDelTitle:"Padam pembetulan ini?", fixDelBody:"Ia tidak akan digunakan lagi untuk jawapan.", fixDone:"Dipadam.",
   pgMoreFix:"Masalah ditemui. Sedang mencari cara mengatasinya",
@@ -1411,14 +1412,14 @@ function fixHTML(M,err){
     <label class="field"><span>${t("fixQ")}</span><input id="fixq" value="${esc(M.question)}" autocomplete="off" maxlength="500"><small>${t("fixQHelp")}</small></label>
     <label class="field"><span>${t("fixA")}</span><textarea id="fixa" rows="4" maxlength="4000" ${M.opts?"":"data-autofocus"}>${esc(M.answer)}</textarea></label>
     ${M.opts?`<div class="fixbar"><b>${t("fixPick")}</b><button type="button" class="btn small" data-act="fixfind" ${M.busy?"disabled":""}>${t(M.busy==="find"?"fixFinding":"fixFindAgain")}</button></div><div id="fixpick">${fixPickHTML(M)}</div>`:""}
-    <div class="row"><button type="button" class="btn" data-act="closemodal" ${M.busy==="send"?"disabled":""}>${t("cancel")}</button>${M.opts
+    <div class="row fixfoot"><button type="button" class="btn" data-act="closemodal" ${M.busy==="send"?"disabled":""}>${t("cancel")}</button>${M.opts
       ?`<button type="button" class="btn primary" id="fixsend" data-act="fixsend" ${M.busy||!fixReady(M)?"disabled":""}>${t(M.busy==="send"?"fixSending":isAdmin?"fixSave":"fixSend")}</button>`
       :`<button type="button" class="btn primary" data-act="fixfind" ${M.busy?"disabled":""}>${t(M.busy?"fixFinding":"fixFind")}</button>`}</div>`;
 }
 function fixPickHTML(M){
   const opt=(o,i)=>`<button type="button" class="fixopt" data-act="fixopt" data-i="${i}" aria-pressed="${M.pick===i}"><b>${kindBadge(o.kind)} ${esc(o.doc)}</b>${o.now?`<span class="badge ok">${t("fixNow")}</span> `:""}<span class="where">${fixWhere(o)}</span><small>${esc(o.text)}</small></button>`;
   return `<div class="fixgrid"><div class="fixopts">${M.opts.length?M.opts.map(opt).join(""):`<p class="fixnote">${t("fixNoOpts")}</p>`}<button type="button" class="fixopt" data-act="fixopt" data-i="-1" aria-pressed="${M.pick===-1}"><b>${t("fixNone")}</b></button></div>
-    <div class="fixview" id="fixview">${M.pick===-1?fixManHTML(M):M.pick!=null?fixShowHTML(M):""}</div></div>`;
+    <div class="fixview" id="fixview">${M.pick===-1?fixManHTML(M):M.pick!=null?fixShowHTML(M):`<p class="fixnote">${t("fixLookAt")}</p>`}</div></div>`;
 }
 function fixShowHTML(M){   /* 挑到的那一段：整頁，那一段框起來 */
   const o=M.opts[M.pick];
@@ -1449,7 +1450,7 @@ function fixOpen(mid){ const i=S.msgs.findIndex(x=>x.id===mid), u=S.msgs.slice(0
   S.modal={type:"fix",mid,question:u?u.text:"",answer:"",opts:null,pick:null,man:{}}; render(); }
 async function fixFind(){ const M=S.modal; M.err=null; if(!M.answer.trim()){ M.err=t("fixNeedA"); render(); return; }
   M.busy="find"; render();
-  try{ const r=await api("POST","/api/fix/options",{question:M.question,answer:M.answer}); const now=(M.opts||[]).filter(o=>o.now); M.opts=now.concat(r.options.filter(o=>!now.some(n=>n.cid===o.cid))); M.pick=M.opts.length?0:-1; M.pi=0; }
+  try{ const r=await api("POST","/api/fix/options",{question:M.question,answer:M.answer}); const now=(M.opts||[]).filter(o=>o.now); M.opts=now.concat(r.options.filter(o=>!now.some(n=>n.cid===o.cid))); M.pick=now.length?0:M.opts.length?null:-1; M.pi=0; }
   catch(e){ M.err=e.message; }
   M.busy=null; if(S.modal===M){ render(); fixToBox(); } }
 async function fixSend(){ const M=S.modal; M.err=null; if(!M.question.trim()||!M.answer.trim()){ M.err=t(M.question.trim()?"fixNeedA":"fixNeedQ"); render(); return; }
