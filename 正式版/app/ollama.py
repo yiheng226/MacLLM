@@ -96,6 +96,18 @@ def chat(model, system, user, num_ctx=8192, temperature=0.7, keep_alive="30m", m
     return out
 
 
+def fill(model, system, user, schema, num_ctx=8192, history=None, keep_alive="30m"):
+    """請模型填一張固定格式的表（schema），不先思考，所以只要一兩秒。填出來的不合格式就回傳空的。"""
+    d = json.load(_open("/api/chat", {"model": model, "stream": False, "think": False, "format": schema, "keep_alive": keep_alive,
+                                      "messages": [{"role": "system", "content": system}] + list(history or []) + [{"role": "user", "content": user}],
+                                      "options": {"temperature": 0, "num_ctx": num_ctx, "num_predict": 1200}}))
+    try:
+        out = json.loads((d.get("message") or {}).get("content") or "")
+    except ValueError:
+        return {}
+    return out if isinstance(out, dict) else {}
+
+
 def chat_stream(model, system, user, num_ctx=8192, temperature=0, keep_alive="30m", history=None, should_stop=None, max_tokens=None, stop=None):
     """串流回答。逐一送出 ('token', 文字)，最後送出 ('done', 統計)。
 

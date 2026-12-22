@@ -13,35 +13,33 @@ SYSTEM = ("You answer questions about product manuals. Use only the excerpts pro
           f"If the excerpts do not contain the answer, reply with exactly this sentence and nothing else: {NOT_FOUND} "
           "Earlier messages in the conversation are only context for understanding what the question refers to; never use them as a source for the answer. "
           "Answer in the same language as the question. Be concise.")
-# 下面這張清單接在問題後面（不是放在最前面）：會思考的模型很照字面回答，問「為什麼」就只講原因，放在問題旁邊才會照做。
-# 寫成「由上往下、符合就停」：分開寫成好幾條規則時會互相打架，例如只有原因沒有做法，它會選「找不到」。
-MORE, WHICH = "SEARCH AGAIN:", "WHICH MODEL:"
-_NO_MODEL = "no model is named in the question or earlier in the conversation"
-_LOOK = f"Reply with only one line: {MORE} followed by a few words, in the language of the excerpts, naming the repair or replacement to look up in the manual (what to do, not what is wrong)."
-_STEPS = "Give what to do as numbered steps, using every action the excerpts give for it. After the steps, add the cause in one short sentence if the excerpts state it. Never comment on a missing cause."
+# ---- 問「出了什麼狀況」時：先請模型填表，由程式決定要不要補找、要不要問型號，最後才寫一次回答。
+# 不讓模型在寫回答的同時自己決定這些：試過，它常選錯，改好一種問法又壞另一種。
+def _form(**fields):
+    return {"type": "object", "properties": fields, "required": list(fields)}
 
 
-def problem_rules(find, can_ask, looked_up=""):
-    """接在問題後面的指示。find：還可以再找一次；can_ask：可以先問是哪一台；looked_up：第二次找回來的那幾段是為了什麼。"""
-    rules = ["The question is not about something going wrong with the product (a warning light, an error code, a message, a fault, a bad result): just answer it.",
-             f"The excerpts say nothing about this problem, neither what it is nor what to do: reply with exactly: {NOT_FOUND}"]
-    if find:
-        rules += ["The excerpts say what is wrong but contain no action for it: do not answer yet. " + _LOOK,
-                  f"The excerpts give the action only for particular models, and {_NO_MODEL}: do not answer yet, because other models may need something else. " + _LOOK]
-    elif can_ask:
-        rules += [f"The steps are not the same for every model in the excerpts, and {_NO_MODEL}: do not give any steps. Reply with only one line: {WHICH} followed by the name of every model in the excerpts that has steps for this, separated by commas."]
-    else:
-        rules += [f"The steps are not the same for every model in the excerpts, and {_NO_MODEL}: give the steps for each of the models and say which models they are for."]
-    if not find:
-        rules += ["The excerpts say what is wrong but contain no action for it: say what is wrong and that the manual does not give the steps."]
-    rules += ["Otherwise: " + _STEPS]
-    return ("A reader who reports a problem needs to get the product working again, even when they only ask why it happens, what is wrong or what it means.\n" + looked_up
-            + "Go through this list from the top and do only the first one that applies:\n" + "\n".join(f"{n}. {r}" for n, r in enumerate(rules, 1)))
-
-
-# 補找之後要說清楚那幾段是為了什麼找來的。不說的話，模型會在裡面找原本的字（例如「紅燈」），找不到就說沒寫。
-LOOKED_UP = ("Excerpts [{a}] to [{b}] were looked up for: {what}. They will not mention the light, code or symptom in the question; that is expected. "
+_TXT = {"type": "string"}
+READ_FORM = _form(problem={"type": "boolean"}, model=_TXT, wrong=_TXT, repair=_TXT)
+READ = ("You read a question about a product and excerpts from its manuals, and fill in a form. Do not answer the question.\n"
+        "problem: true if the reader reports that something is wrong or unexpected (a warning light, an error code, a message, a fault, a bad result), even if they only ask what it means.\n"
+        "model: the model name the reader mentions in the question or the conversation, copied exactly. Empty if they mention none. Never take it from the excerpts.\n"
+        "wrong: what this problem is according to the excerpts, in a few words.\n"
+        "repair: the job that puts it right, as a short title starting with a verb, the way a manual would title it. Always fill this in when problem is true, even if the excerpts do not say how to do it.")
+MODELS_FORM = _form(models={"type": "array", "items": _form(model=_TXT, how=_TXT)})
+MODELS = ("You read excerpts from product manuals and fill in a form. A reader reports this problem: {q} ({wrong}). The job that puts it right: {repair}.\n"
+          "models: every model for which the excerpts say how to do this job in the part about that model. For each: model is the model name, how is what they say to do first, copied in at most 12 words. "
+          "Do not leave any model out. Leave the list empty if there is none.")
+# 接在問題後面（不是放在最前面）：會思考的模型很照字面回答，問「為什麼」就只講原因，放在問題旁邊才會照做。
+STEPS = ("The reader reports a problem and needs to get the product working again, even if they only ask why it happens or what it means.\n"
+         "Start with what to do, as numbered steps, using every action the excerpts give for it. After the steps, add the cause in one short sentence if the excerpts state it. Never comment on a missing cause.\n"
+         "{looked_up}{each}"
+         "If the excerpts say what is wrong but contain no action for it, say what is wrong and that the manual does not give the steps.")
+# 不說那幾段是為了什麼找來的，模型會在裡面找原本的字（例如「紅燈」），找不到就說沒寫。
+LOOKED_UP = ("Excerpts [{a}] to [{b}] were looked up for: {repair}. They will not mention the light, code or symptom in the question; that is expected. "
              "If they say how to do this, those are the steps to give.\n")
+EACH = "No model is named: if the steps are the same for every model, give them once; otherwise give them for each model and say which model they are for.\n"
+ONE = "The product is the {model}: give only the steps for it.\n"
 FIXED = ("Each excerpt marked CORRECTION holds a question and an answer that a person has checked. First decide whether one of them is about the same product and the same matter as the question.\n"
          "- If so, give that checked answer in full: keep every step, number, limit and condition in it, add nothing, and cite the excerpt.\n"
          f"- If they are about a different product, model or matter, reply with exactly: {NOT_FOUND}")
@@ -194,27 +192,26 @@ def _maybe_not_found(buf):
     return nf.startswith(t) or t.startswith(nf.rstrip("."))
 
 
-def _signal(buf):
-    """模型是不是在說「還要再找」或「要先問型號」，或目前的字還看不出來。這兩種都不是給人看的字。"""
-    t = re.sub(r"^[\s\"'“”*_`]+", "", buf).upper()
-    return any(t.startswith(x) or x.startswith(t) for x in (MORE, WHICH))
+def _words(s):
+    return set(re.findall(r"[a-z\u00c0-\u024f]{3,}|[\u4e00-\u9fff]", s.lower()))
 
 
-def _more_query(ans):
-    """「SEARCH AGAIN: 要找的字」→ 要找的字（可能是空的）；不是這種回答就是 None。"""
-    m = re.match(r"[\s\"'“”*_`]*" + re.escape(MORE) + r"[\s*_`]*(.*)", ans, re.I)
-    return re.sub(r"[\s\"'“”*_`.]+$", "", m.group(1))[:200] if m else None
+def _models_that_differ(rows, groups):
+    """填表列出的型號裡，手冊真的有寫做法的那些；做法都一樣（或不到兩個型號）就回傳空的，不用問。
 
-
-def _which_models(ans, groups):
-    """「WHICH MODEL: A, B」→ [A, B]。只留段落裡真的有寫到的型號；不到兩個就沒什麼好選，回傳空的。"""
-    m = re.match(r"[\s\"'“”*_`]*" + re.escape(WHICH) + r"[\s*_`]*(.*)", ans, re.I | re.S)
-    if not m:
+    用程式核對，不全信模型：型號要出現在某一段裡，而且寫的做法大半的字也在提到這個型號的段落裡。
+    """
+    real = {}
+    for x in rows or []:
+        name, how = str(x.get("model") or "").strip(), _words(str(x.get("how") or ""))
+        text = "\n".join(c["title"] + "\n" + c["text"] for _, parts in groups for c in parts if _model_hit(name, c["title"] + "\n" + c["text"]))
+        if name and text and how and len(how & _words(text)) >= 0.7 * len(how):
+            real.setdefault(name, how)
+    if len(real) < 2:
         return []
-    text = "\n".join(c["title"] + "\n" + c["text"] for _, parts in groups for c in parts)
-    names = [re.sub(r"\[\d+\]|[*_`\"]", "", x).strip(" .") for x in re.split(r"[,，、;\n]|\band\b", m.group(1))]
-    names = [x for x in dict.fromkeys(names) if x and _model_hit(x, text)]
-    return names[:20] if len(names) > 1 else []
+    first = next(iter(real.values()))
+    same = all(len(first & h) >= 0.6 * len(first | h) for h in real.values())
+    return [] if same else sorted(real)[:20]
 
 
 def _norm_rects(c, d):
@@ -462,9 +459,8 @@ def answer_rounds(q, ranked, s, t0, hist=None, should_stop=None, fixed=(), find=
 
     fixed：和這一題很像、已經生效的修正。先只給模型看這些：適用就完整照修正回答；不適用（例如別的型號）它會說找不到，
     再照平常的方式看手冊。分開給是因為放在一起時，模型有時會改用手冊原文，漏掉修正的內容。
-    find：模型看完發現「知道是什麼問題，但沒寫怎麼處理」時，用它說的字再找一次（一題只有一次），
-    連同原本那幾段一起交給它重新回答。例如說明書在一頁寫紅燈是墨水用完，換墨水的步驟在另一頁。
-
+    find：用幾個字再找一次。客人說的是「出了什麼狀況」時，照「要做什麼處理」補找做法，和原本那幾段一起給模型。
+    例如說明書在一頁寫紅燈是墨水用完，換墨水的步驟在另一頁。
     can_ask：做法因型號而不同、客人又沒說型號時，可不可以先問是哪一台（型號放在 _end 的 which）。
     測試頁沒有人可以回答，所以不問，改成照型號列出來。
 
@@ -497,6 +493,7 @@ def answer_rounds(q, ranked, s, t0, hist=None, should_stop=None, fixed=(), find=
             return
         final = None
 
+    tail, more = "", None
     for r in range(rounds + 1):
         hits = ranked[r * topk:(r + 1) * topk]
         if not hits:
@@ -504,31 +501,35 @@ def answer_rounds(q, ranked, s, t0, hist=None, should_stop=None, fixed=(), find=
         last = r == rounds or not ranked[(r + 1) * topk:(r + 2) * topk]
         groups = with_neighbors(hits, s["ctxNeighbors"])
         yield {"type": "round", "round": r + 1, "from": r * topk + 1, "to": r * topk + len(hits), **_where(hits)}
-        more, found, which = None, "", []
-        while True:
-            run = _one_answer(SYSTEM, build_user(q, groups, problem_rules(find, can_ask, found)), s, hist, should_stop, lambda b: _maybe_not_found(b) or _signal(b))
-            final, text_shown = yield from passed(run)
-            want = _more_query(final["answer"]) if find and not text_shown and not final["stopped"] else None
-            if want is None:
-                which = _which_models(final["answer"], groups) if can_ask and not text_shown and not final["stopped"] else []
-                if not which and not text_shown and can_ask and re.match(r"\W*" + re.escape(WHICH), final["answer"], re.I):
-                    can_ask = False                       # 說要問型號，卻沒列出兩個以上手冊裡有的型號：不問了，重新回答
-                    continue
-                break
-            more = want or q                              # 知道原因、沒有做法：用模型說的字再找一次，和原本的放在一起重新回答
-            have = {c["cid"] for _, parts in groups for c in parts}
-            extra, room = [], s["numCtx"] * 0.4 - sum(c["words"] for _, parts in groups for c in parts)     # 最多用掉「Reading length」的四成（字數），免得太長被截斷
-            for h in find(more):
-                if h["cid"] not in have and h["words"] <= room:
-                    extra.append(h)
-                    room -= h["words"]
-            find = None
-            found = LOOKED_UP.format(a=len(hits) + 1, b=len(hits) + len(extra), what=more) if extra else ""
-            hits, groups = hits + extra, groups + with_neighbors(extra, s["ctxNeighbors"])
-            yield {"type": "more", "q": more, **_where(extra)}
+        if r == 0 and find:
+            f = ollama.fill(s["chatModel"], READ, build_user(q, groups), READ_FORM, s["numCtx"], hist)
+            repair = str(f.get("repair") or "").strip()[:120]
+            if f.get("problem") and repair:
+                said = "\n".join([q] + [m["content"] for m in hist or [] if m["role"] == "user"])
+                model = str(f.get("model") or "").strip()
+                model = model if re.search(r"\d", model) and _model_hit(model, said) else ""       # 模型有時會從手冊裡抄一個來填：客人真的講過才算
+                have, room = {c["cid"] for _, parts in groups for c in parts}, s["numCtx"] * 0.4 - sum(c["words"] for _, parts in groups for c in parts)
+                extra = []                                  # 做法常常寫在別頁：照「要做什麼處理」再找一次。最多用掉「Reading length」的四成（字數），免得太長被截斷
+                for h in find(f"{repair} {model}".strip(), topk * (2 if model else 4)):
+                    if h["cid"] not in have and h["words"] <= room:
+                        extra.append(h)
+                        room -= h["words"]
+                looked = LOOKED_UP.format(a=len(hits) + 1, b=len(hits) + len(extra), repair=repair) if extra else ""
+                hits, groups, more = hits + extra, groups + with_neighbors(extra, s["ctxNeighbors"]), repair
+                if extra:
+                    yield {"type": "more", "q": repair, **_where(extra)}
+                if can_ask and not model:
+                    rows = ollama.fill(s["chatModel"], MODELS.format(q=q, wrong=f.get("wrong") or "", repair=repair), build_user(q, groups).rsplit("\n\nQuestion:", 1)[0], MODELS_FORM, s["numCtx"]).get("models")
+                    which = _models_that_differ([x for x in rows if isinstance(x, dict)] if isinstance(rows, list) else [], groups)
+                    if which:
+                        final = {"answer": "", "stopped": False}
+                        log.append({"round": 1, "not_found": False, "more": more})
+                        break
+                tail = STEPS.format(looked_up=looked, each=ONE.format(model=model) if model else EACH)
+        final, text_shown = yield from passed(_one_answer(SYSTEM, build_user(q, groups, tail), s, hist, should_stop, _maybe_not_found))
         nf = said_not_found(final["answer"]) and not final["stopped"]
         log.append({"round": r + 1, "not_found": nf, "more": more})
-        if final["stopped"] or which:
+        if final["stopped"]:
             break
         if not text_shown:
             if nf and not last:
@@ -544,7 +545,7 @@ def extras(user, q, s, scope=None, prev_q=None, rewritten=None):
     """answer_rounds 除了排好名次的段落之外還要的兩樣：可能適用的修正、「再找一次」要怎麼找。"""
     from . import fixes
     return {"fixed": fixes.matching(user, [rewritten] if rewritten else [q] + ([prev_q + " " + q] if prev_q else []), scope),
-            "find": lambda want: retrieve(user, want, s["topk"] * 4, scope, q, kinds=("pdf", "docx"))}      # 找步驟：只看手冊文字，不讓產品圖片佔掉名額
+            "find": lambda want, n: retrieve(user, want, n, scope, q, kinds=("pdf", "docx"))}      # 找步驟：只看手冊文字，不讓產品圖片佔掉名額
 
 
 ASK_MODEL = "The steps depend on the model. Which model is it?"      # 存進對話紀錄的字；畫面上照介面語言顯示
