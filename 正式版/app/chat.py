@@ -22,6 +22,9 @@ MORE = "SEARCH AGAIN:"
 PROBLEM_MORE = (f"- If the excerpts say what is wrong but contain no action for it, do not answer yet. Reply with only one line: {MORE} followed by a few words, in the language of the excerpts, naming the repair or replacement to look up in the manual. "
                 "Never do this to look for a cause.")
 PROBLEM_LAST = "- If the excerpts say what is wrong but contain no action for it, say what is wrong and that the manual does not give the steps."
+# 補找之後要說清楚那幾段是為了什麼找來的。不說的話，模型會在裡面找原本的字（例如「紅燈」），找不到就說沒寫。
+PROBLEM_FOUND = ("- The first excerpts said what is wrong but not what to do about it, so excerpts [{a}] to [{b}] were looked up for: {what}. "
+                 "They will not mention the light, code or symptom in the question; that is expected. If they say how to do this, those are the steps to give.\n")
 FIXED = ("Each excerpt marked CORRECTION holds a question and an answer that a person has checked. First decide whether one of them is about the same product and the same matter as the question.\n"
          "- If so, give that checked answer in full: keep every step, number, limit and condition in it, add nothing, and cite the excerpt.\n"
          f"- If they are about a different product, model or matter, reply with exactly: {NOT_FOUND}")
@@ -470,9 +473,9 @@ def answer_rounds(q, ranked, s, t0, hist=None, should_stop=None, fixed=(), find=
         last = r == rounds or not ranked[(r + 1) * topk:(r + 2) * topk]
         groups = with_neighbors(hits, s["ctxNeighbors"])
         yield {"type": "round", "round": r + 1, "from": r * topk + 1, "to": r * topk + len(hits), **_where(hits)}
-        more = None
+        more, found = None, ""
         while True:
-            run = _one_answer(SYSTEM, build_user(q, groups, PROBLEM + (PROBLEM_MORE if find else PROBLEM_LAST)), s, hist, should_stop, lambda b: _maybe_not_found(b) or _asks_more(b))
+            run = _one_answer(SYSTEM, build_user(q, groups, PROBLEM + found + (PROBLEM_MORE if find else PROBLEM_LAST)), s, hist, should_stop, lambda b: _maybe_not_found(b) or _asks_more(b))
             final, text_shown = yield from passed(run)
             want = _more_query(final["answer"]) if find and not text_shown and not final["stopped"] else None
             if want is None:
@@ -485,6 +488,7 @@ def answer_rounds(q, ranked, s, t0, hist=None, should_stop=None, fixed=(), find=
                     extra.append(h)
                     room -= h["words"]
             find = None
+            found = PROBLEM_FOUND.format(a=len(hits) + 1, b=len(hits) + len(extra), what=more) if extra else ""
             hits, groups = hits + extra, groups + with_neighbors(extra, s["ctxNeighbors"])
             yield {"type": "more", "q": more, **_where(extra)}
         nf = said_not_found(final["answer"]) and not final["stopped"]
