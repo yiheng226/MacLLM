@@ -177,6 +177,10 @@ with sync_playwright() as p:
     pg.keyboard.press("Escape"); pg.fill("#q", "")
     shot(pg, "20_convs", ["[data-act=newchat]", pg.locator(".cvopen").first, pg.locator(".cvdel").first])
     if STAGE < 6: print("錯誤", errs); sys.exit()
+    # ---- 先問是哪一台
+    pg.click("[data-act=newchat]"); pg.fill("#q", "The red light stays on. What is wrong?"); pg.keyboard.press("Escape"); pg.keyboard.press("Enter")
+    pg.wait_for_function("!S.busy&&S.msgs.length&&S.msgs.at(-1).id", timeout=60000); pg.wait_for_timeout(500); print("   型號", pg.locator("[data-act=pickmodel]").count())
+    shot(pg, "27_which", [".chips", "#q"])
     # ---- 答案不對
     pg.evaluate("async()=>{await fetch('/api/users',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:'ben2',name:'Ben Tan',password:'Passw0rd!x',role:'user'})})}")
     u = br.new_context(viewport={"width": 1280, "height": 960}, device_scale_factor=2).new_page(); u.goto(B); u.fill("[name=username]", "ben2"); u.fill("[name=password]", "Passw0rd!x"); u.keyboard.press("Enter"); u.wait_for_selector("#q")

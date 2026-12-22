@@ -25,12 +25,18 @@ class H(BaseHTTPRequestHandler):
         b = json.dumps(o).encode(); self.send_response(200); self.send_header("Content-Type", "application/json"); self.send_header("Content-Length", str(len(b))); self.end_headers(); self.wfile.write(b)
     def do_GET(self):
         if self.path == "/api/version": self.j({"version": "0.12.0"})
-        else: self.j({"models": [{"name": "gemma4:e4b", "size": 6600000000}, {"name": "nomic-embed-text:latest", "size": 274302450}]})
+        else: self.j({"models": [{"name": "gemma4:e2b", "size": 4600000000}, {"name": "gemma4:e4b", "size": 6600000000}, {"name": "nomic-embed-text:latest", "size": 274302450}]})
     def do_POST(self):
         b = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
         if self.path == "/api/show": return self.j({"capabilities": ["completion", "thinking"]})
         if self.path == "/api/embed": return self.j({"embeddings": [vec(t) for t in b["input"]]})
         sysm = b["messages"][0]["content"]; u = b["messages"][-1]["content"]
+        if b.get("format"):            # 填表：只有「red light」那一題當成狀況題，用來拍「先問是哪一台」
+            how = {"PX-3250": "open the front cover and wait until the carriage stops", "PX-3400": "open the front cover and wait until the carriage stops", "PX-3600": "open the front cover and wait until the carriage stops",
+                   "PX-5800": "Open the front door, pull the toner cartridge out by its handle", "PX-6200": "Open the front door, pull the toner cartridge out by its handle", "PX-7100": "Open the front door, pull the toner cartridge out by its handle"}
+            red = "red light" in u.lower().split("question:")[-1]
+            o = {"excerpts": [{"n": 1, "models": [{"model": k, "how": v} for k, v in how.items()]}]} if "excerpts" in b["format"]["properties"] else {"problem": red, "model": "", "wrong": "ink or toner is empty", "repair": "Replace ink or toner cartridge"}
+            return self.j({"message": {"content": json.dumps(o)}})
         if "Write ONE question" in u:
             page = u.split("Page:")[-1]
             QS = [("Sleep Timer", "How do I change how long the printer waits before it goes to sleep?"), ("Firmware", "How do I update the printer firmware?"),

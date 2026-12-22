@@ -140,11 +140,12 @@ macOS 會說這個檔案無法打開，視窗裡只有「完成」和「丟到�
 
 - **Python 3.9 以上**：沒有的話 Start 會提示去 python.org 下載
 - **Ollama**：沒有的話 Start 會提示去 ollama.com 下載；系統仍會啟動，只是還不能回答
-- **兩個模型**（在「終端機」裡執行一次即可）。回答用的 `gemma4:e4b` 會先思考再回答，約 6.6 GB；在 M5、16 GB 的 Mac 上一題大多 5～20 秒：
+- **模型**（在「終端機」裡執行一次即可）。`gemma4:e2b` 寫回答，會先思考再回答，約 5～8 GB；`nomic-embed-text` 找手冊段落；`gemma4:e4b` 是備用（比較準、比較慢，約 7～10 GB），e2b 答得不好時到 Settings 的 Answer model 換成它：
 
 ```
-ollama pull gemma4:e4b
+ollama pull gemma4:e2b
 ollama pull nomic-embed-text
+ollama pull gemma4:e4b
 ```
 
 ### 想用原本的指令啟動

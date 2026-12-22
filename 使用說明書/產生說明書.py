@@ -50,7 +50,7 @@ CH.append(("Install and start", "What you need first", f"""
 <tr><td>Python 3.9 or newer</td><td>Download and install it from python.org (the version that comes with the Mac is usually too old).</td></tr>
 <tr><td>Ollama</td><td>Download the Ollama app from ollama.com and install it. It runs the AI models on this Mac.</td></tr>
 <tr><td>The models</td><td>Open the <b>Terminal</b> app, paste each line below, press Return and wait for the download to finish:<br>
-<code>ollama pull gemma4:e4b</code> (writes the answers; it thinks before it answers, about 6.6 GB)<br><code>ollama pull nomic-embed-text</code> (finds the right passages)</td></tr></table>
+<code>ollama pull gemma4:e2b</code> (writes the answers; it thinks before it answers, about 5 to 8 GB)<br><code>ollama pull nomic-embed-text</code> (finds the right passages)<br><code>ollama pull gemma4:e4b</code> (a spare: more accurate but slower, about 7 to 10 GB)</td></tr></table>
 {tip("The first install needs the internet to download the packages and models. After that, everyday use works without the internet.")}
 """))
 CH.append(("Install and start", "Put the assistant on your Mac", f"""
@@ -127,7 +127,7 @@ CH.append(("First use", "The pages", f"""
 CH.append(("First use", "Check which models are used", f"""
 <p>The assistant picks a model for each job by itself. On first use, check them on the <b>Settings</b> page:</p>
 {img("04_models")}
-{steps("<b>Answer model</b>: writes the answers. Choose gemma4:e4b, which thinks before it answers.", "<b>Matching model</b>: finds the right passages. Choose nomic-embed-text.", "If you changed anything, click <b>Save</b> at the bottom right.")}
+{steps("<b>Answer model</b>: writes the answers. Choose gemma4:e2b, which thinks before it answers. If its answers are not good enough, choose gemma4:e4b: more accurate, but slower.", "<b>Matching model</b>: finds the right passages. Choose nomic-embed-text.", "If you changed anything, click <b>Save</b> at the bottom right.")}
 {tip("If you change the Matching model and click Save, the assistant warns you that all files will be processed again. This happens by itself.")}
 """))
 
@@ -232,6 +232,12 @@ CH.append(("Asking questions", "See the original page", f"""
 {img("15_source")}
 {steps("The original page opens on the right, with the passage that was used marked by a box.", "Click <b>Close</b> when you are done.")}
 {tip("When an answer has several sources, use Previous and Next at the top.")}
+"""))
+CH.append(("Asking questions", "When the assistant asks which model you have", f"""
+<p>When you report a problem without naming the model, and each model needs different steps, the assistant asks which one it is.</p>
+{img("27_which")}
+{steps("Click your model. You then get the steps for that model only.", "If it is not in the list, type the model name in the box and send it.")}
+{tip("To skip this question, name the model when you ask, for example: The red light on my PX-5800 stays on.")}
 """))
 CH.append(("Asking questions", "If an answer is wrong", f"""
 {img("25_wrong")}
