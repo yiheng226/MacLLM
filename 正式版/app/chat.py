@@ -25,8 +25,7 @@ READ = ("You read a question about a product and excerpts from its manuals, and 
         "problem: true if the reader reports that something is wrong or unexpected (a warning light, an error code, a message, a fault, a bad result), even if they only ask what it means.\n"
         "model: the model name the reader mentions in the question or the conversation, copied exactly. Empty if they mention none. Never take it from the excerpts.\n"
         "wrong: what this problem is according to the excerpts, in a few words.\n"
-        "repair: the job that puts it right, as a short title starting with a verb, the way a manual would title it. Always fill this in when problem is true, even if the excerpts do not say how to do it.\n"
-        "Write wrong and repair in the language of the excerpts, not the language of the question.")
+        "repair: the job that puts it right, as a short title starting with a verb, the way a manual would title it. Always fill this in when problem is true, even if the excerpts do not say how to do it.")
 MODELS_FORM = _form(models={"type": "array", "items": _form(model=_TXT, how=_TXT)})
 MODELS = ("You read excerpts from product manuals and fill in a form. The problem: {wrong}. The job that puts it right: {repair}.\n"
           "models: every model for which the excerpts say how to do this job in the part about that model. For each: model is the model name, how is what they say to do first, copied word for word from the excerpts, at most 12 words, never translated. "
