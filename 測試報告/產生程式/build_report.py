@@ -863,7 +863,7 @@ def text_sheet(name, head, H, rows, widths, okc):
     w[f"A{e_+2}"] = "合計"; w[f"A{e_+2}"].font = Font(name=FONT, bold=True); w[f"B{e_+2}"] = f'=COUNTIF({L_}3:{L_}{e_},"對")&" / "&COUNTA({L_}3:{L_}{e_})&" 題對"'
     for i, x in enumerate(widths): w.column_dimensions[chr(65 + i)].width = x
     w.freeze_panes = "A3"; return w, e_
-WS39A, E39A = text_sheet("解決方法(M39)", "解決方法(M39)：問「出了什麼狀況」時，回答有沒有先講怎麼解決（題目沒拿來調整過）", ["類型", "問題", "模型回答原文", "對嗎", "再找一次用的字", "第一個字（秒）", "整段回答（秒）", "出處"],
+WS39A, E39A = text_sheet("解決方法(M39)", "解決方法(M39)：問「出了什麼狀況」時，回答有沒有先講怎麼解決（紅燈、橘燈那 5 題看過結果後改過做法，其餘沒拿來調整）", ["類型", "問題", "模型回答原文", "對嗎", "再找一次用的字", "第一個字（秒）", "整段回答（秒）", "出處"],
     [(x["kind"], x["q"], x["text"], "對" if x["ok"] else "錯", x["more"] or "", x["ttft"], x["total"], "\n".join(x["cited"])) for x in R36["fix"]["solve"]], [16, 38, 70, 7, 20, 10, 10, 34], 4)
 WS39A[f"A{E39A+3}"] = "整段回答，中間值（秒）"; WS39A[f"B{E39A+3}"] = f"=MEDIAN(G3:G{E39A})"; WS39A[f"B{E39A+3}"].number_format = "0.0"
 WS39A[f"A{E39A+5}"] = "「再找一次用的字」：模型看完發現手冊那一段只寫了原因，就用這幾個字再找一次做法，再重新回答，所以那幾題比較久。"; WS39A.merge_cells(f"A{E39A+5}:H{E39A+5}")
