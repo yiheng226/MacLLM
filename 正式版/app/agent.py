@@ -45,7 +45,7 @@ T_FIND = _tool("find_text", "Find every place where exactly this text is written
 T_OPEN = _tool("open_page", "Read one whole page of a manual, for example to see what comes before or after a result.", {"manual": _S("The manual's name in the list."), "page": _S("The page, as given in a result.")}, ["manual", "page"])
 T_LIST = _tool("list_manuals", "List manuals whose name or cover contains these words.", {"words": _S("A brand, model or title.")}, ["words"])
 T_WHICH = _tool("ask_which_product", "Ask the reader which product they have, when the answer is different for each product and they did not say. The products to choose from are filled in for you.",
-                {"question": _S("The question, in the reader's language.")}, ["question"])
+                {"question": _S("The question, in the reader's language. Do not name any products in it.")}, ["question"])
 T_ASK = _tool("ask_reader", "Ask the reader one short question when the answer depends on something else they did not say, such as the voltage or the region.",
               {"question": _S("The question, in the reader's language."), "options": {"type": "array", "items": {"type": "string"}, "description": "The possible answers found in the manuals."}}, ["question", "options"])
 
