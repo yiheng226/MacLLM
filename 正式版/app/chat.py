@@ -54,6 +54,22 @@ def split_cites(text, n):
     return _CITE_GROUP.sub(fix, text)
 
 
+def _real_cites(text, groups):
+    """模型偶爾不寫來源編號，而是寫頁碼 [335] 或檔名 [Manual.pdf]。對得到就換成編號，對不到就拿掉。"""
+    def fix(m):
+        w = m.group(1).strip().lower()
+        if w.isdigit() and 1 <= int(w) <= len(groups):
+            return m.group(0)
+        if w.isdigit():
+            n = next((i for i, g in enumerate(groups) if w in [str(x) for x in g["labels"]] or int(w) in g["pages"]), None)
+        elif re.search(r"\.(pdf|docx)$", w):
+            n = next((i for i, g in enumerate(groups) if g["doc"].lower() == w), None)
+        else:
+            return m.group(0)
+        return f"[{n + 1}]" if n is not None else ""
+    return re.sub(r"\[(?:page |p\.? ?)?([^\[\]\n]{1,80})\]", fix, text, flags=re.I)
+
+
 def said_not_found(ans):
     return "not found in the manual" in ans.lower()
 
@@ -421,7 +437,7 @@ def ask(user, conv_id, q, scope=None, scope_label=None, pick_cid=None, about=Non
     from . import agent
     final, groups, steps, asked = end["final"], end["groups"], end["steps"], end["asked"]
 
-    text = split_cites(final["answer"], len(groups))
+    text = split_cites(_real_cites(final["answer"], groups), len(groups))
     state = "stopped" if final["stopped"] else "askmodel" if asked else "notfound" if said_not_found(text) and len(text) < 80 else "done"
     if asked:
         text = asked["question"]

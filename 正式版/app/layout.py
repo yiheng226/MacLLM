@@ -238,9 +238,11 @@ def _table_lines(g, spans):
         carried = {c[2]: txt(c[4]) for c in here if c[0] < r and c[4] and len(txt(c[4])) <= CARRY}
         edge = lambda c: g["xs"][c[3] + 1]
         starts = _sub_rows(new) if len(new) >= 2 else []
+        left = sorted({c[2] for c in here})[:3]
         if not starts:
             put(sorted([(c[2], cell(c[4], edge(c))) for c in new] + list(carried.items())), y0, y1, new[0][4])
             continue
+        above = {}                                               # 左邊幾欄空白＝跟上一列一樣（只在同一組橫線裡面）
         for i, y in enumerate(starts):
             lo, hi = (y - 3 if i else y0), (starts[i + 1] - 3 if i + 1 < len(starts) else y1 + 99)
             parts, sp_all = list(carried.items()), []
@@ -250,6 +252,9 @@ def _table_lines(g, spans):
                     parts.append((c[2], cell(sp, edge(c))))
                     sp_all += sp
             if sp_all:
+                got = dict(parts)
+                parts += [(c, v) for c, v in above.items() if c not in got and len(v) <= CARRY]
+                above = {c: v for c, v in parts if c in left}
                 put(sorted(parts), min(s["top"] for s in sp_all) - 1, max(s["bot"] for s in sp_all) + 1, sp_all)
     return out
 

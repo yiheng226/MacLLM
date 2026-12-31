@@ -22,7 +22,7 @@ SYSTEM = (
     "- For a code, a part number or an exact name, use find_text. For a topic or a description, use search. If one finds nothing, try the other.\n"
     "- Manuals may use other words than the reader. Try the maker's likely wording too.\n"
     "- Pay attention to which product each manual is for. If the reader names a product and no manual covers it, say that there is no manual for it. Never answer from the manual of a different product as if it were the same.\n"
-    "- If several different things fit the question, list them all with what tells them apart. If the answer depends on something the reader did not say, ask with ask_reader.\n"
+    "- If several different things fit the question, list them all with what tells them apart. If the answer depends on something the reader did not say, such as which product they have, do not guess and do not list every product: ask with ask_reader.\n"
     "- If the reader has a problem with a product, give what to do first, as numbered steps, and the cause after that in one sentence.\n"
     "How to write the answer:\n"
     "- After each statement put the number of the result it came from, like [3]. Put every number in its own brackets.\n"
@@ -52,7 +52,7 @@ def squash(s):
 
 
 def _find_in(lines, want):
-    """一頁裡哪幾行有這段字，回傳行的編號。短的字前後不能緊接別的字母或數字，不然找 F6-30 會找到 AF6301。"""
+    """一頁裡哪幾行有這段字，回傳行的編號。短的字前後不能緊接同一類的字，不然找 F6-30 會找到 AF6301；C5504SP 算有寫到 C5504。"""
     buf, owner = [], []
     for i, l in enumerate(lines):
         for k, ch in enumerate(l[0]):
@@ -61,12 +61,13 @@ def _find_in(lines, want):
                 buf.append(low)
                 owner.append((i, k))
     text, p, hits = "".join(buf), -1, []
-    glued = lambda i, k: 0 <= k < len(lines[i][0]) and lines[i][0][k].isalnum()
+    kind = lambda i, k: ("n" if lines[i][0][k].isdigit() else "a" if lines[i][0][k].isalpha() else "") if 0 <= k < len(lines[i][0]) else ""
+    glued = lambda i, k, d: kind(i, k) != "" and kind(i, k) == kind(i, k + d)
     while (p := text.find(want, p + 1)) >= 0:
         (i, k), (j, m) = owner[p], owner[p + len(want) - 1]
         if lines[j][5] - lines[i][5] > 1:              # 跨了好幾小段才湊成的，不是真的寫在一起
             continue
-        if len(want) < 7 and (glued(i, k - 1) or glued(j, m + 1)):
+        if len(want) < 7 and (glued(i, k, -1) or glued(j, m, 1)):
             continue
         hits.append(i)
     return hits
@@ -83,7 +84,10 @@ def _unit(lines, i):
             return lines[j][0] + "\n" + lines[i][0], [i]
     if len(blk) == 1 and " | " not in lines[i][0]:           # 單獨一行：下面緊接的幾行多半是它的內容
         blk, j = [i], i + 1
-        while j < len(lines) and len(blk) < 12:
+        size = {}
+        for l in lines:
+            size[l[5]] = size.get(l[5], 0) + 1
+        while j < len(lines) and len(blk) < 12 and size[lines[j][5]] == 1:      # 碰到另一則好幾行的說明就停：那是別的東西
             k = j
             while k < len(lines) and " | " in lines[k][0]:
                 k += 1
@@ -198,18 +202,23 @@ class Desk:
         return [w for w in dict.fromkeys(ws) if re.search(r"\d", w) and len(squash(w)) >= 4]
 
     def _elsewhere(self, text, ds):
-        """只在一本裡找時：別本也有的話要說，不然會以為只有這一本有。"""
+        """只在一本裡找時：別本也有的話要說，不然會以為只有這一本有。這本完全沒有的，直接把別本那幾處給它看。"""
         if len(ds) == len(self.docs):
             return ""
         per = self._places(text, [d for d in self.docs.values() if d["id"] not in {x["id"] for x in ds}])
-        return f'\n\n"{text}" is also written in: ' + ", ".join(f"{self.docs[i]['name']} ({len(v)})" for i, v in per.items()) + "." if per else ""
+        if not per:
+            return ""
+        where = ", ".join(f"{self.docs[i]['name']} ({len(v)})" for i, v in per.items())
+        if self._places(text, ds):
+            return f'\n\n"{text}" is also written in: {where}.'
+        return f'\n\n"{text}" is not in the manual you chose, but it is in: {where}.\n\n' + "\n\n".join(self._show(i, *h) for i, v in list(per.items())[:3] for h in v[:3])
 
     def _mixed(self, ids):
         """找到的東西來自不同產品的手冊，而客人沒說是哪一個產品：把這個事實講出來，要不要問由模型決定。"""
         ids = [i for i in dict.fromkeys(ids) if i in self.docs]
         if len(ids) < 2 or self.named:
             return ""
-        return "\n\nNote: these results come from manuals of different products (" + ", ".join(self.docs[i]["name"] for i in ids) + "), and the reader has not said which product they have."
+        return "\n\nNote: these results come from manuals of different products (" + ", ".join(self.docs[i]["name"] for i in ids) + "), and the reader has not said which product they have. If the answer is different for each product, use ask_reader and offer these products as the options, instead of listing everything."
 
     def _where(self, c):
         lab = "–".join(dict.fromkeys([c["labels"][0], c["labels"][-1]])) if c["kind"] == "pdf" and c["labels"] else ""
@@ -246,7 +255,7 @@ class Desk:
             total = sum(len(v) for v in per.values())
             lead = f'"{text}" is not written anywhere word for word. '
             if not total:
-                return lead + "Try a shorter part of it, other words, or use search."
+                return lead + (self._elsewhere(str(text), ds) or "Try a shorter part of it, other words, or use search.")
         else:
             how, lead = f'"{text}" is written', ""
         head = lead + f'{how} in {total} place{"s" if total > 1 else ""}: ' + ", ".join(f"{self.docs[i]['name']} ({len(v)})" for i, v in per.items()) + "."
@@ -281,7 +290,7 @@ class Desk:
             if not pages:                              # Word、圖片，或還沒用新方法讀過的文件：看段落
                 got = [(None, l, None) for c in self.ix["chunks"] if c["doc_id"] == d["id"] for l in c["text"].split("\n") if want in squash(l)]
             if got:                                    # 資訊多的排前面：只有號碼和頁碼的索引行放後面
-                per[d["id"]] = sorted(got, key=lambda x: -min(6, len(re.findall(r"[^\W\d_]{3,}", x[1]))))
+                per[d["id"]] = sorted(got, key=lambda x: -min(12, len(chat.search.tokenize(x[1]))))
         return per
 
     def _flat(self, d, p, lines):
@@ -425,7 +434,7 @@ def run(user, q, s, hist=None, scope=None, should_stop=None, can_ask=True):
                 msgs += [{"role": "assistant", "content": r["answer"]}, {"role": "user", "content": why}]
                 steps.append({"tool": "check", "args": {"not_in_manuals": bad}, "s": r["total"]})
                 continue
-            if bad:                                      # 改過還是有：不放行
+            if bad or not r["answer"].strip():           # 改過還是有：不放行
                 final = dict(r, answer=chat.NOT_FOUND, blocked=bad)
             break
         msgs.append({"role": "assistant", "content": r["answer"], "thinking": r["thought"], "tool_calls": r["raw_calls"][:4]})

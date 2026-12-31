@@ -22,7 +22,7 @@ def ask(pg, text, new=True):
     n = pg.evaluate("S.msgs.length"); pg.fill("#q", text); pg.keyboard.press("Escape"); pg.keyboard.press("Enter")
     pg.wait_for_function(f"!S.busy && S.msgs.length>={n + 2} && !['streaming','searching'].includes(S.msgs.at(-1).state)", timeout=300000, polling=300)
     return last(pg)
-def full(m): return m["text"] + (" " + " / ".join(m["which"]["models"]) if m["which"] else "")
+def full(m): return m["text"] + (" " + " / ".join(m["which"]["models"]) if m["which"] else "") + ("｜畫面另外寫：No manual here mentions " + ", ".join(m["stats"]["gone"]) if m["state"] == "notfound" and m["stats"].get("gone") else "")
 def right(x, m):
     t = full(m).lower().replace(",", "")
     return all(any(w.lower() in t for w in (g if isinstance(g, list) else [g])) for g in x["has"]) and not any(w.lower() in t for w in x.get("not", []))
@@ -50,12 +50,12 @@ with sync_playwright() as p:
             rows.append({**x, "ok": ok, "text": full(m), "state": m["state"], "src": m["src"], "s": m["stats"].get("total"), "looks": m["stats"].get("looks"), "steps": m["stats"].get("steps"), "blocked": m["stats"].get("blocked")})
             log(f"{'✅' if ok else '❌'} {x['q']}（{m['stats'].get('total')} 秒，查 {m['stats'].get('looks')} 次，{m['state']}）\n     {full(m)[:420]!r}\n     出處 {m['src'][:4]}"); save()
             pg.screenshot(path=str(SHOT / f"{md.replace(':', '-')}_{i + 1:02d}.png"))
-        for tag, sel in (("調整時看過的 20 題", False), ("沒看過的 10 題", True)):
+        for tag, sel in (("之前看過的 30 題", False), ("全新的 10 題", True)):
             r = [y for y in rows if y["new"] == sel]; log(f"{md} {tag}：{sum(y['ok'] for y in r)}／{len(r)}")
         log(f"{md} 整題秒數中間值 {statistics.median(y['s'] for y in rows)}，最久 {max(y['s'] for y in rows)}")
 
     model(pg, MODELS[0]); log("\n===== 其他動作 =====")
-    m = ask(pg, "transfer belt unit part number"); chk("沒說哪一台：會反問，而且有按鈕", m["state"] == "askmodel" and len(m["which"]["models"]) >= 2, full(m)); pg.screenshot(path=str(SHOT / "反問.png"))
+    m = ask(pg, "transfer belt unit part number"); m0 = m; chk("沒說哪一台：會反問，而且有按鈕", m["state"] == "askmodel" and len(m["which"]["models"]) >= 2, full(m)); pg.screenshot(path=str(SHOT / "反問.png"))
     b = pg.locator("[data-act=pickmodel]", has_text="308e")
     if m["state"] == "askmodel" and b.count():
         b.first.click(); pg.wait_for_function("!S.busy && S.msgs.length>=4 && S.msgs.at(-1).id", timeout=300000, polling=300); m = last(pg); chk("按 308e：給 308e 的號碼，不是別台的", "AA6VR70111" in m["text"] and "AA2JR73700" not in m["text"], m["text"]); pg.screenshot(path=str(SHOT / "反問後.png"))
