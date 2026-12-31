@@ -82,7 +82,12 @@ def _unit(lines, i):
         if j >= 0 and lines[j][6]:
             return lines[j][0] + "\n" + lines[i][0], [i]
     if len(blk) == 1 and " | " not in lines[i][0]:           # 單獨一行：下面緊接的幾行多半是它的內容
-        blk = [j for j in range(i, min(len(lines), i + 6))]
+        j = i + 1
+        while j < len(lines) and " | " in lines[j][0]:
+            j += 1
+        if j - i > 8:                                         # 底下是一大張表：只給前幾列會被當成全部
+            return lines[i][0] + f"\n(A table of {j - i - 1} rows follows. Open the page to read it.)", [i]
+        blk = list(range(i, max(j, min(len(lines), i + 12))))
     return "\n".join(lines[j][0] for j in blk[:12]), blk[:12]
 
 
@@ -96,6 +101,13 @@ class Desk:
         self.docs = {i: d for i, d in self.ix["docs"].items() if i in self.can and d["kind"] != "link"}
         self.seen, self.key = [], {}                 # seen[n-1]：編號 n 的內容
         self.did = set()
+        self.named = False                            # 客人有沒有講到某一本手冊的產品
+
+    def listen(self, said):
+        """看客人的話：有沒有講到某個產品；帶數字的字（型號、代碼）有哪些是整個資料庫都沒寫的。"""
+        ws = self._marked(said)
+        self.named = any(squash(w) in squash(d["name"] + " " + self.cover(d)) for w in ws for d in self.manuals())
+        return [w for w in ws if not self._places(w, list(self.docs.values())) and not any(squash(w) in squash(d["name"]) for d in self.docs.values())]
 
     # ---- 文件
     def cover(self, d):
@@ -144,12 +156,35 @@ class Desk:
         got = chat.retrieve(self.user, str(query), max(4, self.s["topk"]), [d["id"] for d in ds])
         if not got:
             return "Nothing found."
-        out = []
-        for c in got:
+        out, exact = [], []
+        for w in self._marked(str(query)):                  # 問題裡帶數字的字（型號、代碼）：真的寫著它的地方排最前面
+            per = self._places(w, ds)
+            exact += [(i,) + h for i, v in per.items() for h in v][:4]
+        for h in exact[:6]:
+            out.append(self._show(*h))
+        for c in got[:max(2, len(got) - len(exact))]:
             t = self._best_part(c, str(query))
             n = self.put(c, c["text"])
             out.append(f"[{n}] {self._where(c)}\n{t}")
-        return "\n\n".join(out)
+        return "\n\n".join(out) + "".join(self._elsewhere(w, ds) for w in self._marked(str(query))) + self._mixed([c["doc_id"] for c in got] + [h[0] for h in exact])
+
+    @staticmethod
+    def _marked(text):
+        return [w for w in dict.fromkeys(re.findall(r"[^\s,;:()\"“”?？]+", text)) if re.search(r"\d", w) and len(squash(w)) >= 4]
+
+    def _elsewhere(self, text, ds):
+        """只在一本裡找時：別本也有的話要說，不然會以為只有這一本有。"""
+        if len(ds) == len(self.docs):
+            return ""
+        per = self._places(text, [d for d in self.docs.values() if d["id"] not in {x["id"] for x in ds}])
+        return f'\n\n"{text}" is also written in: ' + ", ".join(f"{self.docs[i]['name']} ({len(v)})" for i, v in per.items()) + "." if per else ""
+
+    def _mixed(self, ids):
+        """找到的東西來自不同產品的手冊，而客人沒說是哪一個產品：把這個事實講出來，要不要問由模型決定。"""
+        ids = [i for i in dict.fromkeys(ids) if i in self.docs]
+        if len(ids) < 2 or self.named:
+            return ""
+        return "\n\nNote: these results come from manuals of different products (" + ", ".join(self.docs[i]["name"] for i in ids) + "), and the reader has not said which product they have."
 
     def _where(self, c):
         lab = "–".join(dict.fromkeys([c["labels"][0], c["labels"][-1]])) if c["kind"] == "pdf" and c["labels"] else ""
@@ -179,20 +214,7 @@ class Desk:
             return self._no_manual(manual)
         if len(want) < 2:
             return "Give at least two characters."
-        per = {}                                       # 每一份文件：[(頁, 給模型看的字, 那幾行)]
-        for d in ds:
-            pages = self.ix["pages"].get(d["id"], {}).get("lines") or {}
-            got, seen = [], set()
-            for p, lines in pages.items():
-                for i in (_find_in(lines, want) if want in self._flat(d, p, lines) else ()):
-                    t, rows = _unit(lines, i)
-                    if (p, t) not in seen:
-                        seen.add((p, t))
-                        got.append((p, t, [lines[j] for j in rows]))
-            if not pages:                              # Word、圖片，或還沒用新方法讀過的文件：看段落
-                got = [(None, l, None) for c in self.ix["chunks"] if c["doc_id"] == d["id"] for l in c["text"].split("\n") if want in squash(l)]
-            if got:                                    # 資訊多的排前面：只有號碼和頁碼的索引行放後面
-                per[d["id"]] = sorted(got, key=lambda x: -min(6, len(re.findall(r"[^\W\d_]{3,}", x[1]))))
+        per = self._places(str(text), ds)
         total = sum(len(v) for v in per.values())
         if not total:
             per, how = self._all_words(str(text), ds), "All its words are together"
@@ -209,13 +231,33 @@ class Desk:
                 if k < len(v) and len(order) < N_LINES:
                     order.append((i,) + v[k])
             k += 1
-        out = []
-        for i, p, t, rows in order:
-            c = self.chunk_at(i, p, rows[0][0]) if p else next(c for c in self.ix["chunks"] if c["doc_id"] == i and t in c["text"])
-            n = self.put(c, t, p, rows)
-            title = c["title"].split(" › ")[-1][:70] if c["title"] and c["kind"] in ("pdf", "docx") else ""
-            out.append(f"[{n}] {self.docs[i]['name']}" + (f", page {self.label(self.docs[i], p)}" if p else "") + (f" — {title}" if title else "") + "\n" + t[:700])
-        return head + (f" The first {N_LINES} are shown." if total > N_LINES else "") + "\n\n" + "\n\n".join(out)
+        return head + (f" The first {N_LINES} are shown." if total > N_LINES else "") + "\n\n" + "\n\n".join(self._show(*h) for h in order) + self._elsewhere(str(text), ds) + self._mixed(per)
+
+    def _show(self, i, p, t, rows):
+        c = self.chunk_at(i, p, rows[0][0]) if p else next(c for c in self.ix["chunks"] if c["doc_id"] == i and t in c["text"])
+        n = self.put(c, t, p, rows)
+        title = c["title"].split(" › ")[-1][:70] if c["title"] and c["kind"] in ("pdf", "docx") else ""
+        return f"[{n}] {self.docs[i]['name']}" + (f", page {self.label(self.docs[i], p)}" if p else "") + (f" — {title}" if title else "") + "\n" + t[:900]
+
+    def _places(self, text, ds):
+        """這段字寫在哪裡：{文件: [(頁, 給模型看的字, 那幾行)]}。"""
+        want, per = squash(text), {}
+        if len(want) < 2:
+            return per
+        for d in ds:
+            pages = self.ix["pages"].get(d["id"], {}).get("lines") or {}
+            got, seen = [], set()
+            for p, lines in pages.items():
+                for i in (_find_in(lines, want) if want in self._flat(d, p, lines) else ()):
+                    t, rows = _unit(lines, i)
+                    if (p, t) not in seen:
+                        seen.add((p, t))
+                        got.append((p, t, [lines[j] for j in rows]))
+            if not pages:                              # Word、圖片，或還沒用新方法讀過的文件：看段落
+                got = [(None, l, None) for c in self.ix["chunks"] if c["doc_id"] == d["id"] for l in c["text"].split("\n") if want in squash(l)]
+            if got:                                    # 資訊多的排前面：只有號碼和頁碼的索引行放後面
+                per[d["id"]] = sorted(got, key=lambda x: -min(6, len(re.findall(r"[^\W\d_]{3,}", x[1]))))
+        return per
 
     def _flat(self, d, p, lines):
         """一頁的字去掉空白和連字號，先看有沒有，沒有就不用細找。"""
@@ -303,9 +345,12 @@ def codes_in(text):
 
 
 def made_up(answer, q, desk, said=""):
-    """回答裡有哪些號碼，在看過的內容和客人的話裡都沒有。"""
-    have = re.sub(r"[^a-z0-9]", "", (q + " " + said + " " + " ".join(x["text"] + " " + chat.docs.index()["docs"].get(x["c"]["doc_id"], {}).get("name", "") + " " + " ".join(map(str, x["c"]["labels"])) for x in desk.seen)).lower()) + "".join(squash(d["name"]) for d in desk.manuals())
-    return list(dict.fromkeys(w for w, s in codes_in(answer) if s not in have))
+    """回答裡有哪些號碼，在看過的內容、手冊清單和客人的話裡都沒有。"""
+    flat = lambda t: re.sub(r"[^a-z0-9]", "", t.lower())
+    names = desk.ix["docs"]
+    have = "|".join([flat(q), flat(said)] + [flat(x["text"]) + "|" + flat(" ".join(map(str, x["c"]["labels"]))) for x in desk.seen] + [flat(d["name"] + " " + desk.cover(d)) for d in names.values() if d["id"] in desk.can])
+    ok = lambda w, s: s in have or all(flat(p) in have for p in re.split(r"[/,\-–+]", w))
+    return list(dict.fromkeys(w for w, s in codes_in(answer) if not ok(w, s)))
 
 
 # ---------------------------------------------------------------- 一題
@@ -331,6 +376,10 @@ def run(user, q, s, hist=None, scope=None, should_stop=None, can_ask=True):
     tools = [T_SEARCH, T_FIND, T_OPEN] + ([T_LIST] if len(ds) > LIST_MAX else []) + ([T_ASK] if can_ask else [])
     msgs = [{"role": "system", "content": SYSTEM + "\n\n" + lib}] + list(hist or []) + [{"role": "user", "content": q}]
     said = " ".join(m["content"] for m in hist or [])
+    gone = desk.listen(q + " " + " ".join(m["content"] for m in hist or [] if m["role"] == "user"))
+    gone = [w for w in gone if w.lower() in q.lower()]
+    if gone:
+        msgs[-1] = {"role": "user", "content": q + "\n\n(Checked for you: " + ", ".join(f'"{w}"' for w in gone) + (" is" if len(gone) == 1 else " are") + " not written anywhere in any manual of this library.)"}
     steps, final, asked, fixed = [], None, None, False
     limit = s["numCtx"] * 0.75
     while True:
@@ -345,7 +394,7 @@ def run(user, q, s, hist=None, scope=None, should_stop=None, can_ask=True):
         calls = r["calls"][:4] if not last else []
         if not calls:
             bad = made_up(r["answer"], q, desk, said)
-            if not fixed and (bad or not r["answer"].strip() or (not desk.seen and not steps and not hist)):
+            if not fixed and (bad or not r["answer"].strip() or (not desk.seen and not steps and not hist and not gone)):
                 fixed = True                             # 退回去一次，讓它自己改
                 why = ("These are not in anything you have looked up: " + ", ".join(bad) + ". Look them up, or correct your answer.") if bad else "You have not looked anything up yet. Use the tools first." if not desk.seen else "Write the answer."
                 msgs += [{"role": "assistant", "content": r["answer"]}, {"role": "user", "content": why}]

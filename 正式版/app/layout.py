@@ -293,7 +293,7 @@ def _gutter(items, W):
 
 def _text_line(sp, last_num_re):
     its = sorted(sp, key=lambda s: s["x"])
-    text = _join(its)
+    text = re.sub(r"^(\d{1,3})\.(?=[A-Za-z0-9]{5,})", r"\1. ", _join(its))        # 「36.AB012110」是第 36 項，不是號碼的一部分
     if not text:
         return None
     n = sum(len(s["str"].strip()) for s in its)
