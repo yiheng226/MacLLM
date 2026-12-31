@@ -323,8 +323,8 @@ class Desk:
         """模型決定要問，也寫了選項，但常常列不齊、寫錯：是在問哪一個產品的話，用手冊裡真的有的換掉。其他的選項（電壓、地區）照它寫的。"""
         opts = list(dict.fromkeys(opts))
         full = self.same_kind(opts)
-        if full != opts or self.named:
-            return full
+        if full or self.named:
+            return full or opts
         hit = lambda o: any(self._is_product(w) for w in self._marked(o)) or bool(self.pick(o))
         have = self.products() if not opts or any(hit(o) for o in opts) else []
         return have if len(have) > 1 else opts
@@ -334,8 +334,8 @@ class Desk:
         code = lambda t: re.findall(r"(?<![A-Za-z0-9])([A-Za-z]{1,6})[- ]?(\d{2,5})(?![0-9])", t)
         chap = {k: t for i in dict.fromkeys(x["c"]["doc_id"] for x in self.seen) for k, t in self.chapters(i).items()}
         mine = [k for o in opts for a, n in code(o) if (k := (a.lower(), n)) in chap]
-        if len(mine) < 2:
-            return opts
+        if len(mine) < 2:                                  # 不是在問機型
+            return []
         kinds = {k[0] for k in mine}
         return [t for k, t in chap.items() if k[0] in kinds] + [o for o in opts if not any((a.lower(), n) in chap for a, n in code(o))]
 
