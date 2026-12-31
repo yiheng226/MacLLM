@@ -22,7 +22,7 @@ SYSTEM = (
     "- For a code, a part number or an exact name, use find_text. For a topic or a description, use search. If one finds nothing, try the other.\n"
     "- Manuals may use other words than the reader. Try the maker's likely wording too.\n"
     "- Pay attention to which product each manual is for. If the reader names a product and no manual covers it, say that there is no manual for it. Never answer from the manual of a different product as if it were the same.\n"
-    "- If several different things fit the question, list them all with what tells them apart. If the answer depends on something the reader did not say, such as which product they have, do not guess and do not list every product: ask with ask_reader.\n"
+    "- If several different things fit the question, list them all with what tells them apart. If the answer depends on something the reader did not say, such as which product they have, ask with ask_reader.\n"
     "- If the reader has a problem with a product, give what to do first, as numbered steps, and the cause after that in one sentence.\n"
     "How to write the answer:\n"
     "- After each statement put the number of the result it came from, like [3]. Put every number in its own brackets.\n"
@@ -430,9 +430,16 @@ def run(user, q, s, hist=None, scope=None, should_stop=None, can_ask=True):
         calls = r["calls"][:4] if not last else []
         if not calls:
             bad = made_up(r["answer"], q, desk, said)
-            if not fixed and (bad or not r["answer"].strip() or (not desk.seen and not steps and not hist and not gone)):
+            if not desk.seen and not steps and not hist and not gone:
+                # 什麼都沒查就想回答：直接用客人的問題替它查一次，把結果放到它面前
+                res = desk.search(q)
+                steps.append({"tool": "search", "args": {"query": q, "by": "program"}, "s": r["total"], "found": len(desk.seen)})
+                yield {"type": "look", "tool": "search", "what": q[:120], "manual": "", "n": len(desk.seen)}
+                msgs += [{"role": "assistant", "content": "", "tool_calls": [{"function": {"name": "search", "arguments": {"query": q}}}]}, {"role": "tool", "tool_name": "search", "content": res[:int(limit * 1.6)]}]
+                continue
+            if not fixed and (bad or not r["answer"].strip()):
                 fixed = True                             # 退回去一次，讓它自己改
-                why = ("These are not in anything you have looked up: " + ", ".join(bad) + ". Look them up, or correct your answer.") if bad else "You have not looked anything up yet. Use the tools first." if not desk.seen else "Write the answer."
+                why = ("These are not in anything you have looked up: " + ", ".join(bad) + ". Look them up, or correct your answer.") if bad else "Write the answer."
                 msgs += [{"role": "assistant", "content": r["answer"]}, {"role": "user", "content": why}]
                 steps.append({"tool": "check", "args": {"not_in_manuals": bad}, "s": r["total"]})
                 continue

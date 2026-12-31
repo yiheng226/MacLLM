@@ -354,7 +354,7 @@ def list_docs():
         latest = db.one("SELECT * FROM versions WHERE doc_id = ? ORDER BY id DESC LIMIT 1", (d["id"],))
         act = db.one("SELECT * FROM versions WHERE id = ?", (d["active_ver"],)) if d["active_ver"] else None
         n = db.one("SELECT COUNT(*) AS n FROM chunks WHERE ver_id = ? AND idx >= 0", ((act or latest)["id"],))["n"]
-        if act and act["status"] == "ready" and latest["id"] == act["id"] and live.get(d["id"], {}).get("ver_id") != act["id"]:
+        if latest["status"] == "ready" and live.get(d["id"], {}).get("ver_id") != latest["id"]:
             latest = dict(latest, status="processing", progress=99)          # 處理好了，但還找不到它（索引正在更新）：先不要說完成
         out.append({"id": d["id"], "name": d["name"], "kind": d["kind"], "folder_id": d["folder_id"], "updated": d["updated"], "version": (act or latest)["version"], "pages": (act or latest)["pages"] if d["kind"] == "pdf" else None,
                     "cut": (act or latest)["cut"], "caption": (act or latest)["caption"], "item": json.loads((act or latest)["item"] or "{}"), "chunks": n, "usable": bool(act),
