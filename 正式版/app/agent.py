@@ -22,7 +22,7 @@ SYSTEM = (
     "- For a code, a part number or an exact name, use find_text. For a topic or a description, use search. If one finds nothing, try the other.\n"
     "- Manuals may use other words than the reader. Try the maker's likely wording too.\n"
     "- Pay attention to which product each manual is for. If the reader names a product and no manual covers it, say that there is no manual for it. Never answer from the manual of a different product as if it were the same.\n"
-    "- If several different things fit the question, list them all with what tells them apart. If the answer depends on something the reader did not say, ask: use ask_which_product for the product, ask_reader for anything else.\n"
+    "- If several different things fit the question, list them all with what tells them apart. If the answer depends on something the reader did not say, ask: use ask_which_product for the product, ask_reader for anything else. Ask only with these tools, never in the answer itself.\n"
     "- If the reader has a problem with a product, give what to do first, as numbered steps, and the cause after that in one sentence.\n"
     "How to write the answer:\n"
     "- After each statement put the number of the result it came from, like [3]. Put every number in its own brackets.\n"
@@ -271,6 +271,22 @@ class Desk:
             out.append(" ".join(same)[:80])
         return list(dict.fromkeys(out))
 
+    def same_kind(self, opts):
+        """模型要客人選是哪一台，但常常列不齊：它列的那幾台在手冊裡各有自己的一章時，把同一系列（PX-3250、PX-5800…）的其他章也補上。"""
+        code = lambda t: re.findall(r"(?<![A-Za-z0-9])([A-Za-z]{1,6})[- ]?(\d{2,5})(?![0-9])", t)
+        ids, chap = {x["c"]["doc_id"] for x in self.seen}, {}
+        for c in self.ix["chunks"]:
+            if c["doc_id"] in ids and c["kind"] in ("pdf", "docx") and c["title"]:
+                t = c["title"].split(" › ")[-1].strip()
+                for k in code(t)[:1]:                      # 一章的標題以某個型號開頭
+                    if squash(t).startswith(squash("".join(k))):
+                        chap.setdefault((k[0].lower(), k[1]), t[:80])
+        mine = [k for o in opts for a, n in code(o) if (k := (a.lower(), n)) in chap]
+        if len(mine) < 2:
+            return opts
+        kinds = {k[0] for k in mine}
+        return [t for k, t in chap.items() if k[0] in kinds] + [o for o in opts if not any((a.lower(), n) in chap for a, n in code(o))]
+
     def _where(self, c):
         lab = "–".join(dict.fromkeys([c["labels"][0], c["labels"][-1]])) if c["kind"] == "pdf" and c["labels"] else ""
         return c["doc"] + (f", page {lab}" if lab else "") + (f" — {c['title']}" if c["title"] and c["kind"] in ("pdf", "docx") else "")
@@ -509,7 +525,7 @@ def run(user, q, s, hist=None, scope=None, should_stop=None, can_ask=True):
         for name, args in calls:
             if name == "ask_reader" and can_ask:
                 opts = [str(x)[:80] for x in (args.get("options") or []) if str(x).strip()][:12]
-                asked = {"question": str(args.get("question") or "").strip()[:300], "options": list(dict.fromkeys(opts))}
+                asked = {"question": str(args.get("question") or "").strip()[:300], "options": desk.same_kind(list(dict.fromkeys(opts)))[:12]}
                 break
             if name == "ask_which_product" and can_ask:
                 opts = desk.products()

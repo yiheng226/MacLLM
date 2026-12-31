@@ -84,7 +84,7 @@ with sync_playwright() as p:
         m = ask(pg, q); t = m["text"]; low = t.lower()
         if need is None: ok = m["state"] == "notfound"
         elif kind.startswith("沒說型號"):
-            got = sorted((m["which"] or {}).get("models", [])); ok = m["state"] == "askmodel" and got == need
+            got = sorted(re.sub(r"^(PX-\d+).*", r"\1", x) for x in (m["which"] or {}).get("models", [])); ok = m["state"] == "askmodel" and got == need
             t = "問是哪一台：" + "、".join(got) + ("" if ok else f"｜漏了：{sorted(set(need) - set(got))}｜{t}")
         else:
             ok = m["state"] == "done" and all(re.search(x, low, re.I) for x in need)
@@ -105,11 +105,11 @@ with sync_playwright() as p:
     for light, q, how in (("紅燈", "Why is the light on my printer red all the time?", HOW), ("橘燈", "Why does the orange light keep flashing?", JAM)):
         ask(pg, q)
         for x in (ALL6 if light == "紅燈" else ["PX-3250", "PX-7100"]):
-            n = pg.evaluate("S.msgs.length"); btn = pg.locator(f"[data-act=pickmodel][data-label='{x}']")
+            n = pg.evaluate("S.msgs.length"); btn = pg.locator(f"[data-act=pickmodel][data-label^='{x}']")
             if not btn.count(): chk(f"{light}：有 {x} 可以點", False); continue
             btn.first.click(); pg.wait_for_function(f"!S.busy && S.msgs.length>={n + 2} && S.msgs.at(-1).id", timeout=240000, polling=300)
             after(f"{light} → 點 {x}", how[x], last(pg), x)
-    pg.locator("[data-act=fixopen]").last.click(); chk("這時按「答案不對」，帶入的是完整問題加型號", pg.input_value("#fixq") == "Why does the orange light keep flashing? (PX-7100)", pg.input_value("#fixq")); pg.click(".modal [data-act=closemodal]")
+    pg.locator("[data-act=fixopen]").last.click(); chk("這時按「答案不對」，帶入的是完整問題加型號", pg.input_value("#fixq").startswith("Why does the orange light keep flashing? (PX-7100"), pg.input_value("#fixq")); pg.click(".modal [data-act=closemodal]")
     ask(pg, "The red light stays on. What is wrong?"); after("紅燈 → 自己打字「It is the PX-6200」", "TN-620", ask(pg, "It is the PX-6200", new=False), "PX-6200")
     ask(pg, "How fast does the PX-5800 print?"); m = ask(pg, "The red light on it stays on. Why?", new=False); after("前面已經講過 PX-5800，就不再問是哪一台", "TN-580", m, "PX-5800")
 
