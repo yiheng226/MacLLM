@@ -124,8 +124,12 @@ class Desk:
     def listen(self, said):
         """看客人的話：有沒有講到某個產品；帶數字的字（型號、代碼）有哪些是整個資料庫都沒寫的。"""
         ws = self._marked(said)
-        self.named = any(squash(w) in squash(d["name"] + " " + self.cover(d)) for w in ws for d in self.manuals())
+        self.named = any(self._is_product(w) for w in ws)
         return [w for w in ws if not self._places(w, list(self.docs.values())) and not any(squash(w) in squash(d["name"]) for d in self.docs.values())]
+
+    def _is_product(self, w):
+        """這個字是不是某一本手冊的產品（寫在檔名或封面上）。"""
+        return any(squash(w) in squash(d["name"] + " " + self.cover(d)) for d in self.manuals())
 
     # ---- 文件
     def cover(self, d):
@@ -186,7 +190,9 @@ class Desk:
             if h[:3] not in have:
                 have.add(h[:3])
                 out.append(self._show(*h))
-        for c in got[:max(2, len(got) - 1)]:                 # 最後是意思最像的幾段
+        exact = [squash(w) for w in self._marked(str(query)) if not self._is_product(w) and self._places(w, ds)]
+        near = [c for c in got if not exact or any(w in squash(c["text"]) for w in exact)]      # 問的號碼已經找到了：沒寫到它的段落只會混淆
+        for c in near[:max(2, len(got) - 1)]:                # 最後是意思最像的幾段
             t = self._best_part(c, str(query))
             n = self.put(c, c["text"])
             out.append(f"[{n}] {self._where(c)}\n{t}")

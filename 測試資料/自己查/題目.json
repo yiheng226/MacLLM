@@ -1,5 +1,5 @@
 [
- {"q": "D2424042 can be used in which model?", "has": ["C6004"], "not": ["C6003"], "t": "用號碼查機器", "new": false},
+ {"q": "D2424042 can be used in which model?", "has": ["C6004"], "not": ["C3004", "SR3210"], "t": "用號碼查機器", "new": false},
  {"q": "4163529301 可以用在哪个model？", "has": ["C361i", "308e"], "t": "用號碼查機器", "new": false},
  {"q": "D1504042 可以用在哪个model？", "has": [["not found", "not ", "no ", "没有", "沒有", "找不到", "未"]], "not": ["C6004SP"], "t": "手冊沒有", "new": false},
  {"q": "mp c6003 fusing gear的parts number是什么?", "has": ["C6003", ["no manual", "not", "没有", "沒有"]], "not": ["AB0121"], "t": "手冊沒有", "new": false},
