@@ -24,6 +24,10 @@ def ask(pg, text, new=True):
     return last(pg)
 def full(m): return m["text"] + (" " + " / ".join(m["which"]["models"]) if m["which"] else "") + ("｜畫面另外寫：No manual here mentions " + ", ".join(m["stats"]["gone"]) if m["state"] == "notfound" and m["stats"].get("gone") else "")
 def right(x, m):
+    """有 ask 的題目：要反問，按鈕剛好是那幾台（不能少、不能有不是機器的東西）。沒有 ask 的：不能反問，要直接回答。"""
+    if x.get("ask") or m["state"] == "askmodel":
+        got = [re.sub(r"[^a-z0-9]", "", o.lower()) for o in (m["which"] or {}).get("models", [])]; want = [w.lower() for w in x.get("ask", [])]
+        return m["state"] == "askmodel" and len(want) > 0 and len(got) == len(want) and all(sum(w in o for o in got) == 1 for w in want)
     t = full(m).lower().replace(",", "")
     return all(any(w.lower() in t for w in (g if isinstance(g, list) else [g])) for g in x["has"]) and not any(w.lower() in t for w in x.get("not", []))
 def model(pg, name): pg.evaluate("""async m=>{const s=(await (await fetch('/api/settings')).json()).settings; s.chatModel=m; s.embModel='nomic-embed-text:latest'; await fetch('/api/settings',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({settings:s})})}""", name)
@@ -43,14 +47,14 @@ with sync_playwright() as p:
     pg.wait_for_function(f"async()=>{{const d=(await (await fetch('/api/docs')).json()).docs;return d.length==={len(files)}&&d.every(x=>x.usable&&x.status==='ready')}}", timeout=600000, polling=2000)
     chk(f"{len(files)} 本手冊都處理完成（包含以前會被當成掃描檔拒收的三本）", True); pg.wait_for_timeout(500); pg.screenshot(path=str(SHOT / "手冊.png"))
     pg.click("nav.tabs button:has-text('Ask')")
-    for md in MODELS if not os.environ.get("ONLY_ACTIONS") else []:     # 只想測反問、追問、修正時設 ONLY_ACTIONS=1
+    for md in MODELS:
         model(pg, md); rows = OUT["runs"][md] = []; log(f"\n===== {md} =====")
-        for i, x in enumerate(QS):
+        for i, x in enumerate([y for y in QS if not os.environ.get("ONLY") or y["t"] in os.environ["ONLY"].split(",")]):     # ONLY=要問哪一台,用號碼查機器：只測這幾類
             m = ask(pg, x["q"]); ok = right(x, m)
             rows.append({**x, "ok": ok, "text": full(m), "state": m["state"], "src": m["src"], "s": m["stats"].get("total"), "looks": m["stats"].get("looks"), "steps": m["stats"].get("steps"), "blocked": m["stats"].get("blocked")})
             log(f"{'✅' if ok else '❌'} {x['q']}（{m['stats'].get('total')} 秒，查 {m['stats'].get('looks')} 次，{m['state']}）\n     {full(m)[:420]!r}\n     出處 {m['src'][:4]}"); save()
             pg.screenshot(path=str(SHOT / f"{md.replace(':', '-')}_{i + 1:02d}.png"))
-        for tag, sel in (("之前看過的 30 題", False), ("全新的 10 題", True)):
+        for tag, sel in (("調整時看過的題目", False), ("沒拿來調整過的題目", True)):
             r = [y for y in rows if y["new"] == sel]; log(f"{md} {tag}：{sum(y['ok'] for y in r)}／{len(r)}")
         log(f"{md} 整題秒數中間值 {statistics.median(y['s'] for y in rows)}，最久 {max(y['s'] for y in rows)}")
 
@@ -58,11 +62,12 @@ with sync_playwright() as p:
         TAG = md + "｜"; model(pg, md); log(f"\n===== 其他動作 {md} =====")
         pg.evaluate("""async()=>{for(const f of (await (await fetch('/api/fixes')).json()).fixes||[]) await fetch('/api/fixes/'+f.id,{method:'DELETE'})}""")
         assert pg.evaluate("async()=>((await (await fetch('/api/fixes')).json()).fixes||[]).length") == 0, "上一個模型送出的修正沒清掉"
-        for q in ("fusing unit part number", "drum unit 的 parts number 是多少？", "Nombor part waste toner box?", "transfer belt unit part number"):
-            m = ask(pg, q); chk(TAG + f"沒說哪一台「{q}」：會反問，而且有按鈕", m["state"] == "askmodel" and len(m["which"]["models"]) >= 2, full(m)); pg.screenshot(path=str(SHOT / "反問.png"))
+        m = ask(pg, "transfer belt unit part number"); chk(TAG + "沒說哪一台：會反問，按鈕剛好是有這個零件的四台", right({"ask": ["C361i", "308e", "BP30C25", "C6004"]}, m), full(m)); pg.screenshot(path=str(SHOT / "反問.png"))
         b = pg.locator("[data-act=pickmodel]", has_text="308e")
-        if m["state"] == "askmodel" and b.count():
-            b.first.click(); pg.wait_for_function("!S.busy && S.msgs.length>=4 && S.msgs.at(-1).id", timeout=300000, polling=300); m = last(pg); chk(TAG + "按 308e：給 308e 的號碼，不是別台的", "AA6VR70111" in m["text"] and "AA2JR73700" not in m["text"], m["text"]); pg.screenshot(path=str(SHOT / "反問後.png"))
+        if b.count():
+            b.first.click(); pg.wait_for_function("!S.busy && S.msgs.length>=4 && S.msgs.at(-1).id", timeout=300000, polling=300); m = last(pg); pg.screenshot(path=str(SHOT / "反問後.png"))
+            chk(TAG + "按 308e：給 308e 的號碼，不是別台的", "AA6VR70111" in m["text"] and "AA2JR73700" not in m["text"], full(m))
+        else: chk(TAG + "按 308e：給 308e 的號碼，不是別台的", False, "沒有 308e 的按鈕")
         ask(pg, "What is the part number of the fusing unit 230V for the bizhub C361i?"); m = ask(pg, "And for the 308e?", new=False); chk(TAG + "接著問「那 308e 呢」", "AA6UR70500" in m["text"], m["text"]); pg.screenshot(path=str(SHOT / "追問.png"))
         m = ask(pg, "How to fix error code F6-30?")
         if pg.locator(".srcs [data-act=open]").count():
