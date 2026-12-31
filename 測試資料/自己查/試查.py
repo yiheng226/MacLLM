@@ -2,7 +2,7 @@
 用法：python 試查.py 模型 題目.json 手冊1.pdf 手冊2.pdf …（資料放在環境變數 MACLLM_DATA 指的地方）"""
 import json, sys, time
 from pathlib import Path
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "正式版"))
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent / "正式版"))
 from app import agent, chat, db, docs
 model, qs, files = sys.argv[1], json.load(open(sys.argv[2])), sys.argv[3:]
 db.save_settings({"chatModel": model, "embModel": "nomic-embed-text:latest"})

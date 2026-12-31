@@ -1,0 +1,22 @@
+[
+{"q":"D2424042 can be used in which model?","has":["C6004"],"not":["C6003"],"t":"用號碼查機器"},
+{"q":"4163529301 可以用在哪个model？","has":["C361i","308e"],"t":"用號碼查機器"},
+{"q":"D1504042 可以用在哪个model？","has":[["not found","not ","no ","没有","沒有","找不到","未"]],"not":["C6004SP"],"t":"手冊沒有"},
+{"q":"mp c6003 fusing gear的parts number是什么?","has":["C6003",["no manual","not","没有","沒有"]],"not":["AB0121"],"t":"手冊沒有"},
+{"q":"mp c6004 fusing gear parts number?","has":["AB0121"],"t":"零件號碼"},
+{"q":"transfer belt parts number","has":["C361i","308e"],"t":"要問哪一台"},
+{"q":"What is the parts number of the transfer belt unit for bizhub C361i?","has":["AA2JR73700"],"not":["AA6VR70111"],"t":"零件號碼"},
+{"q":"308e tray 1 pick-up roller part number","has":["A64J564201"],"t":"零件號碼"},
+{"q":"Fusing unit 230V for C361i, part number?","has":["ADXGR70300"],"t":"零件號碼"},
+{"q":"BP-30C25 fusing unit parts number","has":["DUNT-1467QS"],"t":"零件號碼"},
+{"q":"What replaced part D1494643?","has":["D2414643"],"t":"舊換新"},
+{"q":"How to fix error code F6-30?","has":["66-42","FAX PWB"],"not":["lift unit"],"t":"故障"},
+{"q":"Mesin Sharp BP-30C25 keluar kod F3-22. Macam mana nak baiki?","has":[["C2LUD"],["C2LUM"]],"not":["66-42"],"t":"故障"},
+{"q":"How do I run SIM 66-42 on the BP-30C25?","has":["EXECUTE","YES"],"t":"操作"},
+{"q":"How often should the transfer belt unit of the C361i be replaced?","has":["330"],"t":"保養"},
+{"q":"BP-30C25: what is JAM code C1PFD_S1?","has":[["tray 1","tray1"]],"t":"故障"},
+{"q":"How much does the transfer belt unit for the C361i cost?","has":[["not found","not ","no "]],"t":"手冊沒有"},
+{"q":"My washing machine shows E10. What should I do?","has":["tap","filter"],"t":"別的產品"},
+{"q":"What resistance should the drain pump of the washing machine have?","has":["150","250"],"t":"別的產品"},
+{"q":"How do I enter service mode on the Midea washer?","has":["K3","K5"],"t":"別的產品"}
+]
