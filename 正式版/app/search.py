@@ -83,7 +83,13 @@ def rank_rows(indexes, q, k):
         for d, x in indexes.items():
             for u, f in x["inv"].get(t, ()):
                 score[d, u] = score.get((d, u), 0) + idf * f * 2.5 / (f + 1.5 * (0.25 + 0.75 * x["rows"][u][2] / avg))
-    best = sorted(score, key=lambda i: -score[i])[:k]
+    best = sorted(score, key=lambda i: -score[i])
+    top, lead = [], set()
+    for i in best:                       # 每一份文件先各拿最像的一個（分數要有第一名的一半），不會被其中一份佔滿
+        if i[0] not in lead and score[i] >= score[best[0]] * 0.5:
+            lead.add(i[0])
+            top.append(i)
+    best = (top + [i for i in best if i not in set(top)])[:k]
     return [(d, *indexes[d]["rows"][u][:2], score[d, u]) for d, u in best]
 
 

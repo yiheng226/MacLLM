@@ -67,6 +67,8 @@ def _find_in(lines, want):
         (i, k), (j, m) = owner[p], owner[p + len(want) - 1]
         if lines[j][5] - lines[i][5] > 1:              # 跨了好幾小段才湊成的，不是真的寫在一起
             continue
+        if len(want) < 7 and (i != j or (len(want) < 5 and " " in lines[i][0][k:m])):      # 短的字：不能跨行、中間不能空開，不然圖上散落的「e」「10」會湊成 E10
+            continue
         if len(want) < 7 and (glued(i, k, -1) or glued(j, m, 1)):
             continue
         hits.append(i)
@@ -169,7 +171,7 @@ class Desk:
         for w in self._marked(str(query)):                  # 問題裡帶數字的字（型號、代碼）：真的寫著它的地方排最前面
             per = self._places(w, ds)
             first += [(i,) + h for i, v in per.items() for h in v][:3]
-        first = first[:5] + self._rows(str(query), ds, 5)    # 再來是最像的幾列、幾則說明：不會被埋在一大段裡
+        first = first[:5] + self._rows(str(query), ds, 6)    # 再來是最像的幾列、幾則說明：不會被埋在一大段裡
         have = set()
         for h in first:
             if h[:3] not in have:
@@ -201,7 +203,7 @@ class Desk:
     @staticmethod
     def _marked(text):
         ws = (w.strip(".,!。，、") for w in re.findall(r"[A-Za-z0-9][A-Za-z0-9._/+\-‐-―]*", text))          # 中文和號碼常常黏在一起，只取英文數字的部分
-        return [w for w in dict.fromkeys(ws) if re.search(r"\d", w) and len(squash(w)) >= 4]
+        return [w for w in dict.fromkeys(ws) if re.search(r"\d", w) and (len(squash(w)) >= 4 or re.search(r"[A-Za-z]", w) and len(squash(w)) >= 2)]
 
     def _elsewhere(self, text, ds):
         """只在一本裡找時：別本也有的話要說，不然會以為只有這一本有。這本完全沒有的，直接把別本那幾處給它看。"""
@@ -261,13 +263,21 @@ class Desk:
         else:
             how, lead = f'"{text}" is written', ""
         head = lead + f'{how} in {total} place{"s" if total > 1 else ""}: ' + ", ".join(f"{self.docs[i]['name']} ({len(v)})" for i, v in per.items()) + "."
+        pages_of = {}                                    # 同一則在好幾頁重複出現：只列一次，後面寫還有哪幾頁
+        for i, v in per.items():
+            for p, t, _ in v:
+                pages_of.setdefault((i, squash(t)), []).append(p)
+            seen = set()
+            per[i] = [h for h in v if not (squash(h[1]) in seen or seen.add(squash(h[1])))]
+        shown = sum(len(v) for v in per.values())
         order, k = [], 0
-        while len(order) < min(total, N_LINES):         # 每一份輪流拿，不會被出現最多的那一份佔滿
+        while len(order) < min(shown, N_LINES):         # 每一份輪流拿，不會被出現最多的那一份佔滿
             for i, v in per.items():
                 if k < len(v) and len(order) < N_LINES:
                     order.append((i,) + v[k])
             k += 1
-        return head + (f" The first {N_LINES} are shown." if total > N_LINES else "") + "\n\n" + "\n\n".join(self._show(*h) for h in order) + self._elsewhere(str(text), ds) + self._mixed(per)
+        more = lambda h: ("\n(also on page " + ", ".join(self.label(self.docs[h[0]], p) for p in dict.fromkeys(pages_of[h[0], squash(h[2])][1:]))[:80] + ")") if h[1] and len(pages_of[h[0], squash(h[2])]) > 1 else ""
+        return head + (f" {N_LINES} of them are shown." if shown > N_LINES else "") + "\n\n" + "\n\n".join(self._show(*h) + more(h) for h in order) + self._elsewhere(str(text), ds) + self._mixed(per)
 
     def _show(self, i, p, t, rows):
         c = self.chunk_at(i, p, rows[0][0]) if p else next(c for c in self.ix["chunks"] if c["doc_id"] == i and t in c["text"])
@@ -291,8 +301,9 @@ class Desk:
                         got.append((p, t, [lines[j] for j in rows]))
             if not pages:                              # Word、圖片，或還沒用新方法讀過的文件：看段落
                 got = [(None, l, None) for c in self.ix["chunks"] if c["doc_id"] == d["id"] for l in c["text"].split("\n") if want in squash(l)]
-            if got:                                    # 資訊多的排前面：只有號碼和頁碼的索引行放後面
-                per[d["id"]] = sorted(got, key=lambda x: -min(12, len(chat.search.tokenize(x[1]))))
+            if got:                                    # 短的排前面，因為最貼近要找的字；但只剩標題，或只有號碼和頁碼的索引行放最後
+                n = lambda x: len(chat.search.tokenize(x[1]))
+                per[d["id"]] = sorted(got, key=lambda x: (n(x) < 5, n(x)))
         return per
 
     def _flat(self, d, p, lines):
