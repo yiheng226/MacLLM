@@ -171,6 +171,7 @@ class Desk:
         for w in self._marked(str(query)):                  # 問題裡帶數字的字（型號、代碼）：真的寫著它的地方排最前面
             per = self._places(w, ds)
             first += [(i,) + h for i, v in per.items() for h in v][:3]
+        wrote = [h[0] for h in first]                        # 有寫到那個代碼的手冊
         first = first[:5] + self._rows(str(query), ds, 6)    # 再來是最像的幾列、幾則說明：不會被埋在一大段裡
         have = set()
         for h in first:
@@ -181,7 +182,7 @@ class Desk:
             t = self._best_part(c, str(query))
             n = self.put(c, c["text"])
             out.append(f"[{n}] {self._where(c)}\n{t}")
-        return "\n\n".join(out) + "".join(self._elsewhere(w, ds) for w in self._marked(str(query))) + self._mixed([h[0] for h in first] + [c["doc_id"] for c in got])
+        return "\n\n".join(out) + "".join(self._elsewhere(w, ds) for w in self._marked(str(query))) + self._mixed(wrote or [h[0] for h in first] + [c["doc_id"] for c in got])
 
     def _rows(self, q, ds, k):
         idx = {}
