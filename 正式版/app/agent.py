@@ -121,6 +121,7 @@ class Desk:
         self.named = False                            # 客人有沒有講到某一本手冊的產品
         self.spread = []                              # 這一題先前查到的東西來自哪幾本
         self.tried = []                               # 這一題用哪些字找過
+        self.chap = {}
 
     def listen(self, said):
         """看客人的話：有沒有講到某個產品；帶數字的字（型號、代碼）有哪些是整個資料庫都沒寫的。"""
@@ -129,8 +130,19 @@ class Desk:
         return [w for w in ws if not self._places(w, list(self.docs.values())) and not any(squash(w) in squash(d["name"]) for d in self.docs.values())]
 
     def _is_product(self, w):
-        """這個字是不是某一本手冊的產品（寫在檔名或封面上）。"""
-        return any(squash(w) in squash(d["name"] + " " + self.cover(d)) for d in self.manuals())
+        """這個字是不是某一本手冊的產品（寫在檔名或封面上），或某一章就是在講它。"""
+        return any(squash(w) in squash(d["name"] + " " + self.cover(d)) or any(squash("".join(k)) == squash(w) for k in self.chapters(i)) for i, d in ((d["id"], d) for d in self.manuals()))
+
+    def chapters(self, i):
+        """一份文件裡，標題用代號開頭的章：{(英文, 數字): 標題}。可能是機型（PX-3250 …），也可能是單元（U011 …），由模型判斷。"""
+        if i not in self.chap:
+            self.chap[i] = {}
+            for c in self.ix["chunks"]:
+                if c["doc_id"] == i and c["kind"] in ("pdf", "docx") and c["title"]:
+                    t = c["title"].split(" › ")[-1].strip()
+                    if m := re.match(r"([A-Za-z]{1,6})[- ]?(\d{2,5})(?![0-9])", t):
+                        self.chap[i].setdefault((m[1].lower(), m[2]), t[:80])
+        return self.chap[i]
 
     # ---- 文件
     def cover(self, d):
@@ -177,7 +189,8 @@ class Desk:
         if not ds:
             return self._no_manual(manual)
         self.tried.append(str(query))
-        got = chat.retrieve(self.user, str(query), self.s["topk"], [d["id"] for d in ds])
+        pics = [d["id"] for d in self.docs.values() if d["kind"] == "img" and d not in ds]          # 模型不知道有哪些說明圖，所以指定某一本時也一起找
+        got = chat.retrieve(self.user, str(query), self.s["topk"], [d["id"] for d in ds] + pics)
         if not got:
             return "Nothing found."
         out, first = [], []
@@ -197,7 +210,7 @@ class Desk:
             t = self._best_part(c, str(query))
             n = self.put(c, c["text"])
             out.append(f"[{n}] {self._where(c)}\n{t}")
-        return "\n\n".join(out) + "".join(self._elsewhere(w, ds) for w in self._marked(str(query))) + self._mixed(wrote or [h[0] for h in first] + [c["doc_id"] for c in got])
+        return "\n\n".join(out) + "".join(self._elsewhere(w, ds) for w in self._marked(str(query))) + self._mixed(wrote or [h[0] for h in first] + [c["doc_id"] for c in got]) + self._parts()
 
     def _row_index(self, ds):
         idx = {}
@@ -239,7 +252,7 @@ class Desk:
 
     def _mixed(self, ids):
         """找到的東西來自不同產品的手冊，而客人沒說是哪一個產品：把這個事實講出來，要不要問由模型決定。"""
-        ids = [i for i in dict.fromkeys(ids) if i in self.docs]
+        ids = [i for i in dict.fromkeys(ids) if i in self.docs and self.docs[i]["kind"] != "img"]
         if self.named or not ids:
             return ""
         if len(ids) < 2:                                  # 先前幾本都有，後來是模型自己挑一本來看：客人還是沒說是哪一台
@@ -249,6 +262,19 @@ class Desk:
             return "\n\nNote: choosing " + self.docs[ids[0]]["name"] + " was your guess. The reader has not said which product they have, and earlier results also came from " + ", ".join(self.docs[i]["name"] for i in others) + ". " + ASK_IF
         self.spread = ids
         return "\n\nNote: these results come from manuals of different products (" + ", ".join(self.docs[i]["name"] for i in ids) + "), and the reader has not said which product they have. " + ASK_IF
+
+    def _parts(self):
+        """看過的東西分在好幾章，每章標題都是一個代號：把這個事實講出來。"""
+        if self.named:
+            return ""
+        t = {}
+        for x in self.seen:
+            for k, title in self.chapters(x["c"]["doc_id"]).items():
+                if (x["c"]["title"] or "").split(" › ")[-1].strip()[:80] == title:
+                    t.setdefault(k[0], []).append(title)
+        t = [list(dict.fromkeys(v)) for v in t.values()]
+        t = [v for v in t if len(v) > 1]
+        return "\n\nNote: the results are in separate chapters: " + "; ".join(max(t, key=len)[:8]) + ". If these are different models, the reader has not said which one they have: use ask_reader, also when the steps look alike." if t else ""
 
     def products(self):
         """這一題有哪些產品可以選：剛才找的那些字，哪幾本手冊真的有寫到。同一個產品的好幾本（維修、零件）算一個。"""
@@ -287,13 +313,7 @@ class Desk:
     def same_kind(self, opts):
         """它列的那幾台在手冊裡各有自己的一章時，把同一系列（PX-3250、PX-5800…）的其他章也補上。"""
         code = lambda t: re.findall(r"(?<![A-Za-z0-9])([A-Za-z]{1,6})[- ]?(\d{2,5})(?![0-9])", t)
-        ids, chap = {x["c"]["doc_id"] for x in self.seen}, {}
-        for c in self.ix["chunks"]:
-            if c["doc_id"] in ids and c["kind"] in ("pdf", "docx") and c["title"]:
-                t = c["title"].split(" › ")[-1].strip()
-                for k in code(t)[:1]:                      # 一章的標題以某個型號開頭
-                    if squash(t).startswith(squash("".join(k))):
-                        chap.setdefault((k[0].lower(), k[1]), t[:80])
+        chap = {k: t for i in dict.fromkeys(x["c"]["doc_id"] for x in self.seen) for k, t in self.chapters(i).items()}
         mine = [k for o in opts for a, n in code(o) if (k := (a.lower(), n)) in chap]
         if len(mine) < 2:
             return opts
@@ -526,9 +546,10 @@ def run(user, q, s, hist=None, scope=None, should_stop=None, can_ask=True):
                 yield {"type": "look", "tool": "search", "what": q[:120], "manual": "", "n": len(desk.seen)}
                 msgs += [{"role": "assistant", "content": "", "tool_calls": [{"function": {"name": "search", "arguments": {"query": q}}}]}, {"role": "tool", "tool_name": "search", "content": res[:int(limit * 1.6)]}]
                 continue
-            if not fixed and (bad or not r["answer"].strip()):
+            asks = can_ask and re.search(r"[?？]\s*(\[\d+\]|$|\n|[A-Z])", r["answer"]) is not None
+            if not fixed and (bad or asks or not r["answer"].strip()):
                 fixed = True                             # 退回去一次，讓它自己改
-                why = ("These are not in anything you have looked up: " + ", ".join(bad) + ". Look them up, or correct your answer.") if bad else "Write the answer."
+                why = "You are asking the reader something in the answer. Use ask_reader for that." if asks and not bad else ("These are not in anything you have looked up: " + ", ".join(bad) + ". Look them up, or correct your answer.") if bad else "Write the answer."
                 msgs += [{"role": "assistant", "content": r["answer"]}, {"role": "user", "content": why}]
                 steps.append({"tool": "check", "args": {"not_in_manuals": bad}, "s": r["total"]})
                 continue
