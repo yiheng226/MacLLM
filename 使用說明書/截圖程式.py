@@ -125,6 +125,7 @@ with sync_playwright() as p:
     go(pg, "Access"); pg.click("[data-act=accuser][data-u=bob]"); pg.wait_for_timeout(600)
     shot(pg, "13_access_all", ["[data-act=accuser][data-u=bob]", "[data-acc=root] >> xpath=ancestor::li"])
     pg.locator(".ac-tree li.folder", has_text="Links").first.locator("input").uncheck(); pg.wait_for_timeout(600)
+    center(pg, pg.locator(".ac-tree li.folder", has_text="Links").first)
     shot(pg, "13_access_some", [pg.locator(".ac-tree li.folder", has_text="Links").first])
     pg.locator(".ac-tree li.folder", has_text="Links").first.locator("input").check(); pg.wait_for_timeout(500)
     if STAGE < 5: print("錯誤", errs); sys.exit()
@@ -158,6 +159,7 @@ with sync_playwright() as p:
             shot(pg, "18_choices", [bot.locator(".chbtn").first.locator("xpath=..")])
             bot.locator(".chbtn").nth(1).click()
             pg.wait_for_function("!S.busy && !['streaming','searching'].includes(S.msgs[S.msgs.length-1].state)", timeout=300000, polling=300); pg.wait_for_timeout(600)
+            center(pg, pg.locator(".msg.bot").last.locator(".items").first)
             shot(pg, "18_picked", [pg.locator(".msg.bot").last.locator(".items").first])
         if "driver" in q:
             print("   連結數", pg.evaluate("(S.msgs[S.msgs.length-1].links||[]).length"))
@@ -169,6 +171,7 @@ with sync_playwright() as p:
             shot(pg, "18_choices", [bot.locator(".chbtn").first.locator("xpath=..")])
             bot.locator(".chbtn").nth(1).click()
             pg.wait_for_function("!S.busy && !['streaming','searching'].includes(S.msgs[S.msgs.length-1].state)", timeout=300000, polling=300); pg.wait_for_timeout(600)
+            center(pg, pg.locator(".msg.bot").last.locator(".items").first)
             shot(pg, "18_picked", [pg.locator(".msg.bot").last.locator(".items").first])
             break
     # 推薦問題

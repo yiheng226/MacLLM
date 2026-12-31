@@ -371,7 +371,7 @@ figcaption { font-size: 9pt; color: #4a5866; margin-top: 1mm; }
 ol.steps { counter-reset: s; list-style: none; padding-left: 0; margin: 2mm 0 4mm; }
 ol.steps li { counter-increment: s; position: relative; padding-left: 9mm; margin: 1.5mm 0; page-break-inside: avoid; }
 ol.steps li::before { content: counter(s); position: absolute; left: 0; top: 1px; width: 6mm; height: 6mm; border-radius: 50%; background: #e00000; color: #fff; font: bold 9pt/6mm sans-serif; text-align: center; }
-.tip { background: #f2f6fa; border-left: 4px solid #1d5c99; padding: 2.5mm 4mm; margin: 3mm 0; page-break-inside: avoid; } .tip b { display: block; color: #1d5c99; }
+.tip { background: #f2f6fa; border-left: 4px solid #1d5c99; padding: 2.5mm 4mm; margin: 3mm 0; page-break-inside: avoid; } .tip > b:first-child { display: block; color: #1d5c99; }
 code { font-family: Menlo, 'DejaVu Sans Mono', monospace; background: #eef1f4; padding: 0 1.2mm; border-radius: 3px; font-size: 9.5pt; word-break: break-all; }
 table.req { border-collapse: collapse; width: 100%; margin: 3mm 0; page-break-inside: avoid; } table.req th, table.req td { border: 1px solid #c9d1d9; padding: 2mm 3mm; vertical-align: top; text-align: left; }
 table.req th { background: #1d2733; color: #fff; }
