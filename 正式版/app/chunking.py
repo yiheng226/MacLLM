@@ -6,10 +6,11 @@
 import re
 import pymupdf
 
+from . import layout
+
 PGRE = re.compile(r"^(?:[-–—]\s*)?(\d{1,4}|[ivxlcdm]{1,6}|\d{1,2}[-–.]\d{1,3})(?:\s*[-–—])?$", re.I)  # 像頁碼的字：12、iv、2-15
 ITEM_RE = re.compile(r"^(?:[•‣▪■◦●○▶►*]|[-–—])\s+\S|^\(?\d{1,2}[.)]\s+\S")                             # 項目或步驟的開頭
 TOC_RE = re.compile(r"^(.*?\S)\s*(?:[.·…]\s*){3,}(\d{1,4}|[ivxlc]{1,6}|\d{1,2}[-–]\d{1,3})$", re.I)   # 「標題……頁碼」
-BOLD_RE = re.compile(r"bold|black|heavy|semibold|demi", re.I)
 NAME = {"toc": "以目錄切分", "heading": "照標題", "item": "照項目", "page": "一頁一段", "fixed": "定長度"}
 ORDER = ["toc", "heading", "item", "page", "fixed"]
 
@@ -27,11 +28,13 @@ def is_item_start(t):
 
 
 class Line:
-    __slots__ = ("p", "text", "x0", "x1", "top", "bottom", "size", "bold", "margin", "last_num", "heading", "h_by")
+    __slots__ = ("p", "text", "x0", "x1", "top", "bottom", "size", "bold", "margin", "last_num", "heading", "h_by", "table", "head", "col", "blk")
 
     def __init__(self, **kw):
         self.heading = False
         self.h_by = None
+        self.table = self.head = False
+        self.col, self.blk = 0, None
         for k, v in kw.items():
             setattr(self, k, v)
 
@@ -57,22 +60,11 @@ class Doc:
     def _parse(self):
         raw = []
         for page in self.pdf:  # 第一遍：收集文字片段和「像頁碼的字」
+            turned = bool(page.rotation)
+            if turned:         # 橫著存、顯示時才轉正的頁面：先轉正，不然裡面的字會被當成直排而全部略過
+                page.remove_rotation()
             H, W = page.rect.height, page.rect.width
-            items = []
-            for b in page.get_text("dict")["blocks"]:
-                if b.get("type") != 0:
-                    continue
-                for ln in b["lines"]:
-                    d = ln.get("dir", (1, 0))
-                    if abs(d[0] - 1) > 0.01 or abs(d[1]) > 0.01:
-                        continue  # 只處理橫排文字
-                    for sp in ln["spans"]:
-                        t = sp["text"]
-                        if not t.strip():
-                            continue
-                        x0, _, x1, _ = sp["bbox"]
-                        items.append({"str": t, "x": x0, "x1": x1, "y": sp["origin"][1], "size": sp["size"] or 10,
-                                      "bold": bool(sp["flags"] & 16) or bool(BOLD_RE.search(sp["font"]))})
+            items = layout._spans(page)
             zone = [i for i in items if i["y"] < H * 0.10 or i["y"] > H * 0.92]
             cands = []
             for i in zone:
@@ -84,7 +76,7 @@ class Doc:
                 if not crowded:
                     v = m.group(1)
                     cands.append({"val": v, "num": int(v) if v.isdigit() else None, "zone": "bot" if i["y"] > H * 0.92 else "top"})
-            raw.append({"H": H, "W": W, "items": items, "cands": cands})
+            raw.append({"H": H, "W": W, "items": items, "cands": cands, "turned": turned})
 
         # 印的頁碼：先找出最多頁共同符合的「頁碼減頁次」差距，再逐頁挑符合的那一個。
         # 這樣目錄頁最下面一行的數字不會被誤當成頁碼。
@@ -117,39 +109,10 @@ class Doc:
 
         for idx, r in enumerate(raw):  # 第二遍：組成一行一行
             p, H = idx + 1, r["H"]
-            items = [i for i in r["items"] if not (len(i["str"].strip()) <= 4 and (i["x1"] < col_l - 8 or i["x"] > col_r + 8))]
-            items.sort(key=lambda i: (i["y"], i["x"]))
-            groups, cur = [], None
-            for it in items:
-                if cur and abs(it["y"] - cur["y"]) <= max(it["size"], cur["size"]) * 0.45:
-                    cur["items"].append(it)
-                    cur["size"] = max(cur["size"], it["size"])
-                else:
-                    cur = {"y": it["y"], "size": it["size"], "items": [it]}
-                    groups.append(cur)
-            pl = []
-            for g in groups:
-                its = sorted(g["items"], key=lambda i: i["x"])
-                text, prev_end, chars, bchars, size = "", None, 0, 0, 0
-                for it in its:
-                    if prev_end is not None and it["x"] - prev_end > it["size"] * 0.15 and not text.endswith(" "):
-                        text += " "
-                    text += it["str"]
-                    prev_end = it["x1"]
-                    n = len(it["str"].strip())
-                    chars += n
-                    bchars += n if it["bold"] else 0
-                    size = max(size, it["size"])
-                text = re.sub(r"\s+", " ", text).strip()
-                if not text:
-                    continue
-                top, bottom = g["y"] - size * 0.82, g["y"] + size * 0.26
-                last_num = None
-                if len(its) >= 2 and PGRE.match(its[-1]["str"].strip()):
-                    last_num = (its[-1]["str"].strip(), its[-1]["x"] - its[-2]["x1"])
-                pl.append(Line(p=p, text=text, x0=its[0]["x"], x1=max(i["x1"] for i in its), top=top, bottom=bottom, size=size,
-                               bold=chars > 0 and bchars / chars > 0.9, margin=(bottom < H * 0.10) or (top > H * 0.93), last_num=last_num))
-            self.pages.append({"w": r["W"], "h": H, "lines": pl, "label": r["label"]})
+            tag = lambda i: len(i["str"].strip()) <= 4 and (i["x1"] < col_l - 8 or i["x"] > col_r + 8)
+            _, _, rows = layout.read_page(self.pdf[idx], PGRE, keep=lambda i: not tag(i))
+            pl = [Line(p=p, margin=(l["bottom"] < H * 0.10) or (l["top"] > H * 0.93), **l) for l in rows]
+            self.pages.append({"w": r["W"], "h": H, "lines": pl, "label": r["label"], "turned": r["turned"]})
             self.lines.extend(pl)
 
         hist = {}
@@ -170,8 +133,10 @@ class Doc:
         for pg in self.pages:
             ls = [l for l in pg["lines"] if not l.margin]
             for i, l in enumerate(ls):
-                prev = ls[i - 1] if i > 0 else None
-                nxt = ls[i + 1] if i + 1 < len(ls) else None
+                if l.table:
+                    continue
+                prev = ls[i - 1] if i > 0 and ls[i - 1].col == l.col else None
+                nxt = ls[i + 1] if i + 1 < len(ls) and ls[i + 1].col == l.col else None
                 words = wc(l.text)
                 if len(l.text) > 120 or is_item_start(l.text) or words < 1:
                     continue
@@ -195,13 +160,15 @@ class Doc:
         for lvl, title, page, dest in toc:
             y = None
             to = dest.get("to") if isinstance(dest, dict) else None
-            if to is not None and 1 <= page <= len(self.pages):
+            if to is not None and 1 <= page <= len(self.pages) and not self.pages[page - 1]["turned"]:
                 y = to.y  # PDF 座標，由下往上算
             out.append({"level": min(lvl, 6), "title": re.sub(r"\s+", " ", title or "").strip(), "page": page if page and page > 0 else None, "y": y})
         return out
 
     @staticmethod
     def _toc_line(l):
+        if l.table:
+            return None
         m = TOC_RE.match(l.text)
         if m:
             return m.group(1), m.group(2)
@@ -289,6 +256,14 @@ class Doc:
             e["loc"] = self._locate(e)
         self.toc = {"source": source, "entries": entries}
 
+    def page_lines(self):
+        """每一頁讀到的每一行：[文字, 左, 上, 右, 下, 屬於哪一小段, 是不是表頭]。給「照字找」和「打開某一頁」用。"""
+        out = {}
+        for i, pg in enumerate(self.pages):
+            num = {}
+            out[i + 1] = [[l.text, round(l.x0, 1), round(l.top, 1), round(l.x1, 1), round(l.bottom, 1), num.setdefault(l.blk, len(num)), 1 if l.head else 0] for l in pg["lines"]]
+        return out
+
     # ------------------------------------------------------------------ 切法
     def body_lines(self):
         """內文：不含頁首頁尾，也不含印刷目錄頁。"""
@@ -338,8 +313,12 @@ class Doc:
         for l in lines:
             r = rects.setdefault(l.p, [l.x0, l.top, l.x1, l.bottom])
             r[0], r[1], r[2], r[3] = min(r[0], l.x0), min(r[1], l.top), max(r[2], l.x1), max(r[3], l.bottom)
+        cols = {}                       # 這一段在每一頁是不是只在某一欄裡
+        for p in rects:
+            k = {l.col for l in lines if l.p == p}
+            cols[p] = k.pop() if len(k) == 1 else 0
         text = "\n".join(l.text for l in lines)
-        return {"method": method, "title": title or "", "text": text, "words": wc(text), "pages": sorted(rects), "rects": rects}
+        return {"method": method, "cols": cols, "title": title or "", "text": text, "words": wc(text), "pages": sorted(rects), "rects": rects}
 
     def _split_fixed(self, method, title, lines, size, over):
         out, i = [], 0
@@ -426,14 +405,14 @@ class Doc:
         raise ValueError(m)
 
     def _extend_rects(self, lst):
-        """把每段的框往下延伸到同頁下一段之前，夾在中間的圖會一起框進來。"""
+        """把每段的框往下延伸到同頁下一段之前，夾在中間的圖會一起框進來。左右兩欄的頁面只在自己那一欄裡延伸。"""
         by = {}
         for c in lst:
             for p in c["pages"]:
-                by.setdefault(p, []).append(c)
-        for p, arr in by.items():
+                by.setdefault((p, c["cols"].get(p, 0)), []).append(c)
+        for (p, col), arr in by.items():
             pg = self.pages[p - 1]
-            ls = [l for l in pg["lines"] if not l.margin]
+            ls = [l for l in pg["lines"] if not l.margin and (col == 0 or l.col == col)]
             if not ls:
                 continue
             x0, x1 = min(l.x0 for l in ls) - 6, max(l.x1 for l in ls) + 6

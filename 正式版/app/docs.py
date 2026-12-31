@@ -12,7 +12,7 @@ from .chunking import Doc
 
 PENDING = {}            # 已分析、等管理員選切法的文件：token → {doc, data, name}
 _index_lock = threading.RLock()
-INDEX = {"chunks": [], "by_id": {}, "docs": {}}   # 目前生效版本的所有段落
+INDEX = {"chunks": [], "by_id": {}, "docs": {}, "pages": {}}   # 目前生效版本的所有段落
 
 
 def migrate_titles():
@@ -33,10 +33,12 @@ def migrate_titles():
 def rebuild_index():
     """從資料庫重建索引。處理完成、切換版本、改設定之後都要呼叫。"""
     model = db.settings()["embModel"]
-    chunks, docs = [], {}
+    chunks, docs, sheets, had = [], {}, {}, INDEX["pages"]
     for d in db.q("SELECT d.id, d.name, d.kind, d.folder_id, v.id AS ver_id, v.labels, v.page_sizes, v.caption, v.item, v.path FROM docs d JOIN versions v ON v.id = d.active_ver WHERE v.status = 'ready'"):
         labels, sizes = json.loads(d["labels"] or "[]"), json.loads(d["page_sizes"] or "[]")
         docs[d["id"]] = {"id": d["id"], "name": d["name"], "kind": d["kind"], "folder_id": d["folder_id"], "ver_id": d["ver_id"], "labels": labels, "sizes": sizes, "path": d["path"], "caption": d["caption"], "item": json.loads(d["item"] or "{}")}
+        old = had.get(d["id"])        # 同一版的頁面內容不會變，不用重讀
+        sheets[d["id"]] = old if old and old["ver_id"] == d["ver_id"] and old["lines"] else {"ver_id": d["ver_id"], "lines": {r["page"]: json.loads(r["lines"]) for r in db.q("SELECT page, lines FROM pages WHERE ver_id = ?", (d["ver_id"],))}}
         vecs = {r["chunk_id"]: db.unpack(r["vec"]) for r in db.q("SELECT e.chunk_id, e.vec FROM embeddings e JOIN chunks c ON c.id = e.chunk_id WHERE c.ver_id = ? AND e.model = ?", (d["ver_id"], model))} if model else {}
         for c in db.q("SELECT * FROM chunks WHERE ver_id = ? AND enabled = 1 ORDER BY idx", (d["ver_id"],)):
             pages = json.loads(c["pages"])
@@ -47,7 +49,7 @@ def rebuild_index():
         c["idx"] = i
     search.prepare(chunks)
     with _index_lock:
-        INDEX.update(chunks=chunks, by_id={c["cid"]: c for c in chunks}, docs=docs)
+        INDEX.update(chunks=chunks, by_id={c["cid"]: c for c in chunks}, docs=docs, pages=sheets)
 
 
 def index():
@@ -118,6 +120,7 @@ def _activate(doc_id, ver_id):
     db.ex("UPDATE docs SET active_ver = ?, updated = ? WHERE id = ?", (ver_id, db.now(), doc_id))
     if old and old != ver_id:      # 新版處理完才切換。舊版的段落和檔案留著，舊對話裡的引用才打得開；只清掉用不到的比對資料
         db.ex("DELETE FROM embeddings WHERE chunk_id IN (SELECT id FROM chunks WHERE ver_id = ?)", (old,))
+        db.ex("DELETE FROM pages WHERE ver_id = ?", (old,))
         db.ex("UPDATE versions SET status = 'old' WHERE id = ?", (old,))
     rebuild_index()
 
@@ -157,6 +160,7 @@ def commit_pdf(token, cut, replace_id=None, background=True, folder_id=None):
 
     def work(prog):
         _store_chunks(ver_id, doc_id, doc.chunks[cut])
+        db.many("INSERT OR REPLACE INTO pages(ver_id, page, lines) VALUES(?, ?, ?)", [(ver_id, p, json.dumps(ls, ensure_ascii=False)) for p, ls in doc.page_lines().items()])
         prog(20)
     t = threading.Thread(target=_run, args=(ver_id, doc_id, work), daemon=True)
     t.start()
@@ -374,6 +378,7 @@ def delete_doc(doc_id):
     for v in vers:
         db.ex("DELETE FROM embeddings WHERE chunk_id IN (SELECT id FROM chunks WHERE ver_id = ?)", (v["id"],))
         db.ex("DELETE FROM chunks WHERE ver_id = ?", (v["id"],))
+        db.ex("DELETE FROM pages WHERE ver_id = ?", (v["id"],))
         try:
             if v["path"]:
                 db.Path(v["path"]).unlink(missing_ok=True)

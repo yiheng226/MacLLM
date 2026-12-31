@@ -1,5 +1,6 @@
 """資料庫：單一檔案（data/app.db）。所有讀寫都經過這裡。"""
 import json
+import os
 import sqlite3
 import threading
 import time
@@ -7,7 +8,7 @@ from array import array
 from pathlib import Path  # noqa: F401（docs.py 也經由這裡使用）
 
 ROOT = Path(__file__).resolve().parent.parent
-DATA = ROOT / "data"
+DATA = Path(os.environ.get("MACLLM_DATA") or ROOT / "data")          # 測試時可以指到別的資料夾，不會動到真的資料
 (DATA / "files").mkdir(parents=True, exist_ok=True)
 (DATA / "tmp").mkdir(parents=True, exist_ok=True)
 
@@ -24,6 +25,7 @@ CREATE TABLE IF NOT EXISTS versions(id INTEGER PRIMARY KEY, doc_id INTEGER, vers
   pages INTEGER, caption TEXT, error TEXT, labels TEXT, page_sizes TEXT, params TEXT, created TEXT);
 CREATE TABLE IF NOT EXISTS chunks(id INTEGER PRIMARY KEY, ver_id INTEGER, doc_id INTEGER, idx INTEGER, title TEXT, text TEXT, pages TEXT, rects TEXT, words INTEGER, enabled INTEGER DEFAULT 1);
 CREATE INDEX IF NOT EXISTS chunks_ver ON chunks(ver_id);
+CREATE TABLE IF NOT EXISTS pages(ver_id INTEGER, page INTEGER, lines TEXT, PRIMARY KEY(ver_id, page));
 CREATE TABLE IF NOT EXISTS embeddings(chunk_id INTEGER, model TEXT, vec BLOB, PRIMARY KEY(chunk_id, model));
 CREATE TABLE IF NOT EXISTS conversations(id INTEGER PRIMARY KEY, user_id INTEGER, title TEXT, updated TEXT);
 CREATE TABLE IF NOT EXISTS messages(id INTEGER PRIMARY KEY, conv_id INTEGER, role TEXT, text TEXT, state TEXT, sources TEXT, stats TEXT, created TEXT);

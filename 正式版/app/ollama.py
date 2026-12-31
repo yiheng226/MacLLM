@@ -108,6 +108,43 @@ def fill(model, system, user, schema, num_ctx=8192, history=None, keep_alive="30
     return out if isinstance(out, dict) else {}
 
 
+def turn(model, messages, tools=None, num_ctx=8192, keep_alive="30m", should_stop=None):
+    """帶著工具請模型說一次話。回傳它寫的字、想用哪些工具、花了多久。"""
+    t0 = time.time()
+    resp = _open("/api/chat", {"model": model, "stream": True, "keep_alive": keep_alive, "messages": messages, **({"tools": tools} if tools else {}),
+                               "options": {"temperature": 0, "num_ctx": num_ctx, "num_predict": 3000}})
+    text, thought, calls, end, stopped = [], [], [], {}, False
+    for raw in resp:
+        if should_stop and should_stop():
+            stopped = True
+            resp.close()
+            break
+        if not raw.strip():
+            continue
+        d = json.loads(raw)
+        if d.get("error"):
+            raise OllamaError("The model service reported an error: " + str(d["error"]))
+        m = d.get("message") or {}
+        text.append(m.get("content") or "")
+        thought.append(m.get("thinking") or "")
+        calls += m.get("tool_calls") or []
+        if d.get("done"):
+            end = d
+    pairs = []
+    for c in calls:
+        f = c.get("function") or {}
+        a = f.get("arguments")
+        if isinstance(a, str):
+            try:
+                a = json.loads(a)
+            except ValueError:
+                a = {}
+        pairs.append((str(f.get("name") or ""), a if isinstance(a, dict) else {}))
+    used = end.get("prompt_eval_count") or 0
+    return {"answer": "".join(text).strip(), "thought": "".join(thought), "calls": pairs, "raw_calls": calls, "stopped": stopped, "total": round(time.time() - t0, 2),
+            "prompt_tokens": used, "answer_tokens": end.get("eval_count"), "truncated": bool(used and used >= num_ctx - 8)}
+
+
 def chat_stream(model, system, user, num_ctx=8192, temperature=0, keep_alive="30m", history=None, should_stop=None, max_tokens=None, stop=None):
     """串流回答。逐一送出 ('token', 文字)，最後送出 ('done', 統計)。
 
