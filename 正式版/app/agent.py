@@ -267,14 +267,18 @@ class Desk:
         """看過的東西分在好幾章，每章標題都是一個代號：把這個事實講出來。"""
         if self.named:
             return ""
-        t = {}
-        for x in self.seen:
-            for k, title in self.chapters(x["c"]["doc_id"]).items():
-                if (x["c"]["title"] or "").split(" › ")[-1].strip()[:80] == title:
-                    t.setdefault(k[0], []).append(title)
-        t = [list(dict.fromkeys(v)) for v in t.values()]
-        t = [v for v in t if len(v) > 1]
-        return "\n\nNote: the results are in separate chapters: " + "; ".join(max(t, key=len)[:8]) + ". If these are different models, the reader has not said which one they have: use ask_reader, also when the steps look alike." if t else ""
+        best = ([], [])
+        for i in dict.fromkeys(x["c"]["doc_id"] for x in self.seen):
+            chap, read = self.chapters(i), {(x["c"]["title"] or "").split(" › ")[-1].strip()[:80] for x in self.seen if x["c"]["doc_id"] == i}
+            for kind in {k[0] for k, t in chap.items() if t in read}:
+                every = [t for k, t in chap.items() if k[0] == kind]
+                saw = [t for t in every if t in read]
+                if len(saw) > max(1, len(best[1])):
+                    best = (every, saw)
+        if not best[1]:
+            return ""
+        return ("\n\nNote: this manual has separate chapters: " + "; ".join(best[0][:16]) + ". So far you have seen " + ("all of them" if len(best[0]) == len(best[1]) else "only some of them") +
+                ". If these chapters are different models, the steps can differ and the reader has not said which model they have: use ask_reader with the models as the options.")
 
     def products(self):
         """這一題有哪些產品可以選：剛才找的那些字，哪幾本手冊真的有寫到。同一個產品的好幾本（維修、零件）算一個。"""
