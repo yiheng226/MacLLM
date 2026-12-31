@@ -9,7 +9,7 @@
 import re
 import time
 
-from . import chat, db, docs, ollama
+from . import chat, docs, ollama
 
 MAX_STEPS = 8          # 一題最多查幾次
 N_LINES = 14           # 照字找一次最多列幾處
@@ -82,12 +82,15 @@ def _unit(lines, i):
         if j >= 0 and lines[j][6]:
             return lines[j][0] + "\n" + lines[i][0], [i]
     if len(blk) == 1 and " | " not in lines[i][0]:           # 單獨一行：下面緊接的幾行多半是它的內容
-        j = i + 1
-        while j < len(lines) and " | " in lines[j][0]:
-            j += 1
-        if j - i > 8:                                         # 底下是一大張表：只給前幾列會被當成全部
-            return lines[i][0] + f"\n(A table of {j - i - 1} rows follows. Open the page to read it.)", [i]
-        blk = list(range(i, max(j, min(len(lines), i + 12))))
+        blk, j = [i], i + 1
+        while j < len(lines) and len(blk) < 12:
+            k = j
+            while k < len(lines) and " | " in lines[k][0]:
+                k += 1
+            if k - j > 8:                                     # 底下是一大張表：只給前幾列會被當成全部，也不是每一列都是標題說的那個東西
+                return "\n".join(lines[b][0] for b in blk) + f"\n(A table of {k - j} rows follows. Open the page to read it.)", blk
+            blk += range(j, max(k, j + 1))
+            j = max(k, j + 1)
     return "\n".join(lines[j][0] for j in blk[:12]), blk[:12]
 
 
@@ -153,7 +156,7 @@ class Desk:
         ds = self.pick(manual)
         if not ds:
             return self._no_manual(manual)
-        got = chat.retrieve(self.user, str(query), max(4, self.s["topk"]), [d["id"] for d in ds])
+        got = chat.retrieve(self.user, str(query), self.s["topk"], [d["id"] for d in ds])
         if not got:
             return "Nothing found."
         out, exact = [], []
@@ -170,7 +173,8 @@ class Desk:
 
     @staticmethod
     def _marked(text):
-        return [w for w in dict.fromkeys(re.findall(r"[^\s,;:()\"“”?？]+", text)) if re.search(r"\d", w) and len(squash(w)) >= 4]
+        ws = (w.strip(".,!。，、") for w in re.findall(r"[A-Za-z0-9][A-Za-z0-9._/+\-‐-―]*", text))          # 中文和號碼常常黏在一起，只取英文數字的部分
+        return [w for w in dict.fromkeys(ws) if re.search(r"\d", w) and len(squash(w)) >= 4]
 
     def _elsewhere(self, text, ds):
         """只在一本裡找時：別本也有的話要說，不然會以為只有這一本有。"""
@@ -379,7 +383,7 @@ def run(user, q, s, hist=None, scope=None, should_stop=None, can_ask=True):
     gone = desk.listen(q + " " + " ".join(m["content"] for m in hist or [] if m["role"] == "user"))
     gone = [w for w in gone if w.lower() in q.lower()]
     if gone:
-        msgs[-1] = {"role": "user", "content": q + "\n\n(Checked for you: " + ", ".join(f'"{w}"' for w in gone) + (" is" if len(gone) == 1 else " are") + " not written anywhere in any manual of this library.)"}
+        msgs[-1] = {"role": "user", "content": q + "\n\n(Checked for you: " + ", ".join(f'"{w}"' for w in gone) + (" is" if len(gone) == 1 else " are") + " not written anywhere in any manual of this library. If that is a product, say first that there is no manual for it, and do not give another product's codes or steps for it.)"}
     steps, final, asked, fixed = [], None, None, False
     limit = s["numCtx"] * 0.75
     while True:

@@ -7,7 +7,7 @@
 """
 import bisect
 import re
-from collections import Counter, defaultdict
+from collections import defaultdict
 
 BOLD_RE = re.compile(r"bold|black|heavy|semibold|demi", re.I)
 SEP = " | "
@@ -184,6 +184,17 @@ def _table_lines(g, spans):
     if len(full) < 2 or not any(sum(1 for c in full if c[0] <= r <= c[1]) >= 2 for r in range(n_rows)):
         return None                                              # 只是一個框，不是表格
     txt = lambda sp: re.sub(r"\s+", " ", " ".join(_join(x) for _, x in _rows(sp))).strip()
+
+    def cell(sp, right):
+        """格子裡有好幾行：上一行後面明明還放得下，卻換了行，就是另外一項，用「;」分開；放不下才換行的，是同一句。"""
+        s, end = "", 0
+        for _, x in _rows(sp):
+            t = _join(x)
+            first = (t.split() or [""])[0]
+            room = right - end - len(first) * (max(i["x1"] for i in x) - min(i["x"] for i in x)) / max(1, len(t))
+            s += ("" if not s else "; " if room > x[0]["size"] and not s.endswith((",", ":", "-", "/", "(")) and not t[:1].islower() else " ") + t
+            end = max(i["x1"] for i in x)
+        return re.sub(r"\s+", " ", s).strip()
     # 表頭：最上面幾列（分成上下層的合在一起）。幾乎每一欄都有短短的字、不是純數字、彼此不同，才算表頭
     head, depth = {}, 0
     for r0 in range(min(3, n_rows - 2) if n_cols >= 3 else 0):
@@ -225,9 +236,10 @@ def _table_lines(g, spans):
             continue
         y0, y1 = g["ys"][r], g["ys"][r + 1]
         carried = {c[2]: txt(c[4]) for c in here if c[0] < r and c[4] and len(txt(c[4])) <= CARRY}
+        edge = lambda c: g["xs"][c[3] + 1]
         starts = _sub_rows(new) if len(new) >= 2 else []
         if not starts:
-            put(sorted([(c[2], txt(c[4])) for c in new] + list(carried.items())), y0, y1, new[0][4])
+            put(sorted([(c[2], cell(c[4], edge(c))) for c in new] + list(carried.items())), y0, y1, new[0][4])
             continue
         for i, y in enumerate(starts):
             lo, hi = (y - 3 if i else y0), (starts[i + 1] - 3 if i + 1 < len(starts) else y1 + 99)
@@ -235,7 +247,7 @@ def _table_lines(g, spans):
             for c in new:
                 sp = [s for s in c[4] if lo <= s["y"] < hi]
                 if sp:
-                    parts.append((c[2], txt(sp)))
+                    parts.append((c[2], cell(sp, edge(c))))
                     sp_all += sp
             if sp_all:
                 put(sorted(parts), min(s["top"] for s in sp_all) - 1, max(s["bot"] for s in sp_all) + 1, sp_all)

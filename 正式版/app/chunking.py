@@ -111,10 +111,11 @@ class Doc:
             p, H = idx + 1, r["H"]
             tag = lambda i: len(i["str"].strip()) <= 4 and (i["x1"] < col_l - 8 or i["x"] > col_r + 8)
             _, _, rows = layout.read_page(self.pdf[idx], PGRE, keep=lambda i: not tag(i))
-            pl = [Line(p=p, margin=(l["bottom"] < H * 0.10) or (l["top"] > H * 0.93), **l) for l in rows]
+            pl = [Line(p=p, margin=False, **l) for l in rows]
             self.pages.append({"w": r["W"], "h": H, "lines": pl, "label": r["label"], "turned": r["turned"]})
             self.lines.extend(pl)
 
+        self._mark_margins()
         hist = {}
         for l in self.lines:
             if not l.margin:
@@ -128,6 +129,21 @@ class Doc:
         for i, pg in enumerate(self.pages):
             if pg["label"] is not None:
                 self.label_to_page.setdefault(str(pg["label"]).lower(), i + 1)
+
+    def _mark_margins(self):
+        """頁首和頁尾：在頁面最上面或最下面，而且前後頁的同一個位置也有同樣的字（數字不算）；或者就是頁碼。
+        不能只看位置：兩欄的手冊，右欄第一行常常就是下一個步驟。"""
+        zone, at = {}, {}
+        for i, pg in enumerate(self.pages):
+            zone[i] = [l for l in pg["lines"] if not l.table and (l.bottom < pg["h"] * 0.10 or l.top > pg["h"] * 0.93)]
+            for l in zone[i]:
+                at.setdefault((re.sub(r"\d+", "#", l.text), round(l.top / 4)), set()).add(i)
+        need = min(3, len(self.pages))
+        for i, ls in zone.items():
+            for l in ls:
+                key, y = re.sub(r"\d+", "#", l.text), round(l.top / 4)
+                on = set().union(*(at.get((key, y + d), set()) for d in (-1, 0, 1)))
+                l.margin = bool(PGRE.match(l.text)) or (len(on) >= max(2, need) and any(i + d in on for d in (-2, -1, 1, 2)))
 
     def _mark_headings(self):
         for pg in self.pages:

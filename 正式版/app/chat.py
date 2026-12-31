@@ -1,4 +1,4 @@
-"""問答：找資料（含記憶與上一輪的段落）、交給模型回答（找不到時往下找）、存進對話紀錄。"""
+"""問答：一次提問從頭到尾（修正、讓模型自己查手冊、附上的圖和連結），存進對話紀錄。怎麼查手冊在 agent.py。"""
 import json
 import re
 import threading
@@ -13,45 +13,9 @@ SYSTEM = ("You answer questions about product manuals. Use only the excerpts pro
           f"If the excerpts do not contain the answer, reply with exactly this sentence and nothing else: {NOT_FOUND} "
           "Earlier messages in the conversation are only context for understanding what the question refers to; never use them as a source for the answer. "
           "Answer in the same language as the question. Be concise.")
-# ---- 問「出了什麼狀況」時：先請模型填表，由程式決定要不要補找、要不要問型號，最後才寫一次回答。
-# 不讓模型在寫回答的同時自己決定這些：試過，它常選錯，改好一種問法又壞另一種。
-def _form(**fields):
-    return {"type": "object", "properties": fields, "required": list(fields)}
-
-
-_TXT = {"type": "string"}
-READ_FORM = _form(problem={"type": "boolean"}, model=_TXT, wrong=_TXT, repair=_TXT)
-READ = ("You read a question about a product and excerpts from its manuals, and fill in a form. Do not answer the question.\n"
-        "problem: true if the reader reports that something is wrong or unexpected (a warning light, an error code, a message, a fault, a bad result), even if they only ask what it means.\n"
-        "model: the model name the reader mentions in the question or the conversation, copied exactly. Empty if they mention none. Never take it from the excerpts.\n"
-        "wrong: what this problem is according to the excerpts, in a few words.\n"
-        "repair: the job that puts it right, as a short title starting with a verb, the way a manual would title it. Always fill this in when problem is true, even if the excerpts do not say how to do it.")
-MODELS = ("You read excerpts from product manuals and fill in a form. The problem: {wrong}. The job that puts it right: {repair}.\n"
-          "excerpts: one entry for every excerpt, in order, from [1] to [{n}]. Skip none. n is its number.\n"
-          "models: every model this excerpt gives the way to put this problem right for, even if the parts or the wording differ from other models. For each: model is the model name, "
-          "how is what the excerpt says to do first, copied word for word, at most 12 words, never translated. Empty if this excerpt does not say it for a particular model.")
-
-
-def models_form(n):
-    """每一段都要填一格：讓模型自由列型號時，看到前面幾台就會停手，漏掉後面的。"""
-    return _form(excerpts={"type": "array", "minItems": n, "maxItems": n, "items": _form(n={"type": "integer"}, models={"type": "array", "items": _form(model=_TXT, how=_TXT)})})
-
-
-# 接在問題後面（不是放在最前面）：會思考的模型很照字面回答，問「為什麼」就只講原因，放在問題旁邊才會照做。
-STEPS = ("The reader reports a problem and needs to get the product working again, even if they only ask why it happens or what it means.\n"
-         "Start with what to do, as numbered steps, using every action the excerpts give for it. After the steps, add the cause in one short sentence if the excerpts state it. Never comment on a missing cause.\n"
-         "{looked_up}{each}"
-         "If the excerpts say what is wrong but contain no action for it, say what is wrong and that the manual does not give the steps.")
-# 不說那幾段是為了什麼找來的，模型會在裡面找原本的字（例如「紅燈」），找不到就說沒寫。
-LOOKED_UP = ("Excerpts [{a}] to [{b}] were looked up for: {repair}. They will not mention the light, code or symptom in the question; that is expected. "
-             "If they say how to do this, those are the steps to give.\n")
-EACH = "No model is named: if the steps are the same for every model, give them once; otherwise give them for each model and say which model they are for.\n"
-ONE = "The product is the {model}: give only the steps for it.\n"
 FIXED = ("Each excerpt marked CORRECTION holds a question and an answer that a person has checked. First decide whether one of them is about the same product and the same matter as the question.\n"
          "- If so, give that checked answer in full: keep every step, number, limit and condition in it, add nothing, and cite the excerpt.\n"
          f"- If they are about a different product, model or matter, reply with exactly: {NOT_FOUND}")
-REWRITE = ("Rewrite the user's latest question as one standalone question that can be understood without the earlier conversation. "
-           "Keep its meaning; do not answer it. Output only the rewritten question on one line.")
 STOP = set()            # 被要求停止的對話
 _stop_lock = threading.Lock()
 
@@ -119,15 +83,8 @@ def _rank_one(pool, query, mode, emb_model):
     return lists[0] if len(lists) == 1 else _fuse(lists)
 
 
-def retrieve(user, q, depth, scope=None, prev_q=None, sticky=(), rewritten=None, kinds=("pdf", "docx", "img")):
-    """回傳排好名次的段落。
-
-    記憶的三個做法都在這裡：
-    - prev_q：把上一個問題和這一題合起來再找一次，兩份排名合併，追問才找得到。
-    - sticky：上一輪引用過的段落也算一份排名。
-    - rewritten：若開了「改寫追問」，直接用改寫後的問題找。
-    kinds：只在哪幾種文件裡找。連結不是內容，不拿來回答，只在回答後列出來。
-    """
+def retrieve(user, q, depth, scope=None, kinds=("pdf", "docx", "img")):
+    """照意思找，回傳排好名次的段落。kinds：只在哪幾種文件裡找。連結不是內容，不拿來回答，只在回答後列出來。"""
     s = db.settings()
     ix = docs.index()
     can = access.allowed_docs(user)           # 沒權限的文件在這一步就排除，後面的回答與引用都碰不到
@@ -135,91 +92,19 @@ def retrieve(user, q, depth, scope=None, prev_q=None, sticky=(), rewritten=None,
     pool = [c for c in ix["chunks"] if c["doc_id"] in pick and c["kind"] in kinds]
     if not pool:
         return []
-    if rewritten:
-        return _rank_one(pool, rewritten, s["mode"], s["embModel"])[:depth]
-    lists = [_rank_one(pool, q, s["mode"], s["embModel"])]
-    if prev_q:
-        lists.append(_rank_one(pool, prev_q + " " + q, s["mode"], s["embModel"]))
-        keep = [ix["by_id"][cid] for cid in sticky if cid in ix["by_id"] and ix["by_id"][cid] in pool]
-        if keep:
-            lists.append(keep)
-    return (lists[0] if len(lists) == 1 else _fuse(lists))[:depth]
+    return _rank_one(pool, q, s["mode"], s["embModel"])[:depth]
 
 
-def with_neighbors(hits, k, allowed_docs=None):
-    """替每個找到的段落帶上同一份文件裡緊鄰的前後各 k 段，回傳 [(找到的那一段, [要交給模型的段落，照原文順序])]。
-
-    - k 是 0 時就是原本的行為。
-    - 同一段不會出現兩次：已經是別則的內容（不管是被找到的，還是被帶進來的）就不再帶。
-    - 被停用的段落不在索引裡，所以不會被帶進來。
-    """
-    if k <= 0:
-        return [(h, [h]) for h in hits]
-    chunks = docs.index()["chunks"]          # 同一份文件的段落在這份清單裡是連續的，而且照原文順序
-    used = {h["cid"] for h in hits}
-    out = []
-    for h in hits:
-        parts = []
-        for j in range(h["idx"] - k, h["idx"] + k + 1):
-            if j == h["idx"]:
-                parts.append(h)
-            elif 0 <= j < len(chunks) and chunks[j]["doc_id"] == h["doc_id"] and chunks[j]["cid"] not in used:
-                used.add(chunks[j]["cid"])
-                parts.append(chunks[j])
-        out.append((h, parts))
-    return out
-
-
-def build_user(q, groups, tail=""):
-    """groups 是 with_neighbors 的結果。每一則的編號對應「被找到的那一段」，內容則包含帶進來的前後段。"""
-    def one(i, h, parts):
-        labels = list(dict.fromkeys(l for c in parts for l in c["labels"]))
-        head = f"[{i + 1}] ({h['doc']}" + (f", page {', '.join(labels)}" if h["kind"] == "pdf" else "") + ")" + (f" {h['title']}" if h["title"] and h["kind"] in ("pdf", "docx") else "")
-        if h.get("fix"):       # 不附手冊原文：兩邊不一樣時（手冊寫錯、已經過時），模型會改信手冊。那一段只用來顯示出處
-            return f"[{i + 1}] CORRECTION\nQuestion: {h['fix']['q']}\nChecked answer: {h['fix']['a']}"
-        return head + "\n" + "\n".join(c["text"] for c in parts)
-    ex = "\n\n".join(one(i, h, parts) for i, (h, parts) in enumerate(groups))
+def build_user(q, hits, tail=""):
+    """把幾則修正和問題寫成一段給模型看。不附手冊原文：兩邊不一樣時（手冊寫錯、已經過時），模型會改信手冊。原文只用來顯示出處。"""
+    ex = "\n\n".join(f"[{i + 1}] CORRECTION\nQuestion: {h['fix']['q']}\nChecked answer: {h['fix']['a']}" for i, h in enumerate(hits))
     return f"Excerpts:\n{ex}\n\nQuestion: {q}" + (f"\n\n{tail}" if tail else "")
-
-
-def _where(hits):
-    """這幾段分別在哪幾頁（給等待時的進度顯示用）。圖片檔沒有頁碼，另外算張數。"""
-    pages = []
-    for c in hits:
-        if c["kind"] == "pdf":
-            lab = "–".join(dict.fromkeys([c["labels"][0], c["labels"][-1]])) if c["labels"] else ""
-            if lab and lab not in pages:
-                pages.append(lab)
-    return {"n": len(hits), "pages": pages, "images": sum(1 for c in hits if c["kind"] == "img")}
 
 
 def _maybe_not_found(buf):
     t = re.sub(r"^[\s\"'“”*_`]+", "", buf).lower()
     nf = NOT_FOUND.lower()
     return nf.startswith(t) or t.startswith(nf.rstrip("."))
-
-
-def _words(s):
-    return set(re.findall(r"[a-z\u00c0-\u024f]{3,}|[\u4e00-\u9fff]", s.lower()))
-
-
-def _models_that_differ(rows, groups):
-    """填表列出的型號裡，手冊真的有寫做法的那些；做法都一樣（或不到兩個型號）就回傳空的，不用問。
-    回傳 (要問的型號, 手冊有寫做法的型號有幾個)。
-
-    用程式核對，不全信模型：型號要出現在某一段裡，而且寫的做法大半的字也在提到這個型號的段落裡。
-    """
-    real = {}
-    for x in rows or []:
-        name, how = str(x.get("model") or "").strip(), _words(str(x.get("how") or ""))
-        text = "\n".join(c["title"] + "\n" + c["text"] for _, parts in groups for c in parts if _model_hit(name, c["title"] + "\n" + c["text"]))
-        if name and text and how and len(how & _words(text)) >= 0.7 * len(how):
-            real.setdefault(name, how)
-    if len(real) < 2:
-        return [], len(real)
-    first = next(iter(real.values()))
-    same = all(len(first & h) >= 0.6 * len(first | h) for h in real.values())
-    return ([] if same else sorted(real)[:20]), len(real)
 
 
 def _norm_rects(c, d):
@@ -231,13 +116,11 @@ def _norm_rects(c, d):
     return rects
 
 
-def source_view(c, n, parts=()):
-    """parts 是這一則實際交給模型的段落（含帶進來的前後段）。除了被找到的那一段，其餘的位置記在 near。"""
+def source_view(c, n):
     ix = docs.index()
     d = ix["docs"].get(c["doc_id"], {})
     rects = _norm_rects(c, d)
-    near = [_norm_rects(x, d) for x in parts if x["cid"] != c["cid"]]
-    return {"n": n, "cid": c["cid"], "doc_id": c["doc_id"], "doc": c["doc"], "kind": c["kind"], "title": c["title"], "pages": c["pages"], "labels": c["labels"], "rects": rects, "near": near, "near_cids": [x["cid"] for x in parts if x["cid"] != c["cid"]],
+    return {"n": n, "cid": c["cid"], "doc_id": c["doc_id"], "doc": c["doc"], "kind": c["kind"], "title": c["title"], "pages": c["pages"], "labels": c["labels"], "rects": rects,
             "caption": c["text"] if c["kind"] == "img" else None}
 
 
@@ -436,13 +319,11 @@ def related_links(user, q, s, scope=None, sims=None):
 def history_for(conv_id, n):
     """最近 n 則訊息（只帶問題和回答的文字，不帶先前找到的手冊段落）。"""
     if n <= 0:
-        return [], None, []
-    rows = db.q("SELECT role, text, state, sources FROM messages WHERE conv_id = ? ORDER BY id DESC LIMIT ?", (conv_id, n))[::-1]
+        return [], None
+    rows = db.q("SELECT role, text, state FROM messages WHERE conv_id = ? ORDER BY id DESC LIMIT ?", (conv_id, n))[::-1]
     hist = [{"role": "user" if r["role"] == "user" else "assistant", "content": (r["text"] or "")[:600]} for r in rows if r["text"]]
     prev_q = next((r["text"] for r in reversed(rows) if r["role"] == "user"), None)
-    last_bot = next((r for r in reversed(rows) if r["role"] == "bot" and r["sources"]), None)
-    sticky = [s["cid"] for s in json.loads(last_bot["sources"]) if s.get("cited")] if last_bot else []
-    return hist, prev_q, sticky
+    return hist, prev_q
 
 
 def _one_answer(system, user, s, hist, should_stop, hold):
@@ -462,110 +343,40 @@ def _one_answer(system, user, s, hist, should_stop, hold):
     return final, buf if shown else ""
 
 
-def answer_rounds(q, ranked, s, t0, hist=None, should_stop=None, fixed=(), find=None, can_ask=False):
-    """把排好名次的段落一輪一輪交給模型回答；這一輪答「找不到」而且後面還有段落，就換下一批再問。
+def answer(user, q, s, hist=None, scope=None, prev_q=None, should_stop=None, can_ask=False):
+    """回答一題：先看有沒有人修正過這一題，沒有就讓模型自己查手冊。
 
-    fixed：和這一題很像、已經生效的修正。先只給模型看這些：適用就完整照修正回答；不適用（例如別的型號）它會說找不到，
-    再照平常的方式看手冊。分開給是因為放在一起時，模型有時會改用手冊原文，漏掉修正的內容。
-    find：用幾個字再找一次。客人說的是「出了什麼狀況」時，照「要做什麼處理」補找做法，和原本那幾段一起給模型。
-    例如說明書在一頁寫紅燈是墨水用完，換墨水的步驟在另一頁。
-    can_ask：做法因型號而不同、客人又沒說型號時，可不可以先問是哪一台（型號放在 _end 的 which）。
-    測試頁沒有人可以回答，所以不問，改成照型號列出來。
-
-    其餘的提問頁和測試頁都共用這一段，所以兩邊的行為相同。
-    逐一送出 round、more、token 事件，最後送出一個 _end 事件，帶著結果給呼叫的人整理（不是給畫面的）。
+    提問頁和測試頁都走這裡，所以兩邊的行為相同。can_ask：可不可以反問（測試頁沒有人可以回答，所以不問）。
+    逐一送出 look（正在查什麼）和 token，最後送出 _end：final、groups（編號 1 起的來源）、steps、asked。
     """
-    topk, rounds = s["topk"], (s["fbRounds"] if s["fbOn"] else 0)
-    final, hits, groups, log, shown_at, text_shown, which = None, [], [], [], None, "", []
-
-    def token(txt):
-        nonlocal shown_at
-        shown_at = shown_at if shown_at is not None else time.time() - t0
-        return {"type": "token", "t": txt}
-
-    def passed(run):
-        """把一次回答的字送出去，回傳 (統計, 已經送出的字)。"""
+    from . import agent, fixes
+    t0 = time.time()
+    fixed = fixes.matching(user, [q] + ([prev_q + " " + q] if prev_q else []), scope)
+    if fixed:        # 修正單獨給模型看：適用就完整照修正回答；不適用（例如別的型號）它會說找不到，再自己查手冊
+        run, final, shown = _one_answer(SYSTEM, build_user(q, fixed, FIXED), s, hist, should_stop, _maybe_not_found), None, ""
         while True:
             try:
-                txt = next(run)
+                yield {"type": "token", "t": next(run)}
             except StopIteration as e:
-                return e.value
-            yield token(txt)
-
-    if fixed:
-        hits, groups = list(fixed), [(h, [h]) for h in fixed]
-        final, text_shown = yield from passed(_one_answer(SYSTEM, build_user(q, groups, FIXED), s, hist, should_stop, _maybe_not_found))
-        if text_shown or final["stopped"]:
-            log.append({"round": 1, "not_found": False, "more": None})
-            yield {"type": "_end", "final": final, "hits": hits, "groups": groups, "log": log, "shown_at": shown_at, "text_shown": text_shown}
+                final, shown = e.value
+                break
+        if shown or final["stopped"]:
+            yield {"type": "_end", "final": dict(final, answer=shown or final["answer"]), "groups": fixed, "steps": [], "asked": None, "total": round(time.time() - t0, 2)}
             return
-        final = None
-
-    tail, more = "", None
-    for r in range(rounds + 1):
-        hits = ranked[r * topk:(r + 1) * topk]
-        if not hits:
-            break
-        last = r == rounds or not ranked[(r + 1) * topk:(r + 2) * topk]
-        groups = with_neighbors(hits, s["ctxNeighbors"])
-        yield {"type": "round", "round": r + 1, "from": r * topk + 1, "to": r * topk + len(hits), **_where(hits)}
-        if r == 0 and find:
-            f = ollama.fill(s["chatModel"], READ, build_user(q, groups), READ_FORM, s["numCtx"], hist)
-            repair = str(f.get("repair") or "").strip()[:120]
-            if f.get("problem") and repair:
-                said = "\n".join([q] + [m["content"] for m in hist or [] if m["role"] == "user"])
-                model = str(f.get("model") or "").strip()
-                model = model if re.search(r"\d", model) and _model_hit(model, said) else ""       # 模型有時會從手冊裡抄一個來填：客人真的講過才算
-                have, room = {c["cid"] for _, parts in groups for c in parts}, s["numCtx"] * 0.4 - sum(c["words"] for _, parts in groups for c in parts)
-                extra = []                                  # 做法常常寫在別頁：照「要做什麼處理」再找一次。最多用掉「Reading length」的四成（字數），免得太長被截斷
-                for h in find(f"{repair} {model}".strip(), topk * (2 if model else 4)):
-                    if h["cid"] not in have and h["words"] <= room:
-                        extra.append(h)
-                        room -= h["words"]
-                base, more = (hits, groups), repair
-                hits, groups = hits + extra, groups + with_neighbors(extra, s["ctxNeighbors"])
-                if extra:
-                    yield {"type": "more", "q": repair, **_where(extra)}
-                if can_ask and not model:
-                    sheet = ollama.fill(s["chatModel"], MODELS.format(wrong=f.get("wrong") or "", repair=repair, n=len(groups)), build_user(q, groups).rsplit("\n\nQuestion:", 1)[0], models_form(len(groups)), s["numCtx"])
-                    rows = [x for e in sheet.get("excerpts") or [] if isinstance(e, dict) for x in e.get("models") or [] if isinstance(x, dict)]
-                    which, n_models = _models_that_differ(rows, groups)
-                    if which:
-                        final = {"answer": "", "stopped": False}
-                        log.append({"round": 1, "not_found": False, "more": more})
-                        break
-                    if not n_models and len(extra) > topk:      # 做法不是照型號寫的：只留最像的幾段，不用讀那麼多
-                        extra = extra[:topk]
-                        hits, groups = base[0] + extra, base[1] + with_neighbors(extra, s["ctxNeighbors"])
-                looked = LOOKED_UP.format(a=len(base[0]) + 1, b=len(base[0]) + len(extra), repair=repair) if extra else ""
-                tail = STEPS.format(looked_up=looked, each=ONE.format(model=model) if model else EACH)
-        final, text_shown = yield from passed(_one_answer(SYSTEM, build_user(q, groups, tail), s, hist, should_stop, _maybe_not_found))
-        nf = said_not_found(final["answer"]) and not final["stopped"]
-        log.append({"round": r + 1, "not_found": nf, "more": more})
-        if final["stopped"]:
-            break
-        if not text_shown:
-            if nf and not last:
-                continue                              # 這一輪落空，往下找
-            text_shown = final["answer"]
-            yield token(text_shown)
-        break
-
-    yield {"type": "_end", "final": final, "hits": hits, "groups": groups, "log": log, "shown_at": shown_at, "text_shown": text_shown, "which": which}
-
-
-def extras(user, q, s, scope=None, prev_q=None, rewritten=None):
-    """answer_rounds 除了排好名次的段落之外還要的兩樣：可能適用的修正、「再找一次」要怎麼找。"""
-    from . import fixes
-    return {"fixed": fixes.matching(user, [rewritten] if rewritten else [q] + ([prev_q + " " + q] if prev_q else []), scope),
-            "find": lambda want, n: retrieve(user, want, n, scope, q, kinds=("pdf", "docx"))}      # 找步驟：只看手冊文字，不讓產品圖片佔掉名額
-
-
-ASK_MODEL = "The steps depend on the model. Which model is it?"      # 存進對話紀錄的字；畫面上照介面語言顯示
+    end = None
+    for ev in agent.run(user, q, s, hist, scope, should_stop, can_ask):
+        if ev["type"] == "_end":
+            end = ev
+        else:
+            yield ev
+    desk, final = end["desk"], end["final"]
+    if not end["asked"] and final["answer"]:
+        yield {"type": "token", "t": final["answer"]}          # 核對過號碼才送出，所以是一次整段
+    yield {"type": "_end", "final": final, "groups": [desk.group(i + 1) for i in range(len(desk.seen))], "steps": end["steps"], "asked": end["asked"], "total": round(time.time() - t0, 2)}
 
 
 def answers_which(conv_id, q, about=None):
-    """這一句是不是在回答「是哪一台」。是的話回傳原本的問題，不是就回傳 None。
+    """這一句是不是在回答助理剛才的反問。是的話回傳原本的問題，不是就回傳 None。
 
     about：點了按鈕，帶著是哪一則問的。自己打字的，看上一則是不是在問型號：只打了一兩個字，或講到列出的型號而且不是另一個問句。
     """
@@ -590,53 +401,39 @@ def ask(user, conv_id, q, scope=None, scope_label=None, pick_cid=None, about=Non
     new = conv_id is None
     if new:
         conv_id = db.ex("INSERT INTO conversations(user_id, title, updated) VALUES(?, ?, ?)", (user["id"], q[:80], db.now()))
-    hist, prev_q, sticky = history_for(conv_id, s["memN"])
+    hist, prev_q = history_for(conv_id, s["memN"])
     said, first_q = q, None if new or pick_cid is not None else answers_which(conv_id, q, about)
     if first_q:                       # 回答了是哪一台：把型號加回原本的問題，當成一個完整的新問題
-        q, hist, prev_q, sticky = f"{first_q} ({q})", [], None, []
+        q, hist, prev_q = f"{first_q} ({q})", [], None
     umid = db.ex("INSERT INTO messages(conv_id, role, text, state, created, meta) VALUES(?, 'user', ?, 'done', ?, ?)", (conv_id, said, db.now(), json.dumps({"scope": scope_label})))
     yield {"type": "conv", "conv_id": conv_id, "title": q[:80] if new else None}
     with _stop_lock:
         STOP.discard(conv_id)
 
-    t0 = time.time()
-    topk, rounds = s["topk"], (s["fbRounds"] if s["fbOn"] else 0)
-    rewritten = None
-    if s["memRewrite"] and hist:      # 先請模型把追問改寫成完整的問題（多問一次模型）
-        yield {"type": "stage", "k": "rewrite"}
-        rewritten = (ollama.chat(s["chatModel"], REWRITE, "\n".join(f"{m['role']}: {m['content']}" for m in hist[-4:]) + f"\nuser: {q}", s["numCtx"], 0) or "").strip().splitlines()[0:1]
-        rewritten = rewritten[0][:300] if rewritten else None
-    yield {"type": "stage", "k": "search"}
-    ranked = retrieve(user, q, topk * (1 + rounds), scope, prev_q, sticky, rewritten)
-    yield {"type": "found", **_where(ranked[:topk])}
-
-    end, which = None, []
-    for ev in answer_rounds(q, ranked, s, t0, hist, lambda: _stopping(conv_id), can_ask=not first_q, **extras(user, q, s, scope, prev_q, rewritten)):
+    t0, shown_at, end = time.time(), None, None
+    for ev in answer(user, q, s, hist, scope, prev_q, lambda: _stopping(conv_id), can_ask=not first_q):
         if ev["type"] == "_end":
             end = ev
-        else:
-            yield ev
-    final, hits, groups, log, shown_at, text_shown = (end[k] for k in ("final", "hits", "groups", "log", "shown_at", "text_shown"))
-    which = end.get("which") or []
+            continue
+        if ev["type"] == "token" and shown_at is None:
+            shown_at = time.time() - t0
+        yield ev
+    from . import agent
+    final, groups, steps, asked = end["final"], end["groups"], end["steps"], end["asked"]
 
-    if final is None:       # 完全沒有可用的段落
-        answer, state, sources, stats = NOT_FOUND, "notfound", [], {"rounds_used": 0, "ttft": None}
-        yield {"type": "token", "t": answer}
-    else:
-        answer = split_cites(final["answer"] if not final["stopped"] else text_shown, len(hits))
-        nf = said_not_found(answer)
-        state = "stopped" if final["stopped"] else ("askmodel" if which else "notfound" if nf else "done")
-        if which:
-            answer = ASK_MODEL
-        cited = {int(n) for n in re.findall(r"\[(\d+)\]", answer)}
-        sources = [] if state in ("notfound", "askmodel") else [dict(source_view(c, i + 1, parts), cited=(i + 1) in cited) for i, (c, parts) in enumerate(groups)]
-        if sources and not any(x["cited"] for x in sources) and state == "done":
-            for x in sources:      # 模型作答了卻沒有標出處：把交給它的段落都列出來
-                x["cited"] = True
-        stats = {"rounds_used": len(log), "ttft": round(shown_at, 2) if shown_at is not None else None, "total": round(time.time() - t0, 2),
-                 "words_per_s": final.get("words_per_s"), "prompt_tokens": final.get("prompt_tokens"), "truncated": final.get("truncated"), "rewritten": rewritten,
-                 "memory": len(hist), "neighbors": s["ctxNeighbors"], "more": next((x["more"] for x in log if x["more"]), None),
-                 "fixed": any(h.get("fix") for h, _ in groups)}
+    text = split_cites(final["answer"], len(groups))
+    state = "stopped" if final["stopped"] else "askmodel" if asked else "notfound" if said_not_found(text) and len(text) < 80 else "done"
+    if asked:
+        text = asked["question"]
+    # 只列回答裡真的標出來的來源，照出現的順序重新編號
+    order = list(dict.fromkeys(int(n) for n in re.findall(r"\[(\d+)\]", text) if 1 <= int(n) <= len(groups))) if state == "done" else []
+    if state == "done" and not order:          # 有回答卻沒標編號：列出寫著答案裡那些號碼的地方
+        keys = [k for _, k in agent.codes_in(text)]
+        order = [i + 1 for i, g in enumerate(groups) if any(k in agent.squash(g["text"]) for k in keys)][:3]
+    text = re.sub(r"\[(\d+)\]", lambda m: f"[{order.index(int(m.group(1))) + 1}]" if int(m.group(1)) in order else m.group(0), text)
+    sources = [dict(source_view(groups[n - 1], i + 1), cited=True) for i, n in enumerate(order)]
+    stats = {"ttft": round(shown_at, 2) if shown_at is not None else None, "total": end["total"], "looks": len([x for x in steps if x["tool"] != "check"]), "steps": steps[:20],
+             "prompt_tokens": final.get("prompt_tokens"), "truncated": final.get("truncated"), "memory": len(hist), "blocked": final.get("blocked"), "fixed": any(g.get("fix") for g in groups)}
     items, choices, links, links_ask = [], [], [], False
     if state != "stopped" and s["itemMode"] != "off":
         yield {"type": "stage", "k": "items"}
@@ -650,26 +447,26 @@ def ask(user, conv_id, q, scope=None, scope_label=None, pick_cid=None, about=Non
             stats["find_q"] = expand(q, s.get("synonyms"))
             last = db.one("SELECT meta FROM messages WHERE conv_id = ? AND role = 'bot' ORDER BY id DESC LIMIT 1", (conv_id,))
             pending = [x["cid"] for x in ((json.loads(last["meta"] or "{}") or {}).get("choices") or [])] if last and s["memN"] > 0 else []
-            items, choices, took, img_top = related_items(user, q, answer, s, scope, ctx=ctx, pick_cid=pick_cid, pending=pending)
+            items, choices, took, img_top = related_items(user, q, text, s, scope, ctx=ctx, pick_cid=pick_cid, pending=pending)
             links, links_ask, took2, link_top = ([], False, 0.0, None) if pick_cid is not None else related_links(user, q, s, scope)
             if img_top is not None and link_top is not None and link_top > img_top:
                 items, choices = [], []          # 最符合的是連結、不是圖：不出圖
             stats["items_s"] = round(took + took2, 2)
         except ollama.OllamaError:
             items, choices, links, links_ask = [], [], [], False          # 出圖失敗不影響回答
-    if which:
-        choices, links_ask = [], False          # 已經在問型號了，不要同時再問另一個問題
-    ask_meta = {"q": q, "models": which} if which else None
+    if asked:
+        choices, links_ask = [], False          # 已經在反問了，不要同時再問另一個問題
+    ask_meta = {"q": q, "models": asked["options"]} if asked else None
     if not db.one("SELECT id FROM conversations WHERE id = ?", (conv_id,)):     # 回答途中這則對話被刪掉了：不再存回去
-        yield {"type": "done", "message": {"id": None, "role": "bot", "text": answer, "state": "stopped", "sources": [], "stats": stats, "items": [], "choices": [], "links": [], "links_ask": False}}
+        yield {"type": "done", "message": {"id": None, "role": "bot", "text": text, "state": "stopped", "sources": [], "stats": stats, "items": [], "choices": [], "links": [], "links_ask": False}}
         return
     if first_q:
         stats["asked"] = q                      # 完整的問題（原本的問題＋型號），按「答案不對」時帶入
     stats["total_with_items"] = round(time.time() - t0, 2)
     if state in ("done", "askmodel") and pick_cid is None and not first_q:
         record_question(q)       # 只把答得出來的問題放進推薦；點候選送出的型號不算
-    mid = db.ex("INSERT INTO messages(conv_id, role, text, state, sources, stats, created, meta) VALUES(?, 'bot', ?, ?, ?, ?, ?, ?)", (conv_id, answer, state, json.dumps(sources), json.dumps(stats), db.now(), json.dumps({"items": items, "choices": choices, "links": links, "links_ask": links_ask, "which": ask_meta})))
+    mid = db.ex("INSERT INTO messages(conv_id, role, text, state, sources, stats, created, meta) VALUES(?, 'bot', ?, ?, ?, ?, ?, ?)", (conv_id, text, state, json.dumps(sources), json.dumps(stats), db.now(), json.dumps({"items": items, "choices": choices, "links": links, "links_ask": links_ask, "which": ask_meta})))
     cids = dict.fromkeys([x["cid"] for x in sources] + [x["cid"] for x in items])     # 附上的品項圖也記下來，之後才打得開（權限檢查同一套）
     db.many("INSERT INTO msg_sources(message_id, chunk_id, user_id) VALUES(?, ?, ?)", [(mid, cid, user["id"]) for cid in cids])
     db.ex("UPDATE conversations SET updated = ? WHERE id = ?", (db.now(), conv_id))
-    yield {"type": "done", "message": {"id": mid, "role": "bot", "text": answer, "state": state, "sources": sources, "stats": stats, "items": items, "choices": choices, "links": links, "links_ask": links_ask, "which": ask_meta}}
+    yield {"type": "done", "message": {"id": mid, "role": "bot", "text": text, "state": state, "sources": sources, "stats": stats, "items": items, "choices": choices, "links": links, "links_ask": links_ask, "which": ask_meta}}

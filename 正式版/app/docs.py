@@ -311,10 +311,12 @@ def edit_item(doc_id, item, caption, background=True):
         t.join()
 
 
-def reprocess(recut):
-    """設定改了之後重新處理現有文件。recut 為真時重切再比對（PDF 和 Word）；否則只重做比對。"""
+def reprocess(recut, only=None):
+    """設定改了之後重新處理現有文件。recut 為真時重切再比對（PDF 和 Word）；否則只重做比對。only：只處理這幾份。"""
     s = db.settings()
     for d in db.q("SELECT d.id, d.name, d.kind, v.id AS ver_id, v.path, v.cut, v.caption FROM docs d JOIN versions v ON v.id = d.active_ver WHERE v.status = 'ready'"):
+        if only is not None and d["id"] not in only:
+            continue
         if recut and d["kind"] == "pdf":
             data = open(d["path"], "rb").read()
             doc = Doc(data, d["name"], s["fxSize"], s["fxOver"], s["maxWords"])
@@ -328,6 +330,13 @@ def reprocess(recut):
             db.ex("UPDATE versions SET status = 'processing', progress = 20 WHERE id = ?", (d["ver_id"],))
             threading.Thread(target=_run, args=(d["ver_id"], d["id"], lambda prog: None), daemon=True).start()
     rebuild_index()
+
+
+def reread_old():
+    """更新後第一次啟動：舊版讀過的 PDF 沒有存每一頁的內容，也可能把左右兩欄讀混了。在背景用新的讀法重讀一次，讀好之前先用舊的。"""
+    old = [r["id"] for r in db.q("SELECT d.id FROM docs d JOIN versions v ON v.id = d.active_ver WHERE d.kind = 'pdf' AND v.status = 'ready' AND NOT EXISTS (SELECT 1 FROM pages p WHERE p.ver_id = v.id)")]
+    if old:
+        threading.Thread(target=reprocess, args=(True, old), daemon=True).start()
 
 
 def list_docs():

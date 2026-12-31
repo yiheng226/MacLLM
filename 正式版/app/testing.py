@@ -1,12 +1,11 @@
-"""測試頁（管理員）：請較大的模型依一份文件出題，再把題目整批拿去問，統計找得到幾題、答得出幾題。
+"""測試頁（管理員）：請較大的模型依一份文件出題，再把題目整批拿去問，統計有幾題讀到對的那一頁、答得出幾題。
 
-提問走的是和提問頁同一條路：找資料用 chat.retrieve（範圍只選這一份文件），回答用 chat.answer_rounds。
-差別只有三點：每一題各自獨立（不帶記憶）、不存進對話紀錄、不顯示回答的文字。
+提問走的是和提問頁同一條路（chat.answer，範圍只選這一份文件）。
+差別只有四點：每一題各自獨立（不帶記憶）、不反問、不存進對話紀錄、不顯示回答的文字。
 """
 import random
 import re
 import statistics
-import time
 from pathlib import Path
 
 from . import chat, db, docs, ollama
@@ -114,36 +113,20 @@ def run(user, doc_id, questions):
     s = db.settings()
     if not s["chatModel"]:
         raise ollama.OllamaError("No answer model has been chosen. Choose one in Settings.")
-    topk, rounds = s["topk"], (s["fbRounds"] if s["fbOn"] else 0)
-    depth = topk * (1 + rounds)
-    yield {"type": "start", "n": len(questions), "topk": topk, "rounds": rounds, "depth": depth}
+    yield {"type": "start", "n": len(questions)}
     rows = []
     for i, x in enumerate(questions):
-        t0 = time.time()
-        ranked = chat.retrieve(user, x["q"], depth, [doc_id])
-        rank = None
-        if x["page"] is not None:      # 正確的段落排第幾名：第一個含有那一頁的段落
-            rank = next((k + 1 for k, c in enumerate(ranked) if x["page"] in c["pages"]), None)
         end = None
-        for ev in chat.answer_rounds(x["q"], ranked, s, t0, **chat.extras(user, x["q"], s, [doc_id])):
+        for ev in chat.answer(user, x["q"], s, scope=[doc_id]):
             if ev["type"] == "_end":
                 end = ev
-        final, log = end["final"], end["log"]
-        not_found = final is None or chat.said_not_found(final["answer"])
-        first_nf = not log or log[0]["not_found"]
-        later = first_nf and not not_found                      # 第一輪說找不到，往下找之後卻作答了
-        expect_nf = x["page"] is None
-        row = {"type": "row", "i": i, "rank": rank, "not_found": not_found, "ok": not_found == expect_nf, "rounds_used": len(log),
-               "rescued": later and not expect_nf,              # 有答案的題目被救回
-               "made_up_later": later and expect_nf,            # 文件沒有的題目因為往下找而多編
-               "ttft": round(end["shown_at"], 1) if end["shown_at"] is not None else None, "total": round(time.time() - t0, 1)}
+        not_found, expect_nf = chat.said_not_found(end["final"]["answer"]), x["page"] is None
+        read = None if expect_nf else any(x["page"] in c["pages"] for c in end["groups"])          # 它查到的東西裡有沒有對的那一頁
+        row = {"type": "row", "i": i, "read": read, "not_found": not_found, "ok": not_found == expect_nf, "looks": len([k for k in end["steps"] if k["tool"] != "check"]), "total": round(end["total"], 1)}
         rows.append((x, row))
         yield row
     has = [r for x, r in rows if x["page"] is not None]
     non = [r for x, r in rows if x["page"] is None]
-    mid = lambda k: round(statistics.median([r[k] for _, r in rows if r[k] is not None] or [0]), 1)
-    yield {"type": "summary", "n": len(rows), "n_answerable": len(has), "n_none": len(non), "topk": topk, "rounds": rounds,
-           "top1": sum(1 for r in has if r["rank"] == 1), "in_topk": sum(1 for r in has if r["rank"] and r["rank"] <= topk),
-           "answered": sum(1 for r in has if r["ok"]), "refused": sum(1 for r in non if r["ok"]),
-           "n_fallback": sum(1 for _, r in rows if r["rounds_used"] > 1), "rescued": sum(1 for _, r in rows if r["rescued"]), "made_up_later": sum(1 for _, r in rows if r["made_up_later"]),
-           "ttft": mid("ttft"), "total": mid("total")}
+    mid = lambda k: round(statistics.median([r[k] for _, r in rows] or [0]), 1)
+    yield {"type": "summary", "n": len(rows), "n_answerable": len(has), "n_none": len(non), "read": sum(1 for r in has if r["read"]),
+           "answered": sum(1 for r in has if r["ok"]), "refused": sum(1 for r in non if r["ok"]), "looks": mid("looks"), "total": mid("total")}

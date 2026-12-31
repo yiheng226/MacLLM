@@ -654,19 +654,19 @@ const T = {
     tqHelp:"The expected page is the page the question was written from. Questions the document cannot answer are written from the section headings only, so read them once before asking: one of them may happen to be covered somewhere.",
     tqS2:"2. Ask them all", tqS2Sub:"Each question goes through the same steps as a question on the Ask page with only this document selected. Nothing is saved to conversations.",
     tqEmpty:"Questions appear here after step 1.", tqAsk:"Ask all", tqAskAgain:"Ask all again", tqAsking:(a,b)=>`Asking question <b>${a} / ${b}</b>`,
-    tqColQ:"Question", tqColPage:"Expected page", tqColRank:"Right passage ranked", tqColAns:"Answer", tqColFb:"Looked further", tqColFirst:"First word", tqColTotal:"Whole answer",
-    tqPage:l=>`Page ${l}`, tqNotIn:"Not in the document", tqNa:"n/a", tqRank:k=>`No. ${k}`, tqNoRank:d=>`Not in the first ${d}`, tqWait:"Waiting", tqNow:"Asking…",
+    tqColQ:"Question", tqColPage:"Expected page", tqColRead:"Right page read", tqColAns:"Answer", tqColLooks:"Look-ups", tqYes:"Yes", tqNo:"No", tqS3Sub:(a,b)=>`${a} answerable, ${b} not in the document.`, tqReadOk:"Right page read", tqLooksMid:"Look-ups per question, middle value", tqColTotal:"Whole answer",
+    tqPage:l=>`Page ${l}`, tqNotIn:"Not in the document", tqNa:"n/a", tqWait:"Waiting", tqNow:"Asking…",
     tqAnswered:"Answered", tqSaidNf:"Said not found", tqOkNf:"Correctly said not found", tqMadeUp:"Made up an answer",
-    tqFbNo:"Not needed", tqFbOff:"Turned off", tqFbNone:"Nothing further to look at", tqFbRescued:r=>`${r} ${r===1?"round":"rounds"}: rescued`, tqFbMade:r=>`${r} ${r===1?"round":"rounds"}: made up after looking further`, tqFbStill:r=>`${r} ${r===1?"round":"rounds"}: still not found`,
-    tqS3:"3. Results", tqS3Sub:(a,b,k,r)=>`${a} answerable, ${b} not in the document. Passages given to the model per question: ${k}. `+(r?`Looks further up to ${r} ${r===1?"round":"rounds"}.`:"Looking further is turned off."),
-    tqOf:n=>`of ${n}`, tqTop1:"Right passage ranked first", tqTopk:k=>`Right passage within the first ${k}`, tqAnsOk:"Answerable questions answered", tqRefOk:"Questions not in the document correctly refused",
-    tqUsed:"Questions that looked further", tqRescued:"Rescued by looking further", tqMade:"Made up an answer after looking further", tqFirstMid:"First word, middle value", tqTotalMid:"Whole answer, middle value",
+    
+    tqS3:"3. Results", 
+    tqOf:n=>`of ${n}`, tqAnsOk:"Answerable questions answered", tqRefOk:"Questions not in the document correctly refused",
+    tqTotalMid:"Whole answer, middle value",
     tqNoDocs:"No PDF is ready to test. Add one in Documents and wait for processing to finish.", tqNoModel:"No model is installed for writing questions.", tqNoChat:"No answer model has been chosen. Choose one in Settings before asking.",
     tabSettings:"Settings", setLead:"These settings apply to everyone. Only administrators can see this page.",
     setModels:"Models", setChat:"Answer model", setEmb:"Matching model", setCtx:"Reading length (tokens)", setCtxHelp:"How much the answer model can read at once. Too small and passages get cut off; larger uses more memory.", setConn:"Model service connected",
-    setFind:"Finding passages", setMode:"How to search", modeKw:"Keywords", modeEmb:"Matching", modeBoth:"Both together", setTopk:"Passages per question",
-    setFb:"When the answer is “not found”, look further down the list", setFbShort:"Look further when not found", setFbRounds:"How many more rounds",
-    setFbHelp:(k,r)=>`With ${k} passages per question and ${r} more ${r===1?"round":"rounds"}, the assistant also tries ranks ${k+1} to ${k*(1+r)} before saying “not found”.`,
+    setFind:"Finding passages", setMode:"How to search", modeKw:"Keywords", modeEmb:"Matching", modeBoth:"Both together", setTopk:"Passages per search", setTopkHelp:"The assistant searches by itself, as many times as it needs. This is how many passages each search brings back.",
+    
+    
     setCut:"Cutting documents", setCutDefault:"Method preselected when a file is added", cutAuto:"Follow the suggestion from the file check", setFx:"Fixed length: words per chunk", setOver:"Overlap in words", setMax:"Longest chunk in words",
     setCutHelp:"The method is chosen for each file when it is added. Changing the preselected method does not change files already added.",
     setCite:"Showing sources", citeSide:"Open beside the answer", citeSideHelp:"Numbers in the answer open the page in a panel on the right. Keeps the conversation short.",
@@ -741,9 +741,9 @@ const T = {
     tabTest:"Ujian",
     tabSettings:"Tetapan", setLead:"Tetapan ini digunakan untuk semua orang. Hanya pentadbir boleh melihat halaman ini.",
     setModels:"Model", setChat:"Model jawapan", setEmb:"Model padanan", setCtx:"Panjang bacaan (token)", setCtxHelp:"Jumlah yang boleh dibaca oleh model jawapan sekali gus. Terlalu kecil, petikan akan terpotong; lebih besar menggunakan lebih banyak memori.", setConn:"Perkhidmatan model disambungkan",
-    setFind:"Mencari petikan", setMode:"Cara mencari", modeKw:"Kata kunci", modeEmb:"Padanan", modeBoth:"Kedua-duanya", setTopk:"Petikan bagi setiap soalan",
-    setFb:"Apabila jawapan ialah “tidak dijumpai”, cari lebih jauh dalam senarai", setFbShort:"Cari lebih jauh apabila tidak dijumpai", setFbRounds:"Berapa pusingan lagi",
-    setFbHelp:(k,r)=>`Dengan ${k} petikan bagi setiap soalan dan ${r} pusingan lagi, pembantu turut mencuba kedudukan ${k+1} hingga ${k*(1+r)} sebelum menjawab “tidak dijumpai”.`,
+    setFind:"Mencari petikan", setMode:"Cara mencari", modeKw:"Kata kunci", modeEmb:"Padanan", modeBoth:"Kedua-duanya", setTopk:"Petikan bagi setiap carian", setTopkHelp:"Pembantu mencari sendiri, seberapa kerap yang perlu. Ini ialah bilangan petikan yang dibawa balik oleh setiap carian.",
+    
+    
     setCut:"Memotong dokumen", setCutDefault:"Kaedah yang dipilih awal apabila fail ditambah", cutAuto:"Ikut cadangan daripada semakan fail", setFx:"Panjang tetap: perkataan setiap keratan", setOver:"Pertindihan dalam perkataan", setMax:"Keratan terpanjang dalam perkataan",
     setCutHelp:"Kaedah dipilih bagi setiap fail semasa ia ditambah. Menukar kaedah pilihan awal tidak mengubah fail yang sudah ditambah.",
     setCite:"Memaparkan sumber", citeSide:"Buka di sebelah jawapan", citeSideHelp:"Nombor dalam jawapan membuka halaman dalam panel di sebelah kanan. Perbualan kekal pendek.",
@@ -798,9 +798,9 @@ Object.assign(T.en,{
   fakeHeads:n=>`${n} headings were found, but they do not look like real headings.`, longPages:w=>`Pages average ${w} words, too long for one chunk each.`,
   whyHeadingDense:(n,r,m)=>`No table of contents. ${n} headings were found. They are very dense, so short sections were merged: ${r} sections became ${m} chunks.`,
   estReal:(n,w)=>`${n} ${n===1?"chunk":"chunks"}, ${w} words on average`, noText:"No text can be read from this PDF. It may be a scan. It cannot be processed.", tocFrom:{outline:"from PDF bookmarks",printed:"from the printed contents"},
-  setNb:"Neighbouring chunks to include", setNbHelp:"For each passage found, also give the assistant this many chunks before and after it from the same file, so that steps or tables cut in two arrive whole. 0 turns this off. Each step makes answers slower to start.",
+  
   setMem:"Memory", setMemN:"Earlier messages to include", setMemHelp:"How many earlier messages of the same conversation the assistant reads with each question. 0 turns memory off. More messages make the first word slower.",
-  setMemRewrite:"Rewrite follow-up questions before searching", setMemRewriteHelp:"Asks the model to turn a follow-up such as “and for thin paper?” into a full question first. Finds more, but every question needs one more model call.",
+  
   ollamaDown:"Model service not reachable", noModels:"(none found)", warnEmbReal:n=>`The matching model or search method changed, so ${n} ${n===1?"file":"files"} must be matched again.`, warnCutReal:n=>`The cutting numbers changed, so ${n} ${n===1?"document":"documents"} must be cut and matched again.`,
   pageOf:(a,b)=>`Cited page ${a} of ${b}`, related:"Passages given to the assistant", errLabel:"Could not answer",
   chooseBtn:"Choose file", noFile:"No file chosen", fileTypes:"PDF, PNG or JPG.",
@@ -814,8 +814,8 @@ Object.assign(T.en,{
   scNeed:"Choose at least one file to ask a question.", scLooked:"Looked in", scNoFiles:"There are no files you can search yet.",
   accLead:"Choose a person, then tick the folders and files they may use. Ticking a folder includes files added to it later. A new user starts with everything ticked.", accCan:(n,t)=>`Can see ${n} of ${t} ${t===1?"file":"files"}.`, accWhole:"Whole folder", accWholeTip:"Files added to this folder later are included", accAll:"All manuals", accCount:(n,t)=>`${n} of ${t} files`,
   noAccess:"You no longer have access to this file.", cantShow:"This source can no longer be shown.",
-  pgSent:"Sent", pgRewrite:"Understanding the question", pgSearch:"Searching the manuals", pgFound:n=>`Found ${n} ${n===1?"passage":"passages"}`, pgNone:"Found no passages", pgRead:"Reading the passages", pgWrite:"Writing",
-  pgMore:(a,b)=>a===b?`Not there. Looking at rank ${a}`:`Not there. Looking at ranks ${a} to ${b}`, pgPages:(p,i)=>[p.length?`${p.length===1?"page":"pages"} ${p.join(", ")}`:"",i?`${i} ${i===1?"image":"images"}`:""].filter(Boolean).join(", "),
+  pgSent:"Sent", pgThink:"Thinking", pgLook:(k,w,m)=>k==="open_page"?`Reading page ${w}${m?` of ${m}`:""}`:k==="list_manuals"?"Looking through the list of manuals":`Looking for “${w}”${m?` in ${m}`:""}`, 
+  
   del:"Delete", delTitle:n=>`Delete ${n}?`, delBody:"The file and everything prepared from it will be removed. This cannot be undone. Earlier conversations that cited it will show that the file was removed.", removed:"This file has been removed.",
   pvPage:(a,b)=>`Page ${a} of ${b}`, pvPrinted:l=>`printed page ${l}`, pvPrev:"Previous page", pvNext:"Next page", pvRank:n=>`Rank ${n}`, pvLater:"Used only when looking further"
 });
@@ -827,9 +827,9 @@ Object.assign(T.ms,{
   fakeHeads:n=>`${n} tajuk dijumpai, tetapi tidak kelihatan seperti tajuk sebenar.`, longPages:w=>`Purata ${w} perkataan setiap halaman, terlalu panjang untuk satu keratan.`,
   whyHeadingDense:(n,r,m)=>`Tiada senarai kandungan. ${n} tajuk dijumpai. Tajuk sangat padat, jadi bahagian pendek digabungkan: ${r} bahagian menjadi ${m} keratan.`,
   estReal:(n,w)=>`${n} keratan, purata ${w} perkataan`, noText:"Tiada teks boleh dibaca daripada PDF ini. Mungkin ia imbasan. Ia tidak dapat diproses.", tocFrom:{outline:"daripada penanda buku PDF",printed:"daripada kandungan bercetak"},
-  setNb:"Keratan bersebelahan untuk disertakan", setNbHelp:"Bagi setiap petikan yang dijumpai, berikan juga kepada pembantu sebanyak ini keratan sebelum dan selepasnya daripada fail yang sama, supaya langkah atau jadual yang terpotong tiba dengan lengkap. 0 mematikannya. Setiap peningkatan melambatkan permulaan jawapan.",
+  
   setMem:"Memori", setMemN:"Mesej terdahulu untuk disertakan", setMemHelp:"Bilangan mesej terdahulu dalam perbualan yang sama yang dibaca oleh pembantu bagi setiap soalan. 0 mematikan memori. Lebih banyak mesej melambatkan perkataan pertama.",
-  setMemRewrite:"Tulis semula soalan susulan sebelum mencari", setMemRewriteHelp:"Meminta model menukar soalan susulan kepada soalan penuh dahulu. Menjumpai lebih banyak, tetapi setiap soalan memerlukan satu panggilan model tambahan.",
+  
   ollamaDown:"Perkhidmatan model tidak dapat dicapai", noModels:"(tiada dijumpai)", warnEmbReal:n=>`Model padanan atau cara mencari telah ditukar, jadi ${n} fail mesti dipadankan semula.`, warnCutReal:n=>`Nombor pemotongan telah ditukar, jadi ${n} dokumen mesti dipotong dan dipadankan semula.`,
   pageOf:(a,b)=>`Halaman dipetik ${a} daripada ${b}`, related:"Petikan yang diberikan kepada pembantu", errLabel:"Tidak dapat menjawab",
   chooseBtn:"Pilih fail", noFile:"Tiada fail dipilih", fileTypes:"PDF, PNG atau JPG.",
@@ -843,8 +843,8 @@ Object.assign(T.ms,{
   scNeed:"Pilih sekurang-kurangnya satu fail untuk bertanya.", scLooked:"Dicari dalam", scNoFiles:"Belum ada fail yang boleh anda cari.",
   accLead:"Pilih seorang pengguna, kemudian tandakan folder dan fail yang boleh digunakannya. Menandakan folder termasuk fail yang ditambah kemudian. Pengguna baharu bermula dengan semua ditanda.", accCan:(n,t)=>`Boleh melihat ${n} daripada ${t} fail.`, accWhole:"Seluruh folder", accWholeTip:"Fail yang ditambah ke folder ini kemudian turut disertakan", accAll:"Semua manual", accCount:(n,t)=>`${n} daripada ${t} fail`,
   noAccess:"Anda tidak lagi mempunyai akses kepada fail ini.", cantShow:"Sumber ini tidak dapat dipaparkan lagi.",
-  pgSent:"Dihantar", pgRewrite:"Memahami soalan", pgSearch:"Mencari dalam manual", pgFound:n=>`${n} petikan dijumpai`, pgNone:"Tiada petikan dijumpai", pgRead:"Membaca petikan", pgWrite:"Menulis",
-  pgMore:(a,b)=>a===b?`Tiada di situ. Melihat kedudukan ${a}`:`Tiada di situ. Melihat kedudukan ${a} hingga ${b}`, pgPages:(p,i)=>[p.length?`halaman ${p.join(", ")}`:"",i?`${i} imej`:""].filter(Boolean).join(", "),
+  pgSent:"Dihantar", pgThink:"Berfikir", pgLook:(k,w,m)=>k==="open_page"?`Membaca halaman ${w}${m?` dalam ${m}`:""}`:k==="list_manuals"?"Melihat senarai manual":`Mencari “${w}”${m?` dalam ${m}`:""}`, 
+  
   del:"Padam", delTitle:n=>`Padam ${n}?`, delBody:"Fail ini dan semua yang disediakan daripadanya akan dibuang. Tindakan ini tidak boleh dibatalkan. Perbualan terdahulu yang memetiknya akan menunjukkan bahawa fail telah dibuang.", removed:"Fail ini telah dibuang.",
   pvPage:(a,b)=>`Halaman ${a} daripada ${b}`, pvPrinted:l=>`halaman bercetak ${l}`, pvPrev:"Halaman sebelumnya", pvNext:"Halaman seterusnya", pvRank:n=>`Kedudukan ${n}`, pvLater:"Digunakan hanya apabila mencari lebih jauh"
 });
@@ -874,11 +874,11 @@ Object.assign(T.en,{caption:"Description", itBrand:"Brand", itModel:"Model", itD
   impTable:"Table (.csv or .xlsx)", impPics:"Pictures (PNG or JPG, choose several at once)", impTemplate:"Download a blank table", impChoose:"Choose", impNoTable:"Choose a table first.", impNoPics:"Choose the pictures first.",
   impCheck:"Check", impRow:"Row", impFile:"File", impStatus:"Status", impOk:"Ready", impMissing:"No picture with this file name was chosen.", impUnknown:c=>`Columns not used: ${c}`,
   impGo:n=>`Import ${n} ${n===1?"item":"items"}`, impBack:"Back", impRunning:(a,b)=>`Importing ${a} of ${b}…`, impDone:(a,b)=>`${a} imported, ${b} skipped.`, impNone:"No row is ready to import.",
-  amAsk:"The steps depend on the model. Which model is it?", amType:"Not in the list? Type the model name.", fixBtn:"Wrong answer", fixTitle:"Correct this answer", fixEdit:"Check this correction", fixQ:"Question", fixQHelp:"Write it so that it makes sense on its own, for example with the model number.", fixA:"Correct answer", fixFind:"Find it in the manual", fixFindAgain:"Find again", fixFinding:"Looking…",
+  amType:"Not in the list? Type your answer.", fixBtn:"Wrong answer", fixTitle:"Correct this answer", fixEdit:"Check this correction", fixQ:"Question", fixQHelp:"Write it so that it makes sense on its own, for example with the model number.", fixA:"Correct answer", fixFind:"Find it in the manual", fixFindAgain:"Find again", fixFinding:"Looking…",
   fixPick:"Which part of the manual is right?", fixNow:"Chosen now", fixLookAt:"Choose one to see the page.", fixNone:"None of these. I will choose it myself", fixNoOpts:"Nothing close was found.", fixDocFind:"Find a file", fixDocNone:"No file with that name.", fixDocChange:"Choose another file", fixPage:"Page", fixPageOf:n=>`of ${n}`, fixPageBad:"There is no such page.",
   fixDraw:"Drag a box around the right part of the page.", fixRedraw:"Drag again to change the box.", fixPart:"Choose the right part.", fixSend:"Send", fixSave:"Save and use", fixSending:"Sending…", fixSent:"Sent. It will be used after an administrator agrees.", fixSaved:"Saved. It is used from now on.", fixNeedA:"Type the correct answer.", fixNeedQ:"Type the question.",
   fixAdmin:"Corrections", fixAdminLead:"Answers that people marked as wrong. A correction is used for the same or a very similar question after you agree to it.", fixEmpty:"No corrections yet.", fixWait:"Waiting", fixOn:"In use", fixWaitN:n=>`${n} waiting`, fixWas:"The answer was", fixGone:"The file has been removed, so this is no longer used.", fixAgree:"Agree and use", fixLook:"View or change", fixDelTitle:"Delete this correction?", fixDelBody:"It will no longer be used for answers.", fixDone:"Deleted.",
-  pgMoreFix:"Found the problem. Looking up what to do about it",
+  
   sugAdmin:"Suggested questions", sugAdminLead:"Questions that were answered are suggested to everyone as they type, most asked first. Delete any that should not be suggested.", sugFind:"Find", sugTimes:n=>`asked ${n}×`, sugEmpty:"No suggested questions yet.", setItemGap:"Pictures this close count as a tie (%)",
   setItemGapHelp:"If other pictures are within this much of the closest one, no picture is shown. The assistant lists them and asks which one is meant."});
 Object.assign(T.ms,{caption:"Keterangan", itBrand:"Jenama", itModel:"Model", itDesc:"Keterangan",
@@ -906,15 +906,15 @@ Object.assign(T.ms,{caption:"Keterangan", itBrand:"Jenama", itModel:"Model", itD
   impTable:"Jadual (.csv atau .xlsx)", impPics:"Gambar (PNG atau JPG, pilih beberapa sekali gus)", impTemplate:"Muat turun jadual kosong", impChoose:"Pilih", impNoTable:"Pilih jadual dahulu.", impNoPics:"Pilih gambar dahulu.",
   impCheck:"Semak", impRow:"Baris", impFile:"Fail", impStatus:"Status", impOk:"Sedia", impMissing:"Tiada gambar dengan nama fail ini dipilih.", impUnknown:c=>`Lajur tidak digunakan: ${c}`,
   impGo:n=>`Import ${n} item`, impBack:"Kembali", impRunning:(a,b)=>`Mengimport ${a} daripada ${b}…`, impDone:(a,b)=>`${a} diimport, ${b} dilangkau.`, impNone:"Tiada baris yang sedia untuk diimport.",
-  amAsk:"Langkahnya berbeza mengikut model. Model yang mana satu?", amType:"Tiada dalam senarai? Taip nama model.", fixBtn:"Jawapan salah", fixTitle:"Betulkan jawapan ini", fixEdit:"Semak pembetulan ini", fixQ:"Soalan", fixQHelp:"Tulis supaya soalan ini jelas dengan sendirinya, contohnya dengan nombor model.", fixA:"Jawapan yang betul", fixFind:"Cari dalam manual", fixFindAgain:"Cari semula", fixFinding:"Sedang mencari…",
+  amType:"Tiada dalam senarai? Taip jawapan anda.", fixBtn:"Jawapan salah", fixTitle:"Betulkan jawapan ini", fixEdit:"Semak pembetulan ini", fixQ:"Soalan", fixQHelp:"Tulis supaya soalan ini jelas dengan sendirinya, contohnya dengan nombor model.", fixA:"Jawapan yang betul", fixFind:"Cari dalam manual", fixFindAgain:"Cari semula", fixFinding:"Sedang mencari…",
   fixPick:"Bahagian manual yang mana betul?", fixNow:"Pilihan sekarang", fixLookAt:"Pilih satu untuk melihat halamannya.", fixNone:"Tiada yang betul. Saya akan pilih sendiri", fixNoOpts:"Tiada bahagian yang hampir ditemui.", fixDocFind:"Cari fail", fixDocNone:"Tiada fail dengan nama itu.", fixDocChange:"Pilih fail lain", fixPage:"Halaman", fixPageOf:n=>`daripada ${n}`, fixPageBad:"Halaman itu tidak wujud.",
   fixDraw:"Seret untuk melukis kotak pada bahagian yang betul.", fixRedraw:"Seret sekali lagi untuk mengubah kotak.", fixPart:"Pilih bahagian yang betul.", fixSend:"Hantar", fixSave:"Simpan dan guna", fixSending:"Sedang menghantar…", fixSent:"Dihantar. Ia akan digunakan selepas pentadbir bersetuju.", fixSaved:"Disimpan. Ia digunakan mulai sekarang.", fixNeedA:"Taip jawapan yang betul.", fixNeedQ:"Taip soalan.",
   fixAdmin:"Pembetulan", fixAdminLead:"Jawapan yang ditandakan salah oleh pengguna. Pembetulan digunakan untuk soalan yang sama atau sangat serupa selepas anda bersetuju.", fixEmpty:"Belum ada pembetulan.", fixWait:"Menunggu", fixOn:"Digunakan", fixWaitN:n=>`${n} menunggu`, fixWas:"Jawapan asal", fixGone:"Fail ini telah dibuang, jadi pembetulan ini tidak lagi digunakan.", fixAgree:"Setuju dan guna", fixLook:"Lihat atau ubah", fixDelTitle:"Padam pembetulan ini?", fixDelBody:"Ia tidak akan digunakan lagi untuk jawapan.", fixDone:"Dipadam.",
-  pgMoreFix:"Masalah ditemui. Sedang mencari cara mengatasinya",
+  
   sugAdmin:"Soalan dicadangkan", sugAdminLead:"Soalan yang telah dijawab dicadangkan kepada semua orang semasa menaip, yang paling kerap ditanya dahulu. Padam yang tidak patut dicadangkan.", sugFind:"Cari", sugTimes:n=>`ditanya ${n}×`, sugEmpty:"Belum ada soalan dicadangkan.", setItemGap:"Gambar sedekat ini dikira seri (%)",
   setItemGapHelp:"Jika gambar lain berada dalam lingkungan ini daripada yang paling hampir, tiada gambar ditunjukkan. Pembantu menyenaraikannya dan bertanya yang mana satu."});
 
-function tqFresh(){ return {opt:null,doc:null,model:null,n:20,none:5,gen:null,note:null,qs:null,qdoc:null,run:null,res:[],meta:null,sum:null}; }
+function tqFresh(){ return {opt:null,doc:null,model:null,n:20,none:5,gen:null,note:null,qs:null,qdoc:null,run:null,res:[],sum:null}; }
 const S={lang:"en",phase:"loading",me:null,view:"ask",citeMode:"side",docs:[],convs:[],conv:null,msgs:[],busy:false,round:null,open:null,side:window.innerWidth>860,draft:"",scope:"",modal:null,err:null,
   users:[],manuals:[],folders:[],fold:[],cur:null,fview:(()=>{try{return localStorage.getItem("fview")||"icons";}catch(_){return "icons";}})(),fopen:new Set(),menu:null,drag:null,toast:null,upq:[],upTotal:0,upAuto:false,upSkipped:0,scopeSel:null,scopeOpen:false,scopeFind:"",acc:{people:[],total:0,user:null,view:null,from:null},poll:null,pv:null,set:null,setDraft:null,setTried:false,setSavedFlash:false,tq:tqFresh()};
 const t=k=>T[S.lang][k];
@@ -1132,18 +1132,13 @@ function bodyText(m){   /* 回答的文字：分段，並把 [1] 這種標記換
   const has=new Set((m.sources||[]).map(x=>x.n));
   return m.text.replace(/\[\s*(\d+(?:\s*(?:,|，|、|;|；|&|and)\s*\d+)+)\s*\]/gi,(all,g)=>g.split(/\s*(?:,|，|、|;|；|&|and)\s*/i).map(n=>`[${n}]`).join("")).split(/\n+/).filter(x=>x.trim()).map(p=>`<p>${esc(p).replace(/\[(\d+)\]/g,(all,n)=>has.has(+n)&&m.id?`<button class="cite" ${dead(m.sources.find(x=>x.n===+n)||{})&&S.citeMode!=="always"?"disabled":""} data-act="${S.citeMode==="always"?"jump":"open"}" data-m="${m.id}" data-n="${n}" aria-pressed="${isOpen(m,+n)}" aria-label="${t("openSrc")} ${n}">${n}</button>`:all)}</p>`).join("");
 }
-function progNew(){ return [{k:"sent",state:"done"},{k:"search",state:"active"},{k:"read",state:"todo"},{k:"write",state:"todo"}]; }
-function progEvent(m,o){   /* 把後端回報的進度套到清單上 */
-  const P=m.prog, at=k=>P.findIndex(s=>s.k===k&&s.state!=="done"), act=i=>P.forEach((s,j)=>{ if(j<i&&s.state!=="done") s.state="done"; if(j===i) s.state="active"; });
-  if(o.type==="stage"&&o.k==="rewrite"){ P.splice(1,0,{k:"rewrite",state:"active"}); P[2].state="todo"; }
-  else if(o.type==="stage"&&o.k==="search"){ act(at("search")); }
-  else if(o.type==="found"){ const i=P.findIndex(s=>s.k==="search"); P[i]={k:"found",state:"done",n:o.n,pages:o.pages,images:o.images}; if(o.n) act(at("read")); }
-  else if(o.type==="more"){ const w=P.findIndex(s=>s.k==="write"); P.forEach((s,j)=>{ if(j<w) s.state="done"; }); P.splice(w,0,{k:"morefix",state:"done",pages:o.pages,images:o.images},{k:"read",state:"active"}); }
-  else if(o.type==="round"&&o.round>1){ const w=P.findIndex(s=>s.k==="write"); P.forEach((s,j)=>{ if(j<w) s.state="done"; }); P.splice(w,0,{k:"more",state:"done",from:o.from,to:o.to,pages:o.pages,images:o.images},{k:"read",state:"active"}); }
+function progNew(){ return [{k:"sent",state:"done"},{k:"think",state:"active"}]; }
+function progEvent(m,o){   /* 助理每查一次，就在清單上多一行 */
+  if(o.type==="look") m.prog.splice(m.prog.length-1,0,{k:"look",state:"done",tool:o.tool,what:o.what,manual:o.manual});
 }
 function progHTML(m){
-  const label=s=>s.k==="sent"?t("pgSent"):s.k==="rewrite"?t("pgRewrite"):s.k==="search"?t("pgSearch"):s.k==="found"?(s.n?t("pgFound")(s.n):t("pgNone")):s.k==="more"?t("pgMore")(s.from,s.to):s.k==="morefix"?t("pgMoreFix"):s.k==="read"?t("pgRead"):t("pgWrite");
-  return `<div class="pg" role="status">${m.prog.map(s=>{ const sub=(s.k==="found"||s.k==="more"||s.k==="morefix")?t("pgPages")(s.pages||[],s.images||0):""; return `<div class="row ${s.state}"><span class="ic">${s.state==="done"?"✓":s.state==="active"?'<span class="spin"></span>':""}</span><span>${esc(label(s))}${sub?`<small>${esc(sub)}</small>`:""}</span></div>`; }).join("")}</div>`;
+  const label=s=>s.k==="sent"?t("pgSent"):s.k==="look"?t("pgLook")(s.tool,s.what,s.manual):t("pgThink");
+  return `<div class="pg" role="status">${m.prog.map(s=>`<div class="row ${s.state}"><span class="ic">${s.state==="done"?"✓":'<span class="spin"></span>'}</span><span>${esc(label(s))}</span></div>`).join("")}</div>`;
 }
 function msgHTML(m){
   if(m.role==="user") return `<div class="msg user" id="m${m.key}"><div class="bubble">${esc(m.text)}</div>${m.scope?`<div class="scopetag">${t("scLooked")}: ${esc(m.scope)}</div>`:""}</div>`;
@@ -1151,7 +1146,7 @@ function msgHTML(m){
   if(m.state==="searching") body=progHTML(m);
   else if(m.state==="error") body=`<div class="notfound"><b>${t("errLabel")}</b>${esc(m.text)}</div>`;
   else if(m.state==="notfound") body=`<div class="notfound"><b>${t("nfTitle")}</b>${t("nfBody")}</div>${itemsHTML(m)}${choicesHTML(m)}${linksHTML(m)}`;
-  else if(m.state==="askmodel"){ const w=m.which||{models:[]}; body=`<p>${t("amAsk")}</p><div class="chips">${w.models.map(x=>`<button class="btn small" data-act="pickmodel" data-m="${m.id}" data-label="${esc(x)}">${esc(x)}</button>`).join("")}</div><p class="fixnote">${t("amType")}</p>${itemsHTML(m)}${linksHTML(m)}`; }
+  else if(m.state==="askmodel"){ const w=m.which||{models:[]}; body=`<p>${esc(m.text)}</p><div class="chips">${w.models.map(x=>`<button class="btn small" data-act="pickmodel" data-m="${m.id}" data-label="${esc(x)}">${esc(x)}</button>`).join("")}</div><p class="fixnote">${t("amType")}</p>${itemsHTML(m)}${linksHTML(m)}`; }
   else { body=bodyText(m);
     if(m.state==="stopped") body+=`<p class="stoppednote">${t("stopped")}</p>`;
     if(m.state==="done"&&m.id){ const srcs=cited(m);
@@ -1193,7 +1188,7 @@ async function ask(text,pick,about){
   try{ await stream("/api/ask",{conv_id:S.conv,q:text,scope,scope_label:scopeLabelTxt,pick_cid:pick==null?null:pick,about:about==null?null:about},o=>{
       if(o.type==="conv"){ if(S.msgs===mine) S.conv=o.conv_id; S.asking=o.conv_id; }
       else if(o.type==="stage"&&o.k==="items"){ bot.itemsWait=true; if(bot.state==="streaming") updateMsg(bot); }
-      else if(o.type==="stage"||o.type==="found"||o.type==="round"||o.type==="more"){ if(bot.state==="searching"){ progEvent(bot,o); updateMsg(bot); } }
+      else if(o.type==="look"){ if(bot.state==="searching"){ progEvent(bot,o); updateMsg(bot); } }
       else if(o.type==="token"){ bot.state="streaming"; bot.text+=o.t; updateMsg(bot); }
       else if(o.type==="done"){ Object.assign(bot,o.message,{itemsWait:false}); updateMsg(bot); } });
   }catch(e){ bot.state="error"; bot.text=e.message; updateMsg(bot); }
@@ -1335,7 +1330,7 @@ function analyseHTML(M){   /* 上傳後的分析：數字來自後端，說明�
 }
 
 /* ---------- 管理：設定 ---------- */
-const SET_LABEL={chatModel:"setChat",embModel:"setEmb",numCtx:"setCtx",mode:"setMode",topk:"setTopk",fbOn:"setFbShort",fbRounds:"setFbRounds",ctxNeighbors:"setNb",memN:"setMemN",memRewrite:"setMemRewrite",cutDefault:"setCutDefault",fxSize:"setFx",fxOver:"setOver",maxWords:"setMax",citeMode:"setCite",itemMode:"setItems",itemSim:"setItemSim",itemGap:"setItemGap",synonyms:"setSyn",lanAccess:"setLanOn"};
+const SET_LABEL={chatModel:"setChat",embModel:"setEmb",numCtx:"setCtx",mode:"setMode",topk:"setTopk",memN:"setMemN",cutDefault:"setCutDefault",fxSize:"setFx",fxOver:"setOver",maxWords:"setMax",citeMode:"setCite",itemMode:"setItems",itemSim:"setItemSim",itemGap:"setItemGap",synonyms:"setSyn",lanAccess:"setLanOn"};
 async function loadSettings(){ S.set=await api("GET","/api/settings"); S.setDraft={...S.set.settings}; S.setTried=false; S.sugFind=""; await loadFixes(); await loadSug(); }
 async function loadSug(){ S.sugAll=(await api("GET","/api/suggest/all?q="+encodeURIComponent(S.sugFind||""))).items; }
 const sugAdminRows=()=>S.sugAll&&S.sugAll.length?`<ul class="sugadmin">${S.sugAll.map(x=>`<li><span>${esc(x.text)}</span><small>${t("sugTimes")(x.n)}</small><button class="btn small danger" data-act="sugdel" data-text="${esc(x.text)}">${t("del")}</button></li>`).join("")}</ul>`:`<p class="sethelp">${t("sugEmpty")}</p>`;
@@ -1348,14 +1343,12 @@ function setReprocess(){ const ch=setChanged(), d=S.setDraft, o=S.set.settings, 
   const emb=d.mode!=="kw"&&!!d.embModel&&(ch.includes("embModel")||o.mode==="kw"||!o.embModel);
   const cut=["fxSize","fxOver","maxWords"].some(k=>ch.includes(k));
   if(cut&&S.set.n_pdf) out.push(t("warnCutReal")(S.set.n_pdf)); if(emb&&S.set.n_docs) out.push(t("warnEmbReal")(S.set.n_docs)); return out; }
-const okNum=k=>{ const d=S.setDraft, R=S.set.ranges; return Number.isInteger(d[k])&&d[k]>=R[k][0]&&d[k]<=R[k][1]; };
-const setFbHelpHTML=()=>S.setDraft.fbOn&&okNum("topk")&&okNum("fbRounds")?`<p class="sethelp">${t("setFbHelp")(S.setDraft.topk,S.setDraft.fbRounds)}</p>`:"";
 const setWarnHTML=()=>{ const re=setReprocess(); return re.length?`<div class="setwarn" role="status"><b>${t("setWarn")}</b><ul>${re.map(x=>`<li>${x}</li>`).join("")}</ul>${t("warnKeep")}</div>`:""; };
 const setStateText=()=>{ const bad=S.setTried?setBad():[]; return bad.length?t("setErr"):setChanged().length?t("setDirty"):S.setSavedFlash?t("setSaved"):t("setClean"); };
 function syncSettings(){ const bad=S.setTried?setBad():[]; document.querySelectorAll('.setcard input[type=number]').forEach(i=>i.classList.toggle("bad",bad.includes(i.dataset.k)));
   { const si=document.getElementById("synin"), sb=document.getElementById("synbad"); if(si){ si.classList.toggle("bad",bad.includes("synonyms")); sb.hidden=!bad.includes("synonyms"); } }
   const sv=document.getElementById("setSave"), st=document.getElementById("setState"); if(!sv) return; sv.disabled=!setChanged().length; st.textContent=setStateText(); st.className=bad.length?"err":"";
-  document.getElementById("fbHelp").innerHTML=setFbHelpHTML(); document.getElementById("setWarnBox").innerHTML=setWarnHTML(); }
+  document.getElementById("setWarnBox").innerHTML=setWarnHTML(); }
 function lanHTML(){
   const d=S.setDraft, L=S.set.lan||{open:false,urls:[]};
   if(!d.lanAccess) return L.open?`<p class="sethelp">${t("setLanPending")}</p>`:"";
@@ -1365,16 +1358,16 @@ function lanHTML(){
 function viewSettings(){
   if(!S.set) return `<p>${t("loading")}…</p>`;
   const d=S.setDraft, R=S.set.ranges, bad=S.setTried?setBad():[], dirty=setChanged().length>0;
-  const num=k=>`<label class="field"><span>${t(SET_LABEL[k])}</span><input type="number" data-change="set" data-k="${k}" value="${Number.isNaN(d[k])?"":d[k]}" min="${R[k][0]}" max="${R[k][1]}" class="${bad.includes(k)?"bad":""}" ${k==="fbRounds"&&!d.fbOn?"disabled":""}><small>${t("range")(R[k][0],R[k][1])}</small></label>`;
+  const num=k=>`<label class="field"><span>${t(SET_LABEL[k])}</span><input type="number" data-change="set" data-k="${k}" value="${Number.isNaN(d[k])?"":d[k]}" min="${R[k][0]}" max="${R[k][1]}" class="${bad.includes(k)?"bad":""}"><small>${t("range")(R[k][0],R[k][1])}</small></label>`;
   const sel=(k,opts)=>`<label class="field"><span>${t(SET_LABEL[k])}</span><select data-change="set" data-k="${k}">${opts.map(([v,l])=>`<option value="${esc(v)}" ${d[k]===v?"selected":""}>${esc(l)}</option>`).join("")}</select></label>`;
   const models=(k,list)=>{ const all=list.includes(d[k])||!d[k]?list:[d[k]].concat(list); return sel(k,all.length?all.map(m=>[m,m]):[["",t("noModels")]]); };
-  const ck=(k,help)=>`<label class="ck setck"><input type="checkbox" data-change="set" data-k="${k}" ${d[k]?"checked":""}><span>${t(SET_LABEL[k]==="setFbShort"?"setFb":SET_LABEL[k])}</span></label>${help?`<p class="sethelp">${t(help)}</p>`:""}`;
+  const ck=(k,help)=>`<label class="ck setck"><input type="checkbox" data-change="set" data-k="${k}" ${d[k]?"checked":""}><span>${t(SET_LABEL[k])}</span></label>${help?`<p class="sethelp">${t(help)}</p>`:""}`;
   return `<h1>${t("tabSettings")}</h1><p class="lead">${t("setLead")}</p>${errLine()}
   <div class="setgrid">
     <section class="setcard"><h2>${t("setModels")}</h2><p class="conn"><span class="badge ${S.set.ollama.ok?"ok":""}" ${S.set.ollama.ok?"":'style="color:var(--red)"'}>${S.set.ollama.ok?t("setConn"):t("ollamaDown")}</span></p>${S.set.ollama.ok?"":`<p class="err">${esc(S.set.ollama.error||"")}</p>`}
       ${models("chatModel",S.set.models.chat)}${models("embModel",S.set.models.emb)}${num("numCtx")}<p class="sethelp">${t("setCtxHelp")}</p></section>
-    <section class="setcard"><h2>${t("setFind")}</h2>${sel("mode",[["kw",t("modeKw")],["emb",t("modeEmb")],["both",t("modeBoth")]])}${num("topk")}${ck("fbOn")}${num("fbRounds")}<div id="fbHelp">${setFbHelpHTML()}</div>${num("ctxNeighbors")}<p class="sethelp">${t("setNbHelp")}</p></section>
-    <section class="setcard"><h2>${t("setMem")}</h2>${num("memN")}<p class="sethelp">${t("setMemHelp")}</p>${ck("memRewrite","setMemRewriteHelp")}</section>
+    <section class="setcard"><h2>${t("setFind")}</h2>${sel("mode",[["kw",t("modeKw")],["emb",t("modeEmb")],["both",t("modeBoth")]])}${num("topk")}<p class="sethelp">${t("setTopkHelp")}</p></section>
+    <section class="setcard"><h2>${t("setMem")}</h2>${num("memN")}<p class="sethelp">${t("setMemHelp")}</p></section>
     <section class="setcard"><h2>${t("setCite")}</h2><div class="cutopts" role="radiogroup" aria-label="${t("setCite")}">${[["side","citeSide","citeSideHelp"],["always","citeAlways","citeAlwaysHelp"]].map(([v,a,b])=>`<label class="cutopt ${d.citeMode===v?"on":""}"><input type="radio" name="citeMode" value="${v}" data-change="set" data-k="citeMode" ${d.citeMode===v?"checked":""}><span><b>${t(a)}</b><small>${t(b)}</small></span></label>`).join("")}</div></section>
     <section class="setcard"><h2>${t("setItems")}</h2><div class="cutopts" role="radiogroup" aria-label="${t("setItems")}">${[["match","itemMatch","itemMatchHelp"],["off","itemOff","itemOffHelp"]].map(([v,a,b])=>`<label class="cutopt ${d.itemMode===v?"on":""}"><input type="radio" name="itemMode" value="${v}" data-change="set" data-k="itemMode" ${d.itemMode===v?"checked":""}><span><b>${t(a)}</b><small>${t(b)}</small></span></label>`).join("")}</div>
       ${d.itemMode==="match"?`${num("itemSim")}<p class="sethelp">${t("setItemSimHelp")}</p>${num("itemGap")}<p class="sethelp">${t("setItemGapHelp")}</p>`:""}
@@ -1542,34 +1535,30 @@ function viewTest(){
   let s2;
   if(!Q.qs) s2=`<section class="tq-card"><h2>${tx("tqS2")}</h2><p class="tq-dim" style="margin:0">${tx("tqEmpty")}</p></section>`;
   else{
-    const ran=Q.res.length>0||!!Q.run, M=Q.meta||{};
-    const fb=r=>{ const k=r.rounds_used-1;
-      if(k>0) return r.rescued?`<td class="tq-yes">${tx("tqFbRescued")(k)}</td>`:r.made_up_later?`<td class="tq-no">${tx("tqFbMade")(k)}</td>`:`<td>${tx("tqFbStill")(k)}</td>`;
-      return `<td class="tq-dim">${tx(!r.not_found?"tqFbNo":M.rounds?"tqFbNone":"tqFbOff")}</td>`; };
+    const ran=Q.res.length>0||!!Q.run;
     const rows=Q.qs.map((x,i)=>{ const r=Q.res[i], now=Q.run&&Q.run.done===i, none=x.page===null;
-      const cells=!ran?"":r?`<td class="nw ${none?"tq-dim":r.rank&&r.rank<=M.topk?"tq-yes":r.rank?"":"tq-no"}">${none?tx("tqNa"):r.rank?tx("tqRank")(r.rank):tx("tqNoRank")(M.depth)}</td>
-          <td class="${r.ok?"tq-yes":"tq-no"}">${tx(none?(r.not_found?"tqOkNf":"tqMadeUp"):(r.not_found?"tqSaidNf":"tqAnswered"))}</td>${fb(r)}
-          <td class="n mono">${r.ttft===null?"–":r.ttft.toFixed(1)+" s"}</td><td class="n mono">${r.total.toFixed(1)} s</td>`
-        :`<td class="tq-dim" colspan="5">${tx(now?"tqNow":"tqWait")}</td>`;
+      const cells=!ran?"":r?`<td class="nw ${none?"tq-dim":r.read?"tq-yes":"tq-no"}">${tx(none?"tqNa":r.read?"tqYes":"tqNo")}</td>
+          <td class="${r.ok?"tq-yes":"tq-no"}">${tx(none?(r.not_found?"tqOkNf":"tqMadeUp"):(r.not_found?"tqSaidNf":"tqAnswered"))}</td>
+          <td class="n mono">${r.looks}</td><td class="n mono">${r.total.toFixed(1)} s</td>`
+        :`<td class="tq-dim" colspan="4">${tx(now?"tqNow":"tqWait")}</td>`;
       return `<tr class="${now?"now":""}"><td class="n">${i+1}</td><td>${esc(x.q)}</td><td class="nw">${none?`<span class="tq-dim">${tx("tqNotIn")}</span>`:esc(tx("tqPage")(x.label))}</td>${cells}</tr>`; }).join("");
     s2=`<section class="tq-card"><h2>${tx("tqS2")} <small>${tx("tqS2Sub")}</small></h2>
       ${o.ready?"":`<p class="err">${tx("tqNoChat")}</p>`}
       <div class="tq-act" style="margin:0 0 12px"><button type="button" class="btn primary" data-act="tqrun" ${busy||!o.ready?"disabled":""}>${tx(Q.res.length?"tqAskAgain":"tqAsk")}</button>
         ${Q.run?`${meter(Q.run.done,Q.qs.length)}<span class="tq-status" role="status">${tx("tqAsking")(Math.min(Q.run.done+1,Q.qs.length),Q.qs.length)}</span>`:""}</div>
-      <div class="tq-wrap"><table class="grid"><thead><tr><th>#</th><th>${tx("tqColQ")}</th><th>${tx("tqColPage")}</th>${ran?["tqColRank","tqColAns","tqColFb","tqColFirst","tqColTotal"].map(k=>`<th>${tx(k)}</th>`).join(""):""}</tr></thead><tbody>${rows}</tbody></table></div></section>`;
+      <div class="tq-wrap"><table class="grid"><thead><tr><th>#</th><th>${tx("tqColQ")}</th><th>${tx("tqColPage")}</th>${ran?["tqColRead","tqColAns","tqColLooks","tqColTotal"].map(k=>`<th>${tx(k)}</th>`).join(""):""}</tr></thead><tbody>${rows}</tbody></table></div></section>`;
   }
   let s3="";
   if(Q.sum){ const m=Q.sum, st=(v,of,label,cls)=>`<div class="tq-stat ${cls||""}"><b>${v}${of!==null?` <small>${tx("tqOf")(of)}</small>`:""}</b><span>${label}</span></div>`;
-    s3=`<section class="tq-card"><h2>${tx("tqS3")} <small>${tx("tqS3Sub")(m.n_answerable,m.n_none,m.topk,m.rounds)}</small></h2><div class="tq-sum">
-      ${m.n_answerable?st(m.top1,m.n_answerable,tx("tqTop1"))+st(m.in_topk,m.n_answerable,tx("tqTopk")(m.topk))+st(m.answered,m.n_answerable,tx("tqAnsOk"),m.answered===m.n_answerable?"good":""):""}
+    s3=`<section class="tq-card"><h2>${tx("tqS3")} <small>${tx("tqS3Sub")(m.n_answerable,m.n_none)}</small></h2><div class="tq-sum">
+      ${m.n_answerable?st(m.read,m.n_answerable,tx("tqReadOk"))+st(m.answered,m.n_answerable,tx("tqAnsOk"),m.answered===m.n_answerable?"good":""):""}
       ${m.n_none?st(m.refused,m.n_none,tx("tqRefOk"),m.refused===m.n_none?"good":"bad"):""}
-      ${st(m.n_fallback,m.n,tx("tqUsed"))}${st(m.rescued,null,tx("tqRescued"),m.rescued?"good":"")}${st(m.made_up_later,null,tx("tqMade"),m.made_up_later?"bad":"good")}
-      ${st(m.ttft.toFixed(1)+" s",null,tx("tqFirstMid"))}${st(m.total.toFixed(1)+" s",null,tx("tqTotalMid"))}</div></section>`; }
+      ${st(m.looks,null,tx("tqLooksMid"))}${st(m.total.toFixed(1)+" s",null,tx("tqTotalMid"))}</div></section>`; }
   return `<h1>${t("tabTest")}</h1><p class="lead">${tx("tqLead")}</p>${errLine()}${warn?`<p class="err" role="alert">${esc(warn)}</p>`:""}${s1}${s2}${s3}`;
 }
 async function tqGenerate(){
   const Q=S.tq; if(tqBusy()) return; const doc=Q.doc;
-  S.err=null; Q.qs=null; Q.res=[]; Q.sum=null; Q.meta=null; Q.note=null; Q.gen={done:0,n:Math.max(1,(Q.n||0)+(Q.none?1:0))}; tqDraw();
+  S.err=null; Q.qs=null; Q.res=[]; Q.sum=null; Q.note=null; Q.gen={done:0,n:Math.max(1,(Q.n||0)+(Q.none?1:0))}; tqDraw();
   try{ await stream("/api/test/generate",{doc_id:doc,model:Q.model,n:Number.isInteger(Q.n)?Q.n:-1,n_none:Number.isInteger(Q.none)?Q.none:-1},o=>{
       if(o.type==="start"||o.type==="progress"){ Q.gen={done:o.done||0,n:o.n}; }
       if(o.type==="done"){ Q.qs=o.questions; Q.qdoc=doc; Q.note=o.eligible<o.asked?tx("tqShort")(o.eligible):(o.made<Math.min(o.asked,o.eligible)||o.made_none<o.asked_none)?tx("tqFewer"):null; }
@@ -1581,7 +1570,6 @@ async function tqRun(){
   const Q=S.tq; if(tqBusy()||!Q.qs) return;
   S.err=null; Q.res=[]; Q.sum=null; Q.run={done:0}; tqDraw();
   try{ await stream("/api/test/run",{doc_id:Q.qdoc,questions:Q.qs.map(x=>({q:x.q,page:x.page}))},o=>{
-      if(o.type==="start") Q.meta={topk:o.topk,rounds:o.rounds,depth:o.depth};
       if(o.type==="row"){ Q.res[o.i]=o; Q.run.done=o.i+1; }
       if(o.type==="summary") Q.sum=o;
       tqDraw(); }); }

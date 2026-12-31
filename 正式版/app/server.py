@@ -11,7 +11,6 @@ import time
 from pathlib import Path
 from urllib.parse import unquote
 
-import pymupdf
 from fastapi import FastAPI, Request
 from fastapi.responses import FileResponse, JSONResponse, Response, StreamingResponse
 
@@ -80,6 +79,7 @@ def restart_soon():
 docs.migrate_titles()
 access.init_existing_users()
 docs.rebuild_index()
+docs.reread_old()
 IMG_EXT = {"png": "png", "jpg": "jpg", "jpeg": "jpg"}
 
 
@@ -419,7 +419,7 @@ async def doc_test(doc_id: int, request: Request):
         return err("Type a question.")
     s = db.settings()
     try:
-        ranked = chat.retrieve(u, q, s["topk"] * (1 + (s["fbRounds"] if s["fbOn"] else 0)), [doc_id])
+        ranked = chat.retrieve(u, q, s["topk"], [doc_id])
     except ollama.OllamaError as ex:
         return err(str(ex))
     return {"hits": [{"cid": c["cid"], "rank": i + 1} for i, c in enumerate(ranked)], "topk": s["topk"]}

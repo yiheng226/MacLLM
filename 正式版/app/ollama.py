@@ -43,18 +43,22 @@ def status():
             "sizes": {m["name"]: m.get("size") or 0 for m in tags}, "base": BASE}
 
 
-def can_think(model):
-    """這個模型回答前會不會先思考（Ollama 會列出每個模型的能力）。"""
+def abilities(model):
+    """這個模型會什麼（Ollama 會列出來）：tools 是會用工具查資料，thinking 是回答前會先思考。"""
     try:
-        return "thinking" in (json.load(_open("/api/show", {"model": model}, timeout=10)).get("capabilities") or [])
+        return set(json.load(_open("/api/show", {"model": model}, timeout=10)).get("capabilities") or [])
     except OllamaError:
-        return False
+        return set()
 
 
 def pick_answer_model(st):
-    """第一次設定時選哪個回答模型：會思考的優先，好幾個就選最小的（記憶體最不會不夠）；都不會思考就選第一個。"""
-    think = [m for m in st["models"] if can_think(m)]
-    return min(think, key=lambda m: st["sizes"].get(m) or 0) if think else (st["models"][0] if st["models"] else "")
+    """第一次設定時選哪個回答模型：一定要會用工具（不然沒辦法自己查手冊），會思考的優先，好幾個就選最小的。"""
+    able = {m: abilities(m) for m in st["models"]}
+    for need in ({"tools", "thinking"}, {"tools"}):
+        fit = [m for m, a in able.items() if need <= a]
+        if fit:
+            return min(fit, key=lambda m: st["sizes"].get(m) or 0)
+    return st["models"][0] if st["models"] else ""
 
 
 def _prefix(model, kind):
@@ -96,23 +100,16 @@ def chat(model, system, user, num_ctx=8192, temperature=0.7, keep_alive="30m", m
     return out
 
 
-def fill(model, system, user, schema, num_ctx=8192, history=None, keep_alive="30m"):
-    """請模型填一張固定格式的表（schema），不先思考，所以只要一兩秒。填出來的不合格式就回傳空的。"""
-    d = json.load(_open("/api/chat", {"model": model, "stream": False, "think": False, "format": schema, "keep_alive": keep_alive,
-                                      "messages": [{"role": "system", "content": system}] + list(history or []) + [{"role": "user", "content": user}],
-                                      "options": {"temperature": 0, "num_ctx": num_ctx, "num_predict": 1500}}))
-    try:
-        out = json.loads((d.get("message") or {}).get("content") or "")
-    except ValueError:
-        return {}
-    return out if isinstance(out, dict) else {}
-
-
 def turn(model, messages, tools=None, num_ctx=8192, keep_alive="30m", should_stop=None):
     """帶著工具請模型說一次話。回傳它寫的字、想用哪些工具、花了多久。"""
     t0 = time.time()
-    resp = _open("/api/chat", {"model": model, "stream": True, "keep_alive": keep_alive, "messages": messages, **({"tools": tools} if tools else {}),
-                               "options": {"temperature": 0, "num_ctx": num_ctx, "num_predict": 3000}})
+    try:
+        resp = _open("/api/chat", {"model": model, "stream": True, "keep_alive": keep_alive, "messages": messages, **({"tools": tools} if tools else {}),
+                                   "options": {"temperature": 0, "num_ctx": num_ctx, "num_predict": 3000}})
+    except OllamaError as e:
+        if "support tools" in str(e):
+            raise OllamaError("This answer model cannot look things up in the manuals. Ask an administrator to choose another answer model in Settings, for example gemma4:e2b.")
+        raise
     text, thought, calls, end, stopped = [], [], [], {}, False
     for raw in resp:
         if should_stop and should_stop():
