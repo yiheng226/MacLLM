@@ -13,6 +13,7 @@ VER36 = "7fcfc47"
 FAKE = "假模型（照固定規則回答）"
 # 批次：編號, 日期時間, 測什麼, 機器, 模型, 程式版本, 開畫面, 有明細, 通過(沒明細時), 失敗(沒明細時), 備註
 VER51 = "f3e8c28"
+VER52 = "02f8a26"; VER55 = "8d54dc6"
 B = [
  ("B01","2026-10-04～10-07","正式版後端（帳號、文件、提問、權限、設定）",CLOUD,FAKE,"10 月打包版","否",False,119,0,"只剩總數，明細在環境更換時遺失"),
  ("B02","2026-10-04～10-07","正式版畫面（提問、出處、文件管理、權限、設定）",CLOUD,FAKE,"10 月打包版","否",False,94,0,"只剩總數，明細在環境更換時遺失"),
@@ -71,6 +72,10 @@ B = [
  ("M41","2026-12-22 11:46","問狀況沒說型號就先問是哪一台 之後的完整流程（確認沒改壞）",MAC,THINK,"cbfd998","是",True,None,None,"你說這次不跑 130 題盲測，出圖那幾段也沒跑（這次沒動到出圖）"),
  ("M42","2026-12-22 11:50","先問是哪一台（型號有沒有列齊）、點了型號只給那一台的步驟、「答案不對」沒被改壞",MAC,THINK2,"cbfd998","是（兩個視窗：管理員和 bob）",True,None,None,"每一題的回答見「解決方法(M42)」「點型號(M42)」「修正(M42)」。定案前跑過幾輪都有燈號題沒過，改了做法後重跑，這裡只記定案版本；燈號題有拿來調整過。之後（12/22 中午）決定正式用 gemma4:e2b：這裡和 M36～M41 的成績、秒數都是 gemma4:e4b 的，e2b 沒有測過"),
  ("M51","2026-12-31 21:18","讓 AI 用工具自己查手冊（換掉填表分流那一套）：五本影印機手冊＋一本洗衣機手冊，45 題、反問、追問、修正",MAC,"回答 gemma4:e4b、gemma4:e2b 各跑一次，找資料 nomic-embed-text",VER51,"是（Chrome 視窗）",True,None,None,"每一題的回答見「自己查(M51)」。定案前跑過幾輪（M43～M50）邊跑邊改，這裡只記定案版本；45 題都在那幾輪出現過，所以不能當成沒看過的題目的成績。M49、M50 的檢查太鬆（反問只看有沒有問、多列了別的機器也算對），逐題看過回答、改嚴後才跑這一輪。照你說的，130 題盲測和其他舊測試沒有跑"),
+ ("M52","2026-12-31 23:34","出圖全面測試（第十輪，調整用的題目）：換成 AI 自己查手冊之後",MAC,THINK2,VER52,"是",True,None,None,"合併前確認沒改壞。跑之前先發現兩個退步並修好：Test 頁打不開；有幾張圖剛好符合時，被「是哪一台」的反問蓋掉"),
+ ("M53","2026-12-31 23:50","描述與連結（第八輪，調整用的題目）：換成 AI 自己查手冊之後",MAC,THINK2,VER52,"是",True,None,None,"合併前確認沒改壞"),
+ ("M54","2027-01-01 00:01","先講解決方法、沒說型號先問是哪一台、點了型號只給那一台、「答案不對」：換成 AI 自己查手冊之後",MAC,THINK2,VER52,"是（兩個視窗：管理員和 bob）",True,None,None,"合併前確認沒改壞。第一次跑只有 13／20（只講原因、沒問是哪一台），修好後這一版 20／20。每一題的回答見「解決方法(M54)」「點型號(M54)」「修正(M54)」"),
+ ("M55","2027-01-01 00:35","AI 自己查手冊，和 M51 同樣 45 題（定案版，只測 e4b）",MAC,THINK2,VER55,"是",True,None,None,"M51 之後為了修 M54 的退步改過做法，所以重跑。每一題的回答見「自己查(M55)」。和 M52～M54 的版本只差一個小修正：客人講到牌子（Midea）時不再問是哪一個產品"),
  ("M14","2026-11-28 17:50","只有描述的圖能不能被叫出來、連結（網址＋描述）能不能被叫出來",MAC,"回答 phi4-mini、找資料 nomic-embed-text","f50ce5e","是",True,None,None,"跑全部測試 M12 的第三段。第一次跑發現：Mac 上的 Python 猜不出只有幾列的 CSV 用什麼分隔，整張讀不了；改成看表頭決定後重跑"),
 ]
 import json as _j0
@@ -84,6 +89,7 @@ R31 = _j0.load(open("/home/claude/macllm/測試報告/結果/M31_報告用.json"
 R36 = _j0.load(open("/home/claude/macllm/測試報告/結果/M36_報告用.json"))
 R51 = _j0.load(open("/home/claude/macllm/測試報告/結果/M51_報告用.json"))
 R42 = _j0.load(open("/home/claude/macllm/測試報告/結果/M42_報告用.json"))
+R55 = _j0.load(open("/home/claude/macllm/測試報告/結果/M55_報告用.json"))
 BQ = _j0.load(open("/home/claude/macllm/測試資料/盲測/盲測題目.json"))
 DLQ = _j0.load(open("/home/claude/macllm/測試資料/出圖測試/描述與連結題目.json"))
 B.sort(key=lambda b: b[0])   # 照批次編號排
@@ -362,6 +368,29 @@ for c in R42["fix"]["checks"]:
 for kind in dict.fromkeys(x["kind"] for x in R42["fix"]["solve"]):
     rs = [x for x in R42["fix"]["solve"] if x["kind"] == kind]; n_ = sum(x["ok"] for x in rs)
     add("M42", "先講解決方法", f"{kind} {len(rs)} 題", "全對（沒說型號的要 6 台列齊）", f"{n_} / {len(rs)} 題對", P if n_ == len(rs) else F, "見「解決方法(M42)」")
+# M52～M55：合併前
+for name, ok_ in R55["checks"]:
+    add("M52", "出圖與推薦", name, "通過", "通過" if ok_ else "沒通過", P if ok_ else F)
+n_ok = sum(r[4] for r in R55["single"]); n_t = sum(len(g) for g in R55["dialogues"]); n_d = sum(t[3] for g in R55["dialogues"] for t in g)
+add("M52", "出圖與推薦", "34 題單句判斷（調整用）", "全對", f"{n_ok} 題對", P if n_ok == 34 else F, "見「出圖單句(M52)」")
+add("M52", "出圖與推薦", f"12 組一來一回的對話（{n_t} 句，調整用）", "每一句都對", f"{n_d} 句對", P if n_d == n_t else F, "見「出圖對話(M52)」")
+for name, ok_ in R55["desc"]["checks"]:
+    add("M53", "描述與連結", name, "通過", "通過" if ok_ else "沒通過", P if ok_ else F)
+for kind, lab in (("只有描述的圖", "只有描述的圖那 8 題（圖和連結都要對）"), ("連結", "連結那 8 題（圖和連結都要對）"), ("都不該出", "4 題圖和連結都不該出")):
+    rs = [r for r, q in zip(R55["desc"]["rows"], DLQ) if q["kind"] == kind]
+    good = sum(1 for r in rs if r[3] and r[6]); bad = [f"第 {r[0]} 題" for r in rs if not (r[3] and r[6])]
+    add("M53", "描述與連結", lab, "全對", f"{good} / {len(rs)} 題對", P if good == len(rs) else F, ("錯的：" + "、".join(bad) + "，和 M38 同一題。見「描述與連結(M53)」") if bad else "")
+for c in R55["fix"]["checks"]:
+    add("M54", "先問型號" if ("點" in c["name"] and "燈" in c["name"]) or "型號" in c["name"] else "修正", c["name"], "通過", "通過" if c["ok"] else "沒通過", P if c["ok"] else F, "" if c["ok"] else c["extra"])
+for kind in dict.fromkeys(x["kind"] for x in R55["fix"]["solve"]):
+    rs = [x for x in R55["fix"]["solve"] if x["kind"] == kind]; n_ = sum(x["ok"] for x in rs)
+    add("M54", "先講解決方法", f"{kind} {len(rs)} 題", "全對（沒說型號的要 6 台列齊）", f"{n_} / {len(rs)} 題對", P if n_ == len(rs) else F, "見「解決方法(M54)」")
+for c in R55["self"]["checks"]:
+    add("M55", "其他動作", c["name"], "通過", "通過" if c["ok"] else "沒通過", P if c["ok"] else F, "" if c["ok"] else c["extra"])
+for md_, rs_ in R55["self"]["runs"].items():
+    for kind in dict.fromkeys(x["t"] for x in rs_):
+        k_ = [x for x in rs_ if x["t"] == kind]; n_ = sum(x["ok"] for x in k_)
+        add("M55", md_, f"{kind} {len(k_)} 題", "全對", f"{n_} / {len(k_)} 題對", P if n_ == len(k_) else F, "見「自己查(M55)」")
 # M51：AI 自己查手冊
 for c in R51["checks"]:
     add("M51", "其他動作", c["name"], "通過", "通過" if c["ok"] else "沒通過", P if c["ok"] else F, "" if c["ok"] else c["extra"])
@@ -461,7 +490,7 @@ REL = {"M01": ["問答"], "M02": ["問答"], "M05": ["問答"], "M07": ["問答"
        "M16": ["出圖單句(M16)", "出圖對話(M16)", "出圖試算(M16)", "推薦問題"], "M17": ["描述與連結(M17)"], "M18": ["盲測(M18)"], "M19": ["問答"],
        "M20": ["出圖單句(M20)", "出圖對話(M20)", "出圖試算(M20)", "推薦問題"], "M21": ["描述與連結(M21)"], "M22": ["盲測(M22)"], "M23": ["問答"],
        "M24": ["出圖單句(M24)", "出圖對話(M24)", "出圖試算(M24)", "推薦問題"], "M25": ["描述與連結(M25)"], "M26": ["盲測(M26)"], "M28": ["問答"],
-       "M29": ["出圖單句(M29)", "出圖對話(M29)", "出圖試算(M29)", "推薦問題"], "M30": ["描述與連結(M30)"], "M31": ["問答"], "M36": ["問答"], "M37": ["出圖單句(M37)", "出圖對話(M37)", "出圖試算(M37)", "推薦問題"], "M51": ["自己查(M51)"], "M38": ["描述與連結(M38)"], "M39": ["解決方法(M39)", "修正(M39)"], "M40": ["盲測(M40)"], "M41": ["問答"], "M42": ["解決方法(M42)", "點型號(M42)", "修正(M42)"],
+       "M29": ["出圖單句(M29)", "出圖對話(M29)", "出圖試算(M29)", "推薦問題"], "M30": ["描述與連結(M30)"], "M31": ["問答"], "M36": ["問答"], "M37": ["出圖單句(M37)", "出圖對話(M37)", "出圖試算(M37)", "推薦問題"], "M51": ["自己查(M51)"], "M52": ["出圖單句(M52)", "出圖對話(M52)", "出圖試算(M52)", "推薦問題"], "M53": ["描述與連結(M53)"], "M54": ["解決方法(M54)", "點型號(M54)", "修正(M54)"], "M55": ["自己查(M55)"], "M38": ["描述與連結(M38)"], "M39": ["解決方法(M39)", "修正(M39)"], "M40": ["盲測(M40)"], "M41": ["問答"], "M42": ["解決方法(M42)", "點型號(M42)", "修正(M42)"],
        "M32": ["出圖單句(M32)", "出圖對話(M32)", "出圖試算(M32)", "推薦問題"], "M33": ["描述與連結(M33)"],
        "M06": ["出圖比較", "出圖明細", "推薦問題"], "M08": ["出圖單句", "出圖對話", "出圖試算", "推薦問題"]}
 for r in range(3, len(B) + 3):
@@ -801,6 +830,7 @@ SH19 = item_sheets(R19, "M20", "同一批 34 題、12 組對話；這一輪拿�
 SH23 = item_sheets(R23, "M24", "同一批 34 題、12 組對話；這一輪圖改成關鍵字＋意思一起排名、最符合的看不到就不出、接著型號問「它」時機器和耗材都列（調整用的題目，分數只當參考）")
 SH28 = item_sheets(R28, "M29", "同一批 34 題、12 組對話；這一輪先去掉意思分數不到 60% 的再排名，客人的字指向其中一個就直接出（調整用的題目，分數只當參考）")
 SH36 = item_sheets(R36, "M37", "同一批 34 題、12 組對話；這一輪回答模型換成會思考的 gemma4:e4b（調整用的題目，分數只當參考）")
+SH52 = item_sheets(R55, "M52", "同一批 34 題、12 組對話；換成 AI 自己查手冊之後（調整用的題目，分數只當參考）")
 SH31 = item_sheets(R31, "M32", "同一批 34 題、12 組對話；這一輪接著型號問「它」時，耗材和機器差 5% 內就一起列（調整用的題目，分數只當參考）")
 SH16 = item_sheets(R15, "M16", "同一批 34 題、12 組對話；這一輪拿掉類別字和顏色表、型號接最後講的、AI 換標準說法（這是調整用的題目，分數只當參考）")
 
@@ -870,6 +900,8 @@ NOTES_M38 = ["這一輪回答模型換成會思考的 gemma4:e4b，和 M33 比�
  "・結果一樣：19 題對；第 11 題「哪裡下載驅動程式」連結還是只出 Windows 那個（Mac 那個差 2.7%，不算差不多）。",
  "・圖和連結是照問題找的，不看回答，所以換回答模型不影響；變的是時間。"]
 SH38_ = desc_sheet(R36, "M38", NOTES_M38)
+NOTES_M53 = ["換成 AI 自己查手冊之後，和 M38 比：", "・結果一樣：19 題對；第 11 題「哪裡下載驅動程式」連結還是只出 Windows 那個。", "・bob 的三題權限檢查都對。"]
+SH53_ = desc_sheet(R55, "M53", NOTES_M53)
 
 # ---------- M39：解決方法、修正 ----------
 def text_sheet(name, head, H, rows, widths, okc):
@@ -898,15 +930,23 @@ WS42P, E42P = text_sheet("點型號(M42)", "點型號(M42)：回答是哪一台�
 WS42B, E42B = text_sheet("修正(M42)", "修正(M42)：和 M39 同樣的檢查，確認「答案不對」沒被改壞", ["測什麼", "問題", "應該", "模型回答原文", "對嗎", "有用到修正嗎", "整段回答（秒）"],
     [(x["name"], x["q"], x["want"], x["text"], "對" if x["ok"] else "錯", "有" if x["used"] else "沒有", x["total"]) for x in R42["fix"]["fix"]], [36, 42, 20, 60, 7, 10, 10], 5)
 
-WS51, E51 = text_sheet("自己查(M51)", "自己查(M51)：讓 AI 用工具自己查手冊。五本影印機手冊（Sharp 兩本、Konica Minolta 兩本、Ricoh 一本）＋一本洗衣機手冊", ["回答模型", "類型", "問題", "一定要講到", "模型回答原文", "對嗎", "整題（秒）", "查了幾次", "出處"],
-    [(md_, x["t"], x["q"], ("要反問，按鈕剛好是 " + "、".join(x["ask"]) if x.get("ask") else "") + "、".join(" 或 ".join(g) if isinstance(g, list) else g for g in x["has"]) + ("；不能出現 " + "、".join(x["not"]) if x.get("not") else ""), x["text"][:900], "對" if x["ok"] else "錯", x["s"], x["looks"], "\n".join(x["src"][:6])) for md_, rs_ in R51["runs"].items() for x in rs_], [13, 13, 40, 28, 70, 7, 9, 8, 28], 6)
-for i_, md_ in enumerate(R51["runs"]):
-    r_ = E51 + 3 + i_
-    WS51[f"A{r_}"] = md_; WS51[f"B{r_}"] = f'=COUNTIFS(A3:A{E51},"{md_}",F3:F{E51},"對")&" / "&COUNTIF(A3:A{E51},"{md_}")&" 題對"'
-    a_ = 3 + sum(len(v) for v in list(R51["runs"].values())[:i_]); b_ = a_ + len(R51["runs"][md_]) - 1
-    WS51[f"C{r_}"] = f'="整題中間值 "&TEXT(MEDIAN(G{a_}:G{b_}),"0.0")&" 秒，最久 "&TEXT(MAX(G{a_}:G{b_}),"0.0")&" 秒"'
-for i_, t_ in enumerate(R51["notes"]):
-    WS51[f"A{E51 + 6 + i_}"] = t_; WS51.merge_cells(f"A{E51 + 6 + i_}:I{E51 + 6 + i_}"); WS51[f"A{E51 + 6 + i_}"].alignment = Alignment(wrap_text=True, vertical="top"); WS51.row_dimensions[E51 + 6 + i_].height = 34
+def self_sheet(R_, b_, more_=""):
+    W_, E_ = text_sheet(f"自己查({b_})", f"自己查({b_})：" + more_ + "讓 AI 用工具自己查手冊。五本影印機手冊（Sharp 兩本、Konica Minolta 兩本、Ricoh 一本）＋一本洗衣機手冊", ["回答模型", "類型", "問題", "一定要講到", "模型回答原文", "對嗎", "整題（秒）", "查了幾次", "出處"],
+        [(md_, x["t"], x["q"], ("要反問，按鈕剛好是 " + "、".join(x["ask"]) if x.get("ask") else "") + "、".join(" 或 ".join(g) if isinstance(g, list) else g for g in x["has"]) + ("；不能出現 " + "、".join(x["not"]) if x.get("not") else ""), x["text"][:900], "對" if x["ok"] else "錯", x["s"], x["looks"], "\n".join(x["src"][:6])) for md_, rs_ in R_["runs"].items() for x in rs_], [13, 13, 40, 28, 70, 7, 9, 8, 28], 6)
+    for i_, md_ in enumerate(R_["runs"]):
+        r_ = E_ + 3 + i_
+        W_[f"A{r_}"] = md_; W_[f"B{r_}"] = f'=COUNTIFS(A3:A{E_},"{md_}",F3:F{E_},"對")&" / "&COUNTIF(A3:A{E_},"{md_}")&" 題對"'
+        a_ = 3 + sum(len(v) for v in list(R_["runs"].values())[:i_]); b_ = a_ + len(R_["runs"][md_]) - 1
+        W_[f"C{r_}"] = f'="整題中間值 "&TEXT(MEDIAN(G{a_}:G{b_}),"0.0")&" 秒，最久 "&TEXT(MAX(G{a_}:G{b_}),"0.0")&" 秒"'
+    for i_, t_ in enumerate(R_["notes"]):
+        W_[f"A{E_ + 6 + i_}"] = t_; W_.merge_cells(f"A{E_ + 6 + i_}:I{E_ + 6 + i_}"); W_[f"A{E_ + 6 + i_}"].alignment = Alignment(wrap_text=True, vertical="top"); W_.row_dimensions[E_ + 6 + i_].height = 34
+    return W_, E_
+WS51, E51 = self_sheet(R51, "M51")
+WS55, E55 = self_sheet(R55["self"], "M55", "定案版，和 M51 同樣 45 題。")
+WS54A, E54A = text_sheet("解決方法(M54)", "解決方法(M54)：和 M39、M42 同樣 20 題，換成 AI 自己查手冊之後", ["類型", "問題", "模型回答原文（或列出的型號）", "對嗎", "補找用的字", "第一個字（秒）", "整段回答（秒）", "出處"], _solve(R55), [16, 38, 70, 7, 20, 10, 10, 34], 4)
+WS54P, E54P = text_sheet("點型號(M54)", "點型號(M54)：回答是哪一台之後，只能給那一台的步驟，提到別台就算錯", ["怎麼回答的", "一定要講到", "模型回答原文", "對嗎", "整段回答（秒）"], [(x["name"], x["want"], x["text"], "對" if x["ok"] else "錯", x["total"]) for x in R55["fix"]["pick"]], [40, 20, 80, 7, 10], 4)
+WS54B, E54B = text_sheet("修正(M54)", "修正(M54)：和 M39、M42 同樣的檢查，確認「答案不對」沒被改壞", ["測什麼", "問題", "應該", "模型回答原文", "對嗎", "有用到修正嗎", "整段回答（秒）"],
+    [(x["name"], x["q"], x["want"], x["text"], "對" if x["ok"] else "錯", "有" if x["used"] else "沒有", x["total"]) for x in R55["fix"]["fix"]], [36, 42, 20, 60, 7, 10, 10], 5)
 
 # ---------- 盲測（M18、M22）----------
 def blind_sheet(R, b, note, EXPL, cmp_title, cmp_note, qcol):
@@ -1006,10 +1046,11 @@ rows5 = [(b, no, QM06[no], ch, rk) for b, no, ch, rk in SG] + [("M08", no, QM08[
         [("M24", no, QM08[no], ch, rk if rk else "答找不到，不放進推薦") for no, ch, rk, skip in R23["suggest"]] + \
         [("M29", no, QM08[no], ch, rk if rk else "答找不到，不放進推薦") for no, ch, rk, skip in R28["suggest"]] + \
         [("M32", no, QM08[no], ch, rk if rk else "答找不到，不放進推薦") for no, ch, rk, skip in R31["suggest"]] + \
-        [("M37", no, QM08[no], ch, rk if rk else "答找不到，不放進推薦") for no, ch, rk, skip in R36["suggest"]]
+        [("M37", no, QM08[no], ch, rk if rk else "答找不到，不放進推薦") for no, ch, rk, skip in R36["suggest"]] + \
+        [("M52", no, QM08[no], ch, rk if rk else "答找不到，不放進推薦") for no, ch, rk, skip in R55["suggest"]]
 rows5 = gap(rows5)
 H5 = ["批次","題號","問題","整題幾個字","打到第幾個字出現","出現時排第幾（共 5 個）","選了之後填進框","有沒有自己送出","省下幾成打字"]
-title(ws5, "推薦問題：M06、M08、M11、M13、M16、M20、M24、M29、M32、M37 的結果（批次欄分開）", len(H5))
+title(ws5, "推薦問題：M06、M08、M11、M13、M16、M20、M24、M29、M32、M37、M52 的結果（批次欄分開）", len(H5))
 for i, h in enumerate(H5):
     c = ws5.cell(row=2, column=i + 1, value=h); c.font = hdr_font; c.fill = hdr_fill; c.alignment = Alignment(vertical="center", wrap_text=True)
 for k, row in enumerate(rows5):
@@ -1023,8 +1064,8 @@ for k, row in enumerate(rows5):
     ws5[f"I{r}"].number_format = "0%"
 e = 3 + len(rows5)
 ws5[f"A{e+1}"] = "合計"; ws5[f"A{e+1}"].font = Font(name=FONT, bold=True)
-for b_ in ("M06", "M08", "M11", "M13", "M16", "M20", "M24", "M29", "M32", "M37"):
-    rr = e + 1 + ("M06", "M08", "M11", "M13", "M16", "M20", "M24", "M29", "M32", "M37").index(b_)
+for b_ in ("M06", "M08", "M11", "M13", "M16", "M20", "M24", "M29", "M32", "M37", "M52"):
+    rr = e + 1 + ("M06", "M08", "M11", "M13", "M16", "M20", "M24", "M29", "M32", "M37", "M52").index(b_)
     ws5[f"B{rr}"] = b_
     ws5[f"E{rr}"] = f'=AVERAGEIF(A3:A{e-1},"{b_}",E3:E{e-1})'; ws5[f"E{rr}"].number_format = "0.0"
     ws5[f"F{rr}"] = f'=COUNTIFS(A3:A{e-1},"{b_}",F3:F{e-1},1)&" 題排第 1"'
@@ -1034,18 +1075,18 @@ ws5[f"A{e+13}"] = "很多題都是 How do I… 或 What is… 開頭，所以要
 for rr in (e + 12, e + 13): ws5.merge_cells(f"A{rr}:I{rr}")
 for i, w in enumerate([7, 6, 52, 10, 12, 14, 12, 12, 12]): ws5.column_dimensions[chr(65 + i)].width = w
 ws5.freeze_panes = "A3"
-fit_rows(WS39A, 2); fit_rows(WS39B, 2); fit_rows(WS42A, 2); fit_rows(WS42P, 2); fit_rows(WS42B, 2); fit_rows(WS51, 2, E51); fit_rows(ws4, 3, 25); fit_rows(ws6, 2); fit_rows(ws5, 2); fit_rows(ws7, 3); fit_rows(ws8, 2); fit_rows(ws9, 3); 
+fit_rows(WS39A, 2); fit_rows(WS39B, 2); fit_rows(WS42A, 2); fit_rows(WS42P, 2); fit_rows(WS42B, 2); fit_rows(WS51, 2, E51); fit_rows(WS55, 2, E55); fit_rows(WS54A, 2); fit_rows(WS54P, 2); fit_rows(WS54B, 2); fit_rows(ws4, 3, 25); fit_rows(ws6, 2); fit_rows(ws5, 2); fit_rows(ws7, 3); fit_rows(ws8, 2); fit_rows(ws9, 3); 
 for w18, e18_, rt_ in (SH18, SH22, SH26, SH40):
     fit_rows(w18, 23, e18_); w18.row_dimensions[rt_ + 1].height = 48
-for (w14, e14_), nts in ((SH14, NOTES_M14), (SH17, NOTES_M17), (SH20_, NOTES_M21), (SH25_, NOTES_M25), (SH30_, NOTES_M30), (SH33_, NOTES_M33), (SH38_, NOTES_M38)):
+for (w14, e14_), nts in ((SH14, NOTES_M14), (SH17, NOTES_M17), (SH20_, NOTES_M21), (SH25_, NOTES_M25), (SH30_, NOTES_M30), (SH33_, NOTES_M33), (SH38_, NOTES_M38), (SH53_, NOTES_M53)):
     fit_rows(w14, 2, e14_ + 2)
     for i in range(len(nts)): w14.row_dimensions[e14_ + 4 + i].height = 20 if i == 0 else 34
-for w10, w11, w12, e10_ in (SH11, SH13, SH16, SH19, SH23, SH28, SH31, SH36):
+for w10, w11, w12, e10_ in (SH11, SH13, SH16, SH19, SH23, SH28, SH31, SH36, SH52):
     fit_rows(w10, 2, e10_ + 6); fit_rows(w11, 2); fit_rows(w12, 3); w10.row_dimensions[e10_ + 7].height = 34
 ws7.row_dimensions[1].height = 20; ws7.row_dimensions[2].height = 34; ws9.row_dimensions[1].height = 20; ws9.row_dimensions[10].height = 18; ws9.row_dimensions[11].height = 34; ws6.row_dimensions[last+2].height = 20
 ws4.row_dimensions[2].height = 50; ws4.row_dimensions[10].height = 18; ws4.row_dimensions[25].height = 18
 for rr in (e + 12, e + 13): ws5.row_dimensions[rr].height = 34
-for w_ in (ws4, ws5, ws6, ws7, ws8, ws9, SH14[0], SH17[0], SH20_[0], SH25_[0], SH30_[0], SH33_[0], SH38_[0], SH18[0], SH22[0], SH26[0], SH40[0], WS39A, WS39B, WS42A, WS42P, WS42B, WS51) + SH11[:3] + SH13[:3] + SH16[:3] + SH19[:3] + SH23[:3] + SH28[:3] + SH31[:3] + SH36[:3]:
+for w_ in (ws4, ws5, ws6, ws7, ws8, ws9, SH14[0], SH17[0], SH20_[0], SH25_[0], SH30_[0], SH33_[0], SH38_[0], SH18[0], SH22[0], SH26[0], SH40[0], WS39A, WS39B, WS42A, WS42P, WS42B, WS51, WS55, WS54A, WS54P, WS54B, SH53_[0]) + SH11[:3] + SH13[:3] + SH16[:3] + SH19[:3] + SH23[:3] + SH28[:3] + SH31[:3] + SH36[:3] + SH52[:3]:
     w_.page_setup.orientation = "landscape"; w_.page_setup.fitToWidth = 1; w_.page_setup.fitToHeight = 0; w_.sheet_properties.pageSetUpPr.fitToPage = True
 
 import re as _re
