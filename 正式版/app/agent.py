@@ -297,11 +297,27 @@ class Desk:
         (i, kind), some = max(used.items(), key=lambda x: len(x[1]), default=((0, ""), ()))
         return (sorted(some), [t for k, t in self.chapters(i).items() if k[0] == kind]) if len(some) > 1 else None
 
+    def one_of(self, answer):
+        """回答只用了其中一個產品的手冊，別的產品也有寫到、客人又沒說是哪一個：回傳 (用了哪一個, 有寫到的全部)，沒有就回傳 None。"""
+        if self.named:
+            return None
+        used = {self.seen[n - 1]["c"]["doc_id"] for g in re.findall(r"\[([\d,\s]+)\]", answer) for x in g.split(",") if x.strip() and 0 < (n := int(x)) <= len(self.seen)}
+        have = self.product_groups()
+        mine = [name for name, ids in have.items() if ids & used]
+        return (mine, list(have)) if len(mine) == 1 and len(have) > 1 else None
+
     def products(self):
-        """這一題有哪些產品可以選：剛才找的那些字，哪幾本手冊真的有寫到。同一個產品的好幾本（維修、零件）算一個。"""
+        return list(self.product_groups())
+
+    def product_groups(self):
+        """這一題有哪些產品可以選：剛才找的那些字，哪幾本手冊真的有寫到。同一個產品的好幾本（維修、零件）算一個。{名字: 哪幾份文件}"""
         ds, ids = {d["id"]: d for d in self.manuals()}, set()
         idx = self._row_index(ds.values())
         for text in self.tried:
+            code = [set(self._places(w, ds.values())) for w in self._marked(text) if not self._is_product(w)]
+            if any(code):                                    # 有錯誤碼、零件號碼：真的寫著它的那幾本才算
+                ids |= set.union(*code)
+                continue
             c = chat.search.cover_rows(idx, text)
             top = max(c.values(), default=0)
             ids |= {i for i, v in c.items() if v >= top * 2 / 3} if top >= 2 / 3 else set()       # 哪一本都只寫到一半以下：這些字找不準，不算
@@ -314,12 +330,12 @@ class Desk:
             mine, every = code(stem(d)), code(stem(d) + " " + self.cover(d))
             g = next((g for g in groups if any(mine & e or m & every for _, m, e in g)), None)     # 檔名上的型號，另一本的檔名或封面也有
             (g.append if g else lambda x: groups.append([x]))((d, mine, every))
-        out = []
+        out = {}
         for g in groups:
             names = [re.split(r"[_\s]+", stem(d)) for d, _, _ in g]
             same = [w for w in names[0] if all(w in n for n in names)] or names[0]
-            out.append(" ".join(same)[:80])
-        return list(dict.fromkeys(out))
+            out.setdefault(" ".join(same)[:80], set()).update(d["id"] for d, _, _ in g)
+        return out
 
     def choices(self, opts):
         """模型決定要問，也寫了選項，但常常列不齊、寫錯：是在問哪一個產品的話，用手冊裡真的有的換掉。其他的選項（電壓、地區）照它寫的。"""
@@ -376,8 +392,10 @@ class Desk:
             per, how = self._all_words(str(text), ds), "All its words are together"
             total = sum(len(v) for v in per.values())
             lead = f'"{text}" is not written anywhere word for word. '
+            if not total and len(ds) < len(self.docs):       # 指定的那本沒有：整個資料庫找一遍
+                return f'"{text}" is not in the manual you chose. In the whole library: ' + self.find_text(text)
             if not total:
-                return lead + (self._elsewhere(str(text), ds) or "Try a shorter part of it, other words, or use search.")
+                return lead + "Try a shorter part of it, other words, or use search."
         else:
             how, lead = f'"{text}" is written', ""
         head = lead + f'{how} in {total} place{"s" if total > 1 else ""}: ' + ", ".join(f"{self.docs[i]['name']} ({len(v)})" for i, v in per.items()) + "."
@@ -581,10 +599,10 @@ def run(user, q, s, hist=None, scope=None, should_stop=None, can_ask=True):
                 msgs += [{"role": "assistant", "content": r["answer"]}, {"role": "user", "content": why}]
                 steps.append({"tool": "check", "args": {"not_in_manuals": bad}, "s": r["total"]})
                 continue
-            many = desk.mixed_parts(r["answer"]) if can_ask and not told and not bad else None
+            many = (desk.mixed_parts(r["answer"]) or desk.one_of(r["answer"])) if can_ask and not told and not bad and r["answer"].strip() != chat.NOT_FOUND else None
             if many:                                     # 把好幾台的內容寫成一個回答：把事實講給它聽，要問還是照答由它決定
                 told = True
-                msgs += [{"role": "assistant", "content": r["answer"]}, {"role": "user", "content": "Before this is sent: it uses the chapters " + "; ".join(many[0]) + ". The manual has these chapters: " + "; ".join(many[1][:16]) +
+                msgs += [{"role": "assistant", "content": r["answer"]}, {"role": "user", "content": "Before this is sent: it only uses what is written for " + "; ".join(many[0]) + ". The library has this for: " + "; ".join(many[1][:16]) +
                          ". The reader has not said which one they have. If the answer is not the same for every one of them, call ask_reader with all of them as the options. If the reader wanted all of them, or it is the same for every one, write the answer again."}]
                 steps.append({"tool": "check", "args": {"chapters": many[0]}, "s": r["total"]})
                 continue
