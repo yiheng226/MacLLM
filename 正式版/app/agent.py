@@ -22,7 +22,7 @@ SYSTEM = (
     "- For a code, a part number or an exact name, use find_text. For a topic or a description, use search. If one finds nothing, try the other.\n"
     "- Manuals may use other words than the reader. Try the maker's likely wording too.\n"
     "- Pay attention to which product each manual is for. If the reader names a product and no manual covers it, say that there is no manual for it. Never answer from the manual of a different product as if it were the same.\n"
-    "- If several different things fit the question, list them all with what tells them apart. If the answer depends on something the reader did not say, ask: use ask_which_product for the product, ask_reader for anything else. Ask only with these tools, never in the answer itself.\n"
+    "- If several different things fit the question, list them all with what tells them apart. If the answer depends on something the reader did not say, ask with ask_reader, never in the answer itself.\n"
     "- If the reader has a problem with a product, give what to do first, as numbered steps, and the cause after that in one sentence.\n"
     "How to write the answer:\n"
     "- After each statement put the number of the result it came from, like [3]. Put every number in its own brackets.\n"
@@ -31,7 +31,10 @@ SYSTEM = (
     f"- If the manuals do not have the answer, reply with exactly: {chat.NOT_FOUND}")
 
 
-ASK_IF = "If the reader wants to know which products something is for, answer with all of them. If the answer is different for each product, use ask_which_product instead of listing everything or picking one."
+# 放在問題旁邊才有用：放在最前面的指示裡，模型常常只照手冊那一句回答「這是什麼意思」就停了
+REMIND = ("(If something is wrong with the reader's product, they need to know what to do about it. If what you found only says what it means, look up how to fix that too, before you answer. "
+          "If the steps are written separately for each model and the reader did not say which one they have, ask with ask_reader.)")
+ASK_IF = "If the reader wants to know which products something is for, answer with all of them. If the answer is different for each product, use ask_reader instead of listing everything or picking one."
 
 
 def _tool(name, what, props, need):
@@ -44,10 +47,8 @@ T_SEARCH = _tool("search", "Find passages by meaning. Good for topics, descripti
 T_FIND = _tool("find_text", "Find every place where exactly this text is written, such as a code, a part number or a name. Reports how many places there are in each manual.", {"text": _S("The text, as short as possible."), "manual": _MAN}, ["text"])
 T_OPEN = _tool("open_page", "Read one whole page of a manual, for example to see what comes before or after a result.", {"manual": _S("The manual's name in the list."), "page": _S("The page, as given in a result.")}, ["manual", "page"])
 T_LIST = _tool("list_manuals", "List manuals whose name or cover contains these words.", {"words": _S("A brand, model or title.")}, ["words"])
-T_WHICH = _tool("ask_which_product", "Ask the reader which product they have, when the answer is different for each product and they did not say. The products to choose from are filled in for you.",
-                {"question": _S("The question, in the reader's language. Do not name any products in it.")}, ["question"])
-T_ASK = _tool("ask_reader", "Ask the reader one short question when the answer depends on something else they did not say, such as the voltage or the region.",
-              {"question": _S("The question, in the reader's language."), "options": {"type": "array", "items": {"type": "string"}, "description": "The possible answers found in the manuals."}}, ["question", "options"])
+T_ASK = _tool("ask_reader", "Ask the reader one short question when the answer depends on something they did not say, such as which product or model they have.",
+              {"question": _S("The question, in the reader's language. Do not list the options in it."), "options": {"type": "array", "items": {"type": "string"}, "description": "The possible answers, as written in the results, such as the models."}}, ["question", "options"])
 
 
 # ---------------------------------------------------------------- 照字找
@@ -255,8 +256,10 @@ class Desk:
         idx = self._row_index(ds.values())
         for text in self.tried:
             c = chat.search.cover_rows(idx, text)
-            ids |= {i for i, v in c.items() if v and v >= max(c.values()) * 2 / 3}
+            top = max(c.values(), default=0)
+            ids |= {i for i, v in c.items() if v >= top * 2 / 3} if top >= 2 / 3 else set()       # 哪一本都只寫到一半以下：這些字找不準，不算
             ids |= set(self._places(text, [d for i, d in ds.items() if i not in idx]))      # Word 這類沒有存每一列的
+        ids = ids or {x["c"]["doc_id"] for x in self.seen}
         stem = lambda d: re.sub(r"\.\w{2,5}$", "", d["name"])
         code = lambda t: {squash(w) for w in re.findall(r"[^\s_/,()]+", t) if len(squash(w)) >= 4 and re.search(r"\d", w) and re.search(r"[^\W\d_]", w)}
         groups = []
@@ -271,8 +274,18 @@ class Desk:
             out.append(" ".join(same)[:80])
         return list(dict.fromkeys(out))
 
+    def choices(self, opts):
+        """模型決定要問，也寫了選項，但常常列不齊、寫錯：是在問哪一個產品的話，用手冊裡真的有的換掉。其他的選項（電壓、地區）照它寫的。"""
+        opts = list(dict.fromkeys(opts))
+        full = self.same_kind(opts)
+        if full != opts or self.named:
+            return full
+        hit = lambda o: any(self._is_product(w) for w in self._marked(o)) or bool(self.pick(o))
+        have = self.products() if not opts or any(hit(o) for o in opts) else []
+        return have if len(have) > 1 else opts
+
     def same_kind(self, opts):
-        """模型要客人選是哪一台，但常常列不齊：它列的那幾台在手冊裡各有自己的一章時，把同一系列（PX-3250、PX-5800…）的其他章也補上。"""
+        """它列的那幾台在手冊裡各有自己的一章時，把同一系列（PX-3250、PX-5800…）的其他章也補上。"""
         code = lambda t: re.findall(r"(?<![A-Za-z0-9])([A-Za-z]{1,6})[- ]?(\d{2,5})(?![0-9])", t)
         ids, chap = {x["c"]["doc_id"] for x in self.seen}, {}
         for c in self.ix["chunks"]:
@@ -484,13 +497,14 @@ def run(user, q, s, hist=None, scope=None, should_stop=None, can_ask=True):
     desk, t0 = Desk(user, s, scope), time.time()
     ds = desk.manuals()
     lib = ("The manuals in the library:\n" + desk.listing(ds)) if len(ds) <= LIST_MAX else f"There are {len(ds)} manuals. Use list_manuals to find the right ones."
-    tools = [T_SEARCH, T_FIND, T_OPEN] + ([T_LIST] if len(ds) > LIST_MAX else []) + ([T_WHICH, T_ASK] if can_ask else [])
+    tools = [T_SEARCH, T_FIND, T_OPEN] + ([T_LIST] if len(ds) > LIST_MAX else []) + ([T_ASK] if can_ask else [])
     msgs = [{"role": "system", "content": SYSTEM + "\n\n" + lib}] + list(hist or []) + [{"role": "user", "content": q}]
     said = " ".join(m["content"] for m in hist or [])
     gone = desk.listen(q + " " + " ".join(m["content"] for m in hist or [] if m["role"] == "user"))
     gone = [w for w in gone if w.lower() in q.lower()]
+    msgs[-1]["content"] += "\n\n" + REMIND
     if gone:
-        msgs[-1] = {"role": "user", "content": q + "\n\n(Checked for you: " + ", ".join(f'"{w}"' for w in gone) + (" is" if len(gone) == 1 else " are") + " not written anywhere in any manual of this library. If that is a product, say first that there is no manual for it, and do not give another product's codes or steps for it.)"}
+        msgs[-1]["content"] += ("\n\n(Checked for you: " + ", ".join(f'"{w}"' for w in gone) + (" is" if len(gone) == 1 else " are") + " not written anywhere in any manual of this library. If that is a product, say first that there is no manual for it, and do not give another product's codes or steps for it.)")
     steps, final, asked, fixed = [], None, None, False
     limit = s["numCtx"] * 0.75
     while True:
@@ -524,21 +538,14 @@ def run(user, q, s, hist=None, scope=None, should_stop=None, can_ask=True):
         msgs.append({"role": "assistant", "content": r["answer"], "thinking": r["thought"], "tool_calls": r["raw_calls"][:4]})
         for name, args in calls:
             if name == "ask_reader" and can_ask:
-                opts = [str(x)[:80] for x in (args.get("options") or []) if str(x).strip()][:12]
-                asked = {"question": str(args.get("question") or "").strip()[:300], "options": desk.same_kind(list(dict.fromkeys(opts)))[:12]}
-                break
-            if name == "ask_which_product" and can_ask:
-                opts = desk.products()
-                if not desk.tried and len(steps) < MAX_STEPS:
+                opts = desk.choices([str(x)[:80] for x in (args.get("options") or []) if str(x).strip()])
+                if not opts and ("ask", "") not in desk.did:
+                    desk.did.add(("ask", ""))
                     steps.append({"tool": name, "args": args, "s": r["total"], "found": 0})
-                    msgs.append({"role": "tool", "tool_name": name, "content": "Look it up first, to see which products have it."})
+                    msgs.append({"role": "tool", "tool_name": name, "content": "Give the possible answers as options, as they are written in the results. If you do not know them yet, look them up first."})
                     continue
-                if len(opts) != 1:
-                    asked = {"question": str(args.get("question") or "").strip()[:300], "options": opts[:12]}
-                    break
-                steps.append({"tool": name, "args": args, "s": r["total"], "found": 0})
-                msgs.append({"role": "tool", "tool_name": name, "content": f"Only {opts[0]} has this in the library. If it covers several models and the answer is different for each, call ask_reader with those models as the options. Otherwise answer now, and say which product it is for."})
-                continue
+                asked = {"question": str(args.get("question") or "").strip()[:300], "options": opts[:12]}
+                break
             fn = {"search": desk.search, "find_text": desk.find_text, "open_page": desk.open_page, "list_manuals": desk.list_manuals}.get(name)
             k = (name, str(sorted(args.items())))
             before = len(desk.seen)

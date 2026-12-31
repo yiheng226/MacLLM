@@ -1,6 +1,6 @@
 [
  {
-  "q": "The red light stays on. What is wrong?",
+  "q": "Why does the orange light keep flashing?",
   "has": [
    "PX-3250",
    "PX-3400",
@@ -9,20 +9,55 @@
    "PX-6200",
    "PX-7100"
   ],
-  "not": [],
-  "ask": 0
+  "not": []
  },
  {
-  "q": "My printer shows an orange light, how do I fix it?",
-  "has": [],
-  "not": [],
-  "ask": 0
+  "q": "Why is the light on my printer red all the time?",
+  "has": [
+   "PX-3250",
+   "PX-3400",
+   "PX-3600",
+   "PX-5800",
+   "PX-6200",
+   "PX-7100"
+  ],
+  "not": []
  },
  {
-  "q": "Lampu merah menyala, macam mana nak baiki?",
-  "has": [],
-  "not": [],
-  "ask": 0
+  "q": "There is a solid red light on the printer. What now?",
+  "has": [
+   "PX-3250",
+   "PX-3400",
+   "PX-3600",
+   "PX-5800",
+   "PX-6200",
+   "PX-7100"
+  ],
+  "not": []
+ },
+ {
+  "q": "My printer is blinking orange",
+  "has": [
+   "PX-3250",
+   "PX-3400",
+   "PX-3600",
+   "PX-5800",
+   "PX-6200",
+   "PX-7100"
+  ],
+  "not": []
+ },
+ {
+  "q": "Lampu merah pada pencetak saya sentiasa menyala. Kenapa?",
+  "has": [
+   "PX-3250",
+   "PX-3400",
+   "PX-3600",
+   "PX-5800",
+   "PX-6200",
+   "PX-7100"
+  ],
+  "not": []
  },
  {
   "q": "How do I replace the toner?",
@@ -31,37 +66,53 @@
    "PX-6200",
    "PX-7100"
   ],
-  "not": [],
-  "ask": 0
+  "not": []
  },
  {
-  "q": "The red light on my PX-5800 stays on.",
+  "q": "Why does the orange light on my PX-5800 keep flashing?",
   "has": [
-   "toner"
+   "front door",
+   "rear door"
   ],
-  "not": [],
-  "ask": 0
+  "not": [
+   "PX-3250"
+  ]
  },
  {
-  "q": "What does error code E-07 mean?",
+  "q": "The red light on my PX-6200 stays on.",
   "has": [
-   "E-07"
+   "TN-620"
   ],
-  "not": [],
-  "ask": 0
+  "not": [
+   "TN-580"
+  ]
+ },
+ {
+  "q": "What is the meaning of E-07 on my printer?",
+  "has": [
+   "30"
+  ],
+  "not": []
+ },
+ {
+  "q": "Which toner does the PX-6200 use?",
+  "has": [
+   "TN-620"
+  ],
+  "not": []
  },
  {
   "q": "How do I change the sleep timer?",
   "has": [
-   "sleep"
+   "Power"
   ],
-  "not": [],
-  "ask": 0
+  "not": []
  },
  {
-  "q": "How many pages per minute does it print?",
-  "has": [],
-  "not": [],
-  "ask": 0
+  "q": "How long is the printer warranty?",
+  "has": [
+   "two"
+  ],
+  "not": []
  }
 ]
