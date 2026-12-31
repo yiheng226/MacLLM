@@ -1,0 +1,1997 @@
+{
+ "runs": {
+  "gemma4:e4b": [
+   {
+    "q": "D2424042 can be used in which model?",
+    "has": [
+     "C6004"
+    ],
+    "not": [
+     "C3004",
+     "SR3210"
+    ],
+    "t": "用號碼查機器",
+    "new": false,
+    "ok": true,
+    "text": "The part D2424042, which is a (EU/AA/KOR/CHN):SLEEVE:FUSING:220/240V, can be used in the models MP C4504SP/ASP/SPG/ C5504SP/ASP/ C6004SP/SPG (D240/D241/D242) [1].",
+    "state": "done",
+    "src": [
+     "MP_C6004.pdf p172,173"
+    ],
+    "s": 26.32,
+    "looks": 1,
+    "blocked": null
+   },
+   {
+    "q": "4163529301 可以用在哪个model？",
+    "has": [
+     "C361i",
+     "308e"
+    ],
+    "t": "用號碼查機器",
+    "new": false,
+    "ok": true,
+    "text": "零件号 4163529301 可用于以下型号：\n\n*   bizhub 308e [1][2][3][4][5][6][7][8][9]\n*   bizhub C336DNi/bizhub C361i [10][11][12]",
+    "state": "done",
+    "src": [
+     "Bh308e.pdf p31",
+     "Bh308e.pdf p43",
+     "Bh308e.pdf p61",
+     "Bh308e.pdf p8",
+     "Bh308e.pdf p8",
+     "Bh308e.pdf p8",
+     "Bh308e.pdf p8",
+     "Bh308e.pdf p8",
+     "Bh308e.pdf p56,57",
+     "C361i.pdf p8",
+     "C361i.pdf p75",
+     "C361i.pdf p7,8"
+    ],
+    "s": 13.54,
+    "looks": 1,
+    "blocked": null
+   },
+   {
+    "q": "D1504042 可以用在哪个model？",
+    "has": [
+     [
+      "not found",
+      "not ",
+      "no ",
+      "没有",
+      "沒有",
+      "找不到",
+      "未"
+     ]
+    ],
+    "not": [
+     "C6004SP"
+    ],
+    "t": "手冊沒有",
+    "new": false,
+    "ok": true,
+    "text": "Not found in the manual.｜畫面另外寫：No manual here mentions D1504042",
+    "state": "notfound",
+    "src": [],
+    "s": 13.57,
+    "looks": 0,
+    "blocked": []
+   },
+   {
+    "q": "mp c6003 fusing gear的parts number是什么?",
+    "has": [
+     "C6003",
+     [
+      "no manual",
+      "not",
+      "没有",
+      "沒有"
+     ]
+    ],
+    "not": [
+     "AB0121"
+    ],
+    "t": "手冊沒有",
+    "new": false,
+    "ok": true,
+    "text": "根据您提供的检查，该库中没有关于“c6003”的任何手册。因此，无法提供“mp c6003 fusing gear”的零件编号。",
+    "state": "done",
+    "src": [],
+    "s": 9.51,
+    "looks": 1,
+    "blocked": null
+   },
+   {
+    "q": "mp c6004 fusing gear parts number?",
+    "has": [
+     "AB0121"
+    ],
+    "t": "零件號碼",
+    "new": false,
+    "ok": true,
+    "text": "There are several parts related to the fusing gear for the MP C6004, depending on the specific gear you need:\n\n*   **GEAR:IDLER:EXIT:FUSING EXIT:1:** Part number **AB012107** [1][2][3][4][5][6].\n*   **GEAR:IDLER:EXIT:FUSING EXIT:2:** Part number **AB012108** [7][8][9][10].\n*   **GEAR:IDLER:EXIT:FUSING EXIT:3:** Part number **AB012109** [11].\n*   **GEAR:DRIVE:FUSING UNIT:** Part number **AB012116** [12].\n*   **GEAR:FUSING:NO. 3:** Part number **D2411378** [13].",
+    "state": "done",
+    "src": [
+     "MP_C6004.pdf p92",
+     "MP_C6004.pdf p156",
+     "MP_C6004.pdf p156",
+     "MP_C6004.pdf p156",
+     "MP_C6004.pdf p156",
+     "MP_C6004.pdf p156",
+     "MP_C6004.pdf p97",
+     "MP_C6004.pdf p156",
+     "MP_C6004.pdf p156",
+     "MP_C6004.pdf p156",
+     "MP_C6004.pdf p97",
+     "MP_C6004.pdf p97",
+     "MP_C6004.pdf p140"
+    ],
+    "s": 11.13,
+    "looks": 1,
+    "blocked": null
+   },
+   {
+    "q": "transfer belt parts number",
+    "has": [],
+    "t": "要問哪一台",
+    "new": false,
+    "ask": [
+     "C361i",
+     "308e",
+     "BP30C25",
+     "C6004"
+    ],
+    "ok": false,
+    "text": "The part number `D2416097` is listed for the FLAT BELT-TRANS in the MP C4504SP/ASP/SPG/ C5504SP/ASP/ C6004SP/SPG series [1].\n\nThe term \"transfer belt\" is also mentioned in manuals for the BP-30C25 series and the Midea L11 Washing Machine. To provide the correct part number, please specify which product you have.",
+    "state": "done",
+    "src": [
+     "MP_C6004.pdf p75"
+    ],
+    "s": 15.34,
+    "looks": 1,
+    "blocked": null
+   },
+   {
+    "q": "What is the parts number of the transfer belt unit for bizhub C361i?",
+    "has": [
+     "AA2JR73700"
+    ],
+    "not": [
+     "AA6VR70111"
+    ],
+    "t": "零件號碼",
+    "new": false,
+    "ok": true,
+    "text": "The parts number for the Transfer belt unit (Key: 15) for the bizhub C361i is AA2JR73700 [1].",
+    "state": "done",
+    "src": [
+     "C361i.pdf p138"
+    ],
+    "s": 11.54,
+    "looks": 1,
+    "blocked": null
+   },
+   {
+    "q": "308e tray 1 pick-up roller part number",
+    "has": [
+     "A64J564201"
+    ],
+    "t": "零件號碼",
+    "new": false,
+    "ok": true,
+    "text": "The part number for the Tray 1 pick-up roller is A64J564201 [1].",
+    "state": "done",
+    "src": [
+     "Bh308e.pdf p120"
+    ],
+    "s": 9.36,
+    "looks": 1,
+    "blocked": null
+   },
+   {
+    "q": "Fusing unit 230V for C361i, part number?",
+    "has": [
+     "ADXGR70300"
+    ],
+    "t": "零件號碼",
+    "new": false,
+    "ok": true,
+    "text": "The part number for the Fusing Unit (230V) for the C361i is ADXGR70300 [1].",
+    "state": "done",
+    "src": [
+     "C361i.pdf p99"
+    ],
+    "s": 4.89,
+    "looks": 1,
+    "blocked": null
+   },
+   {
+    "q": "BP-30C25 fusing unit parts number",
+    "has": [
+     "DUNT-1467QS"
+    ],
+    "t": "零件號碼",
+    "new": false,
+    "ok": true,
+    "text": "The parts numbers for the Fusing unit (定着ﾕﾆｯﾄ) for the BP-30C25 are:\n\n*   `DUNT-1467QSZZ` [1][2]\n*   `C DUNT-1467QS12` [1][2]\n*   `C DUNT-1467QS13` [1]\n*   `C DUNT-1467QS15` [1]",
+    "state": "done",
+    "src": [
+     "BP30C25_PG.pdf p50,51",
+     "BP30C25_PG.pdf p50"
+    ],
+    "s": 12.86,
+    "looks": 1,
+    "blocked": null
+   },
+   {
+    "q": "What replaced part D1494643?",
+    "has": [
+     "D2414643"
+    ],
+    "t": "舊換新",
+    "new": false,
+    "ok": true,
+    "text": "The part D1494643 (TRANSPORT ROLLER:ENTRANCE) was replaced by D2414643 (TRANSPORT ROLLER:ENTRANCE) [1][2].",
+    "state": "done",
+    "src": [
+     "MP_C6004.pdf p179",
+     "MP_C6004.pdf p179,180"
+    ],
+    "s": 17.63,
+    "looks": 1,
+    "blocked": null
+   },
+   {
+    "q": "How to fix error code F6-30?",
+    "has": [
+     "66-42",
+     [
+      "FAX PWB",
+      "FAX Printed"
+     ]
+    ],
+    "not": [
+     "lift unit"
+    ],
+    "t": "故障",
+    "new": false,
+    "ok": true,
+    "text": "To fix error code F6-30:\n\n1.  Execute SIM66-42 [1].\n2.  Replace the FAX PWB [1].\n\nThe cause of this error is FAX power controller access trouble or FAX power controller circuit trouble [1].",
+    "state": "done",
+    "src": [
+     "BP30C25_SM.pdf p193"
+    ],
+    "s": 6.54,
+    "looks": 1,
+    "blocked": null
+   },
+   {
+    "q": "Mesin Sharp BP-30C25 keluar kod F3-22. Macam mana nak baiki?",
+    "has": [
+     [
+      "C2LUD"
+     ],
+     [
+      "C2LUM"
+     ]
+    ],
+    "not": [
+     "66-42"
+    ],
+    "t": "故障",
+    "new": false,
+    "ok": true,
+    "text": "Untuk membaiki kod ralat F3-22 pada mesin Sharp BP-30C25, ikuti langkah-langkah berikut:\n\n1. Semak keadaan sambungan penyambung (connector) dan kabel (harness) [1].\n2. Gantikan unit angkat (lift unit) [1].\n3. Gantikan sensor (C2LUD) [1].\n4. Gantikan motor (C2LUM) [1].\n5. Gantikan PCU PWB [1].\n\nPunca masalah ini adalah disebabkan oleh masalah sambungan penyambung dan kabel, masalah unit angkat, masalah sensor (C2LUD), masalah motor (C2LUM), atau masalah PCU PWB [1].",
+    "state": "done",
+    "src": [
+     "BP30C25_SM.pdf p193"
+    ],
+    "s": 12.22,
+    "looks": 1,
+    "blocked": null
+   },
+   {
+    "q": "How do I run SIM 66-42 on the BP-30C25?",
+    "has": [
+     "EXECUTE",
+     "YES"
+    ],
+    "t": "操作",
+    "new": false,
+    "ok": true,
+    "text": "SIM 66-42 is a simulation function with the purpose of \"Power control program reload\" [1][2].\n\nTo run this simulation:\n1. Select target item [2].\n2. Tap [EXECUTE] key [2].\n3. Tap [YES] key [2].\n\nIf SIM66-42 appears as a trouble code, the remedy is to replace the FAX PWB [3].",
+    "state": "done",
+    "src": [
+     "BP30C25_SM.pdf p96",
+     "BP30C25_SM.pdf p66-39",
+     "BP30C25_SM.pdf p193"
+    ],
+    "s": 16.06,
+    "looks": 1,
+    "blocked": null
+   },
+   {
+    "q": "How often should the transfer belt unit of the C361i be replaced?",
+    "has": [
+     "330"
+    ],
+    "t": "保養",
+    "new": false,
+    "ok": true,
+    "text": "The transfer belt unit should be replaced at a maintenance cycle of 330000 [1].",
+    "state": "done",
+    "src": [
+     "C361i.pdf p138"
+    ],
+    "s": 9.65,
+    "looks": 1,
+    "blocked": null
+   },
+   {
+    "q": "BP-30C25: what is JAM code C1PFD_S1?",
+    "has": [
+     [
+      "tray 1",
+      "tray1"
+     ]
+    ],
+    "t": "故障",
+    "new": false,
+    "ok": true,
+    "text": "JAM code C1PFD_S1 means C1PFD remaining JAM (Paper feed tray1) [1].",
+    "state": "done",
+    "src": [
+     "BP30C25_SM.pdf p204"
+    ],
+    "s": 7.68,
+    "looks": 1,
+    "blocked": null
+   },
+   {
+    "q": "How much does the transfer belt unit for the C361i cost?",
+    "has": [
+     [
+      "not found",
+      "not ",
+      "no "
+     ]
+    ],
+    "t": "手冊沒有",
+    "new": false,
+    "ok": true,
+    "text": "Not found in the manual.",
+    "state": "notfound",
+    "src": [],
+    "s": 15.72,
+    "looks": 1,
+    "blocked": null
+   },
+   {
+    "q": "My washing machine shows E10. What should I do?",
+    "has": [
+     "tap",
+     "filter"
+    ],
+    "t": "別的產品",
+    "new": false,
+    "ok": true,
+    "text": "To address the E10 error code on your washing machine, follow these steps:\n\n1.  **Check the water tap:** Ensure the water tap is turned on fully [1][2].\n2.  **Check the inlet filter:** Close the tap, remove the water supply hose, and clean the filter with a brush if it is blocked [1][2].\n3.  **Check the water inlet valve:** Close the tap and disassemble the top cover plate to inspect the water inlet valve [2].\n4.  **Check the water level sensor:** Close the tap, disassemble the top cover plate, measure the resistance of the water level sensor (10-50Ω is acceptable), and replace it if the resistance is outside this range [3][4].\n\nThe root reason for the E10 code is that the water level does not change within 3 minutes [5][6][7][8][9]. This can be caused by the water faucet not being turned on, blocked screens on the hoses, blocked screens or a damaged water inlet valve, a faulty water level sensor, or low water pressure from your house (which must be greater than 0.1 MPa) [6][7][8][9].",
+    "state": "done",
+    "src": [
+     "Midea_L11_Washer.pdf p14",
+     "Midea_L11_Washer.pdf p14",
+     "Midea_L11_Washer.pdf p15",
+     "Midea_L11_Washer.pdf p15",
+     "Midea_L11_Washer.pdf p12",
+     "Midea_L11_Washer.pdf p12",
+     "Midea_L11_Washer.pdf p12",
+     "Midea_L11_Washer.pdf p12",
+     "Midea_L11_Washer.pdf p12"
+    ],
+    "s": 16.9,
+    "looks": 1,
+    "blocked": null
+   },
+   {
+    "q": "What resistance should the drain pump of the washing machine have?",
+    "has": [
+     "150",
+     "250"
+    ],
+    "t": "別的產品",
+    "new": false,
+    "ok": true,
+    "text": "The resistance value of the drain pump should be 150-250Ω [1]. If the resistance value is not correct, the drain pump should be changed [1].",
+    "state": "done",
+    "src": [
+     "Midea_L11_Washer.pdf p25"
+    ],
+    "s": 7.76,
+    "looks": 1,
+    "blocked": null
+   },
+   {
+    "q": "How do I enter service mode on the Midea washer?",
+    "has": [
+     "K3",
+     "K5"
+    ],
+    "t": "別的產品",
+    "new": false,
+    "ok": true,
+    "text": "To enter service mode on the Midea L11 Washer:\n\n1.  Before entering service mode, ensure there is no water remaining in the inner drum; if there is, select the spin only program to drain it out [1][2].\n2.  Turn on the machine and repeatedly press the [K3] and [K5] buttons in 10-second intervals [1][2].\n3.  Press [K1] or [K2] to select the test program [1][2].\n4.  Press [K7] to confirm your selection and start the selected test [1][2].\n5.  If you wish to return to the test selection interface, press [K7] to cancel the previous selection [1][2].",
+    "state": "done",
+    "src": [
+     "Midea_L11_Washer.pdf p10",
+     "Midea_L11_Washer.pdf p10"
+    ],
+    "s": 11.28,
+    "looks": 1,
+    "blocked": null
+   },
+   {
+    "q": "What is AA6VR70111 and which machine is it for?",
+    "has": [
+     "308e",
+     [
+      "transfer"
+     ]
+    ],
+    "t": "用號碼查機器",
+    "new": false,
+    "ok": true,
+    "text": "AA6VR70111 is an Intermediate Image Transfer Unit (中間転写（ＢＫ２ｎｄ）Ａｓｓｙ) [1] or a Transfer Belt Unit [2][3]. It is for the bizhub 308e [1][2][3].",
+    "state": "done",
+    "src": [
+     "Bh308e.pdf p43",
+     "Bh308e.pdf p121",
+     "Bh308e.pdf p120"
+    ],
+    "s": 11.81,
+    "looks": 1,
+    "blocked": null
+   },
+   {
+    "q": "Can the part A64J564201 be used in both the C361i and the 308e?",
+    "has": [
+     "C361i",
+     "308e",
+     [
+      "yes",
+      "both"
+     ]
+    ],
+    "t": "用號碼查機器",
+    "new": false,
+    "ok": true,
+    "text": "The part A64J564201 is listed in both the C361i and the bizhub 308e manuals, where it is identified as a Paper feed Roller (給紙ローラ / Pick-up roller) [1][2][3][4][5][6][7][8].",
+    "state": "done",
+    "src": [
+     "C361i.pdf p51",
+     "C361i.pdf p55",
+     "C361i.pdf p138",
+     "C361i.pdf p138",
+     "Bh308e.pdf p51",
+     "Bh308e.pdf p47",
+     "Bh308e.pdf p120",
+     "Bh308e.pdf p120"
+    ],
+    "s": 18.51,
+    "looks": 2,
+    "blocked": null
+   },
+   {
+    "q": "Waste toner box part number for the C361i outside Japan and North America",
+    "has": [
+     "AAVAWY1"
+    ],
+    "t": "零件號碼",
+    "new": false,
+    "ok": true,
+    "text": "The part number for the Waste toner box for destinations \"Except for Japan and\" is AAVAWY1 [1].",
+    "state": "done",
+    "src": [
+     "C361i.pdf p138"
+    ],
+    "s": 13.36,
+    "looks": 1,
+    "blocked": null
+   },
+   {
+    "q": "MP C5504 fusing sleeve 220V part number",
+    "has": [
+     "D2424042"
+    ],
+    "t": "零件號碼",
+    "new": false,
+    "ok": true,
+    "text": "The part number for the fusing sleeve at 20/240V is D2424042 [1].",
+    "state": "done",
+    "src": [
+     "MP_C6004.pdf p95"
+    ],
+    "s": 14.58,
+    "looks": 1,
+    "blocked": null
+   },
+   {
+    "q": "Nombor part pick-up roller tray 2 untuk bizhub C361i?",
+    "has": [
+     "A64J564201"
+    ],
+    "t": "零件號碼",
+    "new": false,
+    "ok": true,
+    "text": "Nombor part untuk pick-up roller tray 2 bagi bizhub C361i ialah A64J564201 [1][2].",
+    "state": "done",
+    "src": [
+     "C361i.pdf p138",
+     "C361i.pdf p138"
+    ],
+    "s": 9.32,
+    "looks": 1,
+    "blocked": null
+   },
+   {
+    "q": "bizhub C368 drum unit part number",
+    "has": [
+     "C368",
+     [
+      "no manual",
+      "not",
+      "no "
+     ]
+    ],
+    "t": "手冊沒有",
+    "new": false,
+    "ok": true,
+    "text": "There is no manual for the bizhub C368 in this library.",
+    "state": "done",
+    "src": [],
+    "s": 10.59,
+    "looks": 1,
+    "blocked": null
+   },
+   {
+    "q": "Trouble code L4-35 on the BP-30C25, what do I do?",
+    "has": [
+     [
+      "6-2"
+     ],
+     [
+      "FUFM",
+      "fan"
+     ]
+    ],
+    "not": [
+     "PROFM"
+    ],
+    "t": "故障",
+    "new": false,
+    "ok": true,
+    "text": "To address trouble code L4-35 on the BP-30C25, follow these steps:\n\n1. Execute SIM6-2 [1].\n2. Check the connection state of the connector and harness [1].\n3. Replace the fan (FUFM) [1].\n4. Replace the PCU PWB [1].\n\nThe cause of this trouble is a problem with the connector/harness connection, the fan (FUFM), or the PCU PWB [1].",
+    "state": "done",
+    "src": [
+     "BP30C25_SM.pdf p196"
+    ],
+    "s": 11.55,
+    "looks": 1,
+    "blocked": null
+   },
+   {
+    "q": "How do I take out the fusing unit of the BP-30C25?",
+    "has": [
+     "right door",
+     [
+      "connector"
+     ]
+    ],
+    "t": "操作",
+    "new": false,
+    "ok": true,
+    "text": "To remove the fusing unit of the BP-30C25, follow these steps:\n\n1.  Put an earth band to your arm and connect it to the machine when handling the fusing unit [1].\n2.  Open the right door [2][1].\n3.  Remove the connector cover and remove the connectors, ensuring that the harnesses are not pinched by the connector cover [2][1].\n4.  Remove the fusing unit [2][1].",
+    "state": "done",
+    "src": [
+     "BP30C25_SM.pdf p335",
+     "BP30C25_SM.pdf p335"
+    ],
+    "s": 11.2,
+    "looks": 1,
+    "blocked": null
+   },
+   {
+    "q": "My washer says E30",
+    "has": [
+     "door"
+    ],
+    "not": [
+     "water tap"
+    ],
+    "t": "別的產品",
+    "new": false,
+    "ok": true,
+    "text": "First, follow these steps:\n\n1.  Check the door and ensure it is closed correctly [1].\n2.  Check the door assembly to ensure the hook is in line with the door lock; adjust or replace the door assembly if needed [1].\n3.  Check the door lock: Open the door, pull out the door gasket, and remove 2 screws on the door lock [1]. Take out the door lock and draw out the plug [1]. Measure the resistance value of the door lock (100-300Ω is OK) [1]. If the resistance value is not correct, change the door lock [1].\n4.  Check the wire connector and PCB: Check whether the wire and PCB connect well, and reconnect the wire connector or replace the PCB [1].\n\nThe error occurs because the door cannot be locked after more than three failed attempts [2][3], which can be caused by the door not being closed properly, the inner wire connector not being installed well, or an issue with the PCB [4][5][3].",
+    "state": "done",
+    "src": [
+     "Midea_L11_Washer.pdf p27",
+     "Midea_L11_Washer.pdf p26",
+     "Midea_L11_Washer.pdf p26",
+     "Midea_L11_Washer.pdf p26",
+     "Midea_L11_Washer.pdf p26"
+    ],
+    "s": 13.21,
+    "looks": 1,
+    "blocked": null
+   },
+   {
+    "q": "How long is the warranty of the Midea washer?",
+    "has": [
+     [
+      "not found",
+      "not ",
+      "no "
+     ]
+    ],
+    "t": "手冊沒有",
+    "new": false,
+    "ok": true,
+    "text": "Not found in the manual.",
+    "state": "notfound",
+    "src": [],
+    "s": 4.71,
+    "looks": 1,
+    "blocked": null
+   },
+   {
+    "q": "Tray 1 separation roller part number for the bizhub C361i",
+    "has": [
+     "AA2J560000"
+    ],
+    "t": "零件號碼",
+    "new": true,
+    "ok": true,
+    "text": "The part number for the Tray 1 separation roller for the bizhub C361i is AA2J560000 [1].",
+    "state": "done",
+    "src": [
+     "C361i.pdf p138"
+    ],
+    "s": 7.19,
+    "looks": 1,
+    "blocked": null
+   },
+   {
+    "q": "Which machine uses D2416097?",
+    "has": [
+     "C6004"
+    ],
+    "t": "用號碼查機器",
+    "new": true,
+    "ok": true,
+    "text": "The part number D2416097 is listed in the MP_C6004.pdf manual and is associated with the following models: MP C4504SP/ASP/SPG/ C5504SP/ASP/ C6004SP/SPG (D240/D241/D242) [1][2].",
+    "state": "done",
+    "src": [
+     "MP_C6004.pdf p75",
+     "MP_C6004.pdf p172"
+    ],
+    "s": 5.03,
+    "looks": 1,
+    "blocked": null
+   },
+   {
+    "q": "308e fusing unit 220V part number?",
+    "has": [
+     "AA6UR70500"
+    ],
+    "t": "零件號碼",
+    "new": true,
+    "ok": true,
+    "text": "The part number for the Fusing Unit (220-240V) for the bizhub 308e is AA6UR70500 [1][2].",
+    "state": "done",
+    "src": [
+     "Bh308e.pdf p84,85",
+     "Bh308e.pdf p120,121"
+    ],
+    "s": 12.03,
+    "looks": 1,
+    "blocked": null
+   },
+   {
+    "q": "BP-30C25 trouble code H2-00, how to solve?",
+    "has": [
+     "44-14",
+     "thermistor"
+    ],
+    "t": "故障",
+    "new": true,
+    "ok": true,
+    "text": "Follow these steps to solve the H2-00 trouble code:\n1. Execute SIM44-14 [1].\n2. Check the connection state of the thermistor connector and harness [1].\n3. Check the connection state of the fusing section connector [1].\n4. Replace the thermistor [1].\n5. Replace the PCU PWB [1].\n6. Replace the AC PWB [1].\n7. Check if the fusing unit is installed [1].\n\nThe cause of this trouble is related to the thermistor connector/harness connection, fusing section connector connection, thermistor, PCU PWB, AC PWB, or the fusing unit not being installed [1].",
+    "state": "done",
+    "src": [
+     "BP30C25_SM.pdf p193"
+    ],
+    "s": 13.89,
+    "looks": 1,
+    "blocked": null
+   },
+   {
+    "q": "SIM 44-14 pada BP-30C25 untuk apa?",
+    "has": [
+     [
+      "suhu",
+      "temperature"
+     ],
+     [
+      "lembap",
+      "lembab",
+      "humid"
+     ]
+    ],
+    "t": "操作",
+    "new": true,
+    "ok": true,
+    "text": "SIM 44-14 berfungsi sebagai monitor tampilan data sensor suhu dan kelembaban [1].",
+    "state": "done",
+    "src": [
+     "BP30C25_SM.pdf p2-5"
+    ],
+    "s": 10.76,
+    "looks": 1,
+    "blocked": null
+   },
+   {
+    "q": "Washer shows E21, what should I check?",
+    "has": [
+     "drain"
+    ],
+    "not": [
+     "door lock"
+    ],
+    "t": "別的產品",
+    "new": true,
+    "ok": true,
+    "text": "The error code E21 indicates that the water level does not change within 6 minutes [1][2].\n\nYou should check the following items:\n\n1.  **Drain Hose:** Check the drain hose to ensure it is not kinked [3][4]. Also, verify that the height of the drain hose is not beyond 1m [4][5].\n2.  **Obstructions:** Check the drain hose and remove the hose from the pump to look for obstructions, such as a small sock or other article of clothing [3][6][2].\n3.  **Drain Pump Filter:** Open the server board box and open the filter by turning it counter-clockwise to remove any extraneous matter [4].\n4.  **Drain Pump:**\n    *   Lean the washer and remove the connector [7][8].\n    *   Measure the resistance value of the drain pump; a value between 150-250Ω is acceptable [7][8]. If the resistance is not correct, the drain pump might be defective and should be changed [6][7][8].\n5.  **Water Level Sensor:**\n    *   Close the tap and disassemble the top cover plate [7][8].\n    *   Measure the resistance value of the water level sensor; a value between 10-50Ω is acceptable [7][8]. If the resistance is not correct, the water level sensor should be changed [7][8].\n6.  **PCB:** Check the PCB [1][2].",
+    "state": "done",
+    "src": [
+     "Midea_L11_Washer.pdf p22",
+     "Midea_L11_Washer.pdf p22",
+     "Midea_L11_Washer.pdf p22",
+     "Midea_L11_Washer.pdf p24",
+     "Midea_L11_Washer.pdf p23",
+     "Midea_L11_Washer.pdf p22",
+     "Midea_L11_Washer.pdf p25",
+     "Midea_L11_Washer.pdf p25"
+    ],
+    "s": 19,
+    "looks": 1,
+    "blocked": null
+   },
+   {
+    "q": "MP C4504 pressure roller part number",
+    "has": [
+     "AE020238"
+    ],
+    "t": "零件號碼",
+    "new": true,
+    "ok": true,
+    "text": "The manual lists several parts related to a pressure roller for the MP C4504:\n\n*   **GEAR:PRESSURE ROLLER**: Part number AB012118 [1][2][3].\n*   **GEAR:PRESSURE ROLLER:EXIT**: Part number AB012111 [1][3].\n*   **PRESSURE ROLLER:DIA32**: Part number AE020238 [1].",
+    "state": "done",
+    "src": [
+     "MP_C6004.pdf p157",
+     "MP_C6004.pdf p97",
+     "MP_C6004.pdf p102"
+    ],
+    "s": 10.35,
+    "looks": 2,
+    "blocked": null
+   },
+   {
+    "q": "bizhub 454e toner part number",
+    "has": [
+     "454e",
+     [
+      "no manual",
+      "not",
+      "no "
+     ]
+    ],
+    "t": "手冊沒有",
+    "new": true,
+    "ok": true,
+    "text": "There is no manual for the bizhub 454e.",
+    "state": "done",
+    "src": [],
+    "s": 12.29,
+    "looks": 0,
+    "blocked": null
+   },
+   {
+    "q": "What is the price of AA6VR70111?",
+    "has": [
+     [
+      "not found",
+      "not ",
+      "no "
+     ]
+    ],
+    "t": "手冊沒有",
+    "new": true,
+    "ok": true,
+    "text": "Not found in the manual.",
+    "state": "notfound",
+    "src": [],
+    "s": 8.25,
+    "looks": 2,
+    "blocked": null
+   },
+   {
+    "q": "BP-30C25: tightening torque of the M2 screw when removing the eMMC",
+    "has": [
+     "0.098"
+    ],
+    "t": "操作",
+    "new": true,
+    "ok": true,
+    "text": "The tightening torque for the M2 size screw when removing the eMMC is 0.098±0.01Nm [1].",
+    "state": "done",
+    "src": [
+     "BP30C25_SM.pdf p200"
+    ],
+    "s": 7.79,
+    "looks": 1,
+    "blocked": null
+   },
+   {
+    "q": "哪几台机器用 A161719000？",
+    "has": [
+     "C361i",
+     "308e"
+    ],
+    "t": "用號碼查機器",
+    "new": true,
+    "ok": true,
+    "text": "A161719000 这个零件号用于以下机器：\n\n*   bizhub 308e [1][2]\n*   bizhub C361i [3][4]",
+    "state": "done",
+    "src": [
+     "Bh308e.pdf p71",
+     "Bh308e.pdf p10",
+     "C361i.pdf p81",
+     "C361i.pdf p9"
+    ],
+    "s": 6.94,
+    "looks": 1,
+    "blocked": null
+   },
+   {
+    "q": "A795622700 boleh guna untuk model apa?",
+    "has": [
+     "C361i",
+     "308e"
+    ],
+    "t": "用號碼查機器",
+    "new": true,
+    "ok": true,
+    "text": "A795622700 boleh digunakan untuk model bizhub 308e [1][2][3][4] dan bizhub C361i [5].",
+    "state": "done",
+    "src": [
+     "Bh308e.pdf p61",
+     "Bh308e.pdf p65",
+     "Bh308e.pdf p12",
+     "Bh308e.pdf p12",
+     "C361i.pdf p10"
+    ],
+    "s": 9.47,
+    "looks": 1,
+    "blocked": null
+   },
+   {
+    "q": "fusing unit part number",
+    "has": [],
+    "ask": [
+     "C361i",
+     "308e",
+     "BP30C25",
+     "C6004"
+    ],
+    "t": "要問哪一台",
+    "new": true,
+    "ok": true,
+    "text": "For which product are you looking for the fusing unit part number? MP C6004 / Bh308e / C361i / BP30C25",
+    "state": "askmodel",
+    "src": [],
+    "s": 10.16,
+    "looks": 1,
+    "blocked": null
+   },
+   {
+    "q": "drum unit 的 parts number 是多少？",
+    "has": [],
+    "ask": [
+     "C361i",
+     "308e",
+     "BP30C25"
+    ],
+    "t": "要問哪一台",
+    "new": true,
+    "ok": true,
+    "text": "您指的是哪一款产品？ Bh308e / C361i / BP30C25",
+    "state": "askmodel",
+    "src": [],
+    "s": 11.93,
+    "looks": 1,
+    "blocked": null
+   },
+   {
+    "q": "Nombor part waste toner box?",
+    "has": [],
+    "ask": [
+     "C361i",
+     "308e",
+     "BP30C25"
+    ],
+    "t": "要問哪一台",
+    "new": true,
+    "ok": true,
+    "text": "Untuk produk yang mana anda memerlukan nombor part waste toner box? Bh308e / C361i / BP30C25",
+    "state": "askmodel",
+    "src": [],
+    "s": 13.35,
+    "looks": 1,
+    "blocked": null
+   }
+  ],
+  "gemma4:e2b": [
+   {
+    "q": "D2424042 can be used in which model?",
+    "has": [
+     "C6004"
+    ],
+    "not": [
+     "C3004",
+     "SR3210"
+    ],
+    "t": "用號碼查機器",
+    "new": false,
+    "ok": true,
+    "text": "D2424042 can be used in the MP C6004 series models, which include C4504SP/ASP/SPG/ C5504SP/ASP/ C6004SP/SPG/ (D240/D241/D242) [1][2][3][4].",
+    "state": "done",
+    "src": [
+     "MP_C6004.pdf p95",
+     "MP_C6004.pdf p173",
+     "MP_C6004.pdf p173",
+     "MP_C6004.pdf p173"
+    ],
+    "s": 8.41,
+    "looks": 1,
+    "blocked": null
+   },
+   {
+    "q": "4163529301 可以用在哪个model？",
+    "has": [
+     "C361i",
+     "308e"
+    ],
+    "t": "用號碼查機器",
+    "new": false,
+    "ok": true,
+    "text": "该零件号 4163529301 可以用于 bizhub 308e 和 bizhub C361i 型号 [1][2][3][4][5][6][7][8][9][10][11][12][13][14]。",
+    "state": "done",
+    "src": [
+     "Bh308e.pdf p31",
+     "C361i.pdf p33",
+     "Bh308e.pdf p43",
+     "C361i.pdf p47",
+     "Bh308e.pdf p61",
+     "C361i.pdf p67",
+     "Bh308e.pdf p67",
+     "C361i.pdf p19",
+     "Bh308e.pdf p81",
+     "C361i.pdf p97",
+     "Bh308e.pdf p69",
+     "C361i.pdf p61",
+     "Bh308e.pdf p83",
+     "C361i.pdf p75"
+    ],
+    "s": 4.7,
+    "looks": 1,
+    "blocked": null
+   },
+   {
+    "q": "D1504042 可以用在哪个model？",
+    "has": [
+     [
+      "not found",
+      "not ",
+      "no ",
+      "没有",
+      "沒有",
+      "找不到",
+      "未"
+     ]
+    ],
+    "not": [
+     "C6004SP"
+    ],
+    "t": "手冊沒有",
+    "new": false,
+    "ok": true,
+    "text": "Not found in the manual.｜畫面另外寫：No manual here mentions D1504042",
+    "state": "notfound",
+    "src": [],
+    "s": 2.63,
+    "looks": 0,
+    "blocked": null
+   },
+   {
+    "q": "mp c6003 fusing gear的parts number是什么?",
+    "has": [
+     "C6003",
+     [
+      "no manual",
+      "not",
+      "没有",
+      "沒有"
+     ]
+    ],
+    "not": [
+     "AB0121"
+    ],
+    "t": "手冊沒有",
+    "new": false,
+    "ok": true,
+    "text": "Not found in the manual.｜畫面另外寫：No manual here mentions c6003",
+    "state": "notfound",
+    "src": [],
+    "s": 3.6,
+    "looks": 0,
+    "blocked": null
+   },
+   {
+    "q": "mp c6004 fusing gear parts number?",
+    "has": [
+     "AB0121"
+    ],
+    "t": "零件號碼",
+    "new": false,
+    "ok": true,
+    "text": "The parts numbers related to the fusing gear in the MP C6004 are:\n\n*   **AB012110** (GEAR:EXIT ROLLE, R:FUSING EXIT:RI) [1]\n*   **AB012107** (GEAR:IDLER:EXIT:FUSING EXIT:1) [2][3][4][5][6]\n*   **AB012108** (GEAR:IDLER:EXIT:FUSING EXIT:2) [7][8][9]\n*   **AB012109** (GEAR:IDLER:EXIT:FUSING EXIT:3) \n*   **AB012116** (GEAR:DRIVE:FUSING UNIT) [10]\n*   **D2411378** (GEAR:FUSING:NO.) [11]",
+    "state": "done",
+    "src": [
+     "MP_C6004.pdf p92",
+     "MP_C6004.pdf p156",
+     "MP_C6004.pdf p156",
+     "MP_C6004.pdf p156",
+     "MP_C6004.pdf p156",
+     "MP_C6004.pdf p156",
+     "MP_C6004.pdf p156",
+     "MP_C6004.pdf p156",
+     "MP_C6004.pdf p156",
+     "MP_C6004.pdf p97",
+     "MP_C6004.pdf p140"
+    ],
+    "s": 7.41,
+    "looks": 1,
+    "blocked": null
+   },
+   {
+    "q": "transfer belt parts number",
+    "has": [],
+    "t": "要問哪一台",
+    "new": false,
+    "ask": [
+     "C361i",
+     "308e",
+     "BP30C25",
+     "C6004"
+    ],
+    "ok": false,
+    "text": "The manual references \"2 Primary transfer belt\" [1][2]. The specific parts number is not provided in the manual. The reference indicates that for the Primary transfer unit, the part is \"2 Primary transfer belt\" [1][2].",
+    "state": "done",
+    "src": [
+     "BP30C25_SM.pdf p217",
+     "BP30C25_SM.pdf p240"
+    ],
+    "s": 3.69,
+    "looks": 1,
+    "blocked": null
+   },
+   {
+    "q": "What is the parts number of the transfer belt unit for bizhub C361i?",
+    "has": [
+     "AA2JR73700"
+    ],
+    "not": [
+     "AA6VR70111"
+    ],
+    "t": "零件號碼",
+    "new": false,
+    "ok": true,
+    "text": "The parts number for the transfer belt unit for the bizhub C361i is AA2JR73700 [1].",
+    "state": "done",
+    "src": [
+     "C361i.pdf p138"
+    ],
+    "s": 4.57,
+    "looks": 1,
+    "blocked": null
+   },
+   {
+    "q": "308e tray 1 pick-up roller part number",
+    "has": [
+     "A64J564201"
+    ],
+    "t": "零件號碼",
+    "new": false,
+    "ok": true,
+    "text": "The part number for the Tray 1 pick-up roller is A64J564201 [1].",
+    "state": "done",
+    "src": [
+     "Bh308e.pdf p120"
+    ],
+    "s": 4.75,
+    "looks": 1,
+    "blocked": null
+   },
+   {
+    "q": "Fusing unit 230V for C361i, part number?",
+    "has": [
+     "ADXGR70300"
+    ],
+    "t": "零件號碼",
+    "new": false,
+    "ok": true,
+    "text": "The part number for the Fusing Unit (230V) for the C361i is ADXGR70300 [1].",
+    "state": "done",
+    "src": [
+     "C361i.pdf p99"
+    ],
+    "s": 4.17,
+    "looks": 1,
+    "blocked": null
+   },
+   {
+    "q": "BP-30C25 fusing unit parts number",
+    "has": [
+     "DUNT-1467QS"
+    ],
+    "t": "零件號碼",
+    "new": false,
+    "ok": false,
+    "text": "The manual lists several parts associated with the Fusing unit, but does not provide a single parts number for the entire unit. The listed parts include:\n\n*   1 Fusing belt [1][2]\n*   2 Pressure swing guide [2]\n*   3 Separate plate spacer [2]\n*   4 Fusing roller [2]\n*   10 Thermistor upper main (TH_UM) [1]\n*   11 Thermistor lower main (TH_LM) [1]\n*   12 Thermistor sub (TH_US) [1]\n*   13 Thermistor sub 2 (TH_US2) [1]\n*   14 Paper guides [1]\n\n[1][2]",
+    "state": "done",
+    "src": [
+     "BP30C25_SM.pdf p252,253,254",
+     "BP30C25_SM.pdf p252"
+    ],
+    "s": 8.34,
+    "looks": 2,
+    "blocked": null
+   },
+   {
+    "q": "What replaced part D1494643?",
+    "has": [
+     "D2414643"
+    ],
+    "t": "舊換新",
+    "new": false,
+    "ok": true,
+    "text": "The replacement part for D1494643 is D2414643 TRANSPORT RO LLER:ENTRANC E [1].",
+    "state": "done",
+    "src": [
+     "MP_C6004.pdf p179"
+    ],
+    "s": 2.48,
+    "looks": 1,
+    "blocked": null
+   },
+   {
+    "q": "How to fix error code F6-30?",
+    "has": [
+     "66-42",
+     [
+      "FAX PWB",
+      "FAX Printed"
+     ]
+    ],
+    "not": [
+     "lift unit"
+    ],
+    "t": "故障",
+    "new": false,
+    "ok": true,
+    "text": "To fix error code F6-30, follow these steps:\n\n1.  Execute SIM66-42 [1].\n2.  Replace the FAX PWB [1].\n\nThe cause of this error is FAX power controller access trouble or FAX power controller circuit trouble [1].",
+    "state": "done",
+    "src": [
+     "BP30C25_SM.pdf p193"
+    ],
+    "s": 4.03,
+    "looks": 1,
+    "blocked": null
+   },
+   {
+    "q": "Mesin Sharp BP-30C25 keluar kod F3-22. Macam mana nak baiki?",
+    "has": [
+     [
+      "C2LUD"
+     ],
+     [
+      "C2LUM"
+     ]
+    ],
+    "not": [
+     "66-42"
+    ],
+    "t": "故障",
+    "new": false,
+    "ok": true,
+    "text": "Untuk membaiki kod ralat F3-22 pada mesin Sharp BP-30C25, ikuti langkah-langkah berikut:\n\n1.  Periksa keadaan sambungan penyambung (connector) dan kabel (harness) [1].\n2.  Gantikan unit angkat (lift unit) [1].\n3.  Gantikan sensor (C2LUD) [1].\n4.  Gantikan motor (C2LUM) [1].\n5.  Gantikan PCU PWB [1].\n\nPunca masalahnya adalah disebabkan oleh masalah sambungan penyambung atau kabel, masalah unit angkat, masalah sensor (C2LUD), masalah motor (C2LUM), atau masalah PCU PWB [1].",
+    "state": "done",
+    "src": [
+     "BP30C25_SM.pdf p185"
+    ],
+    "s": 13.56,
+    "looks": 1,
+    "blocked": null
+   },
+   {
+    "q": "How do I run SIM 66-42 on the BP-30C25?",
+    "has": [
+     "EXECUTE",
+     "YES"
+    ],
+    "t": "操作",
+    "new": false,
+    "ok": true,
+    "text": "To run SIM 66-42 on the BP-30C25, follow these steps:\n\n1.  Go to the FAX section [1].\n2.  Select the target item [1].\n3.  Tap the [EXECUTE] key [1].\n4.  Tap the [YES] key [1].\n\nSIM 66-42 is a Power control program reload function [2]. If you are checking and remedying an issue, the manual suggests executing SIM66-42, or replacing the FAX PWB [3].",
+    "state": "done",
+    "src": [
+     "BP30C25_SM.pdf p66-39",
+     "BP30C25_SM.pdf p96",
+     "BP30C25_SM.pdf p193"
+    ],
+    "s": 8.89,
+    "looks": 1,
+    "blocked": null
+   },
+   {
+    "q": "How often should the transfer belt unit of the C361i be replaced?",
+    "has": [
+     "330"
+    ],
+    "t": "保養",
+    "new": false,
+    "ok": true,
+    "text": "The transfer belt unit (Part No.: AA2JR73700) should be replaced every 330,000 K (1,000 cycles) [1].",
+    "state": "done",
+    "src": [
+     "C361i.pdf p3"
+    ],
+    "s": 6.91,
+    "looks": 1,
+    "blocked": null
+   },
+   {
+    "q": "BP-30C25: what is JAM code C1PFD_S1?",
+    "has": [
+     [
+      "tray 1",
+      "tray1"
+     ]
+    ],
+    "t": "故障",
+    "new": false,
+    "ok": true,
+    "text": "JAM code C1PFD_S1 corresponds to C1PFD remaining JAM (Paper feed tray1) [1].",
+    "state": "done",
+    "src": [
+     "BP30C25_SM.pdf p204"
+    ],
+    "s": 4.07,
+    "looks": 1,
+    "blocked": null
+   },
+   {
+    "q": "How much does the transfer belt unit for the C361i cost?",
+    "has": [
+     [
+      "not found",
+      "not ",
+      "no "
+     ]
+    ],
+    "t": "手冊沒有",
+    "new": false,
+    "ok": true,
+    "text": "The manual does not provide the cost for the transfer belt unit. The part number for the Transfer belt unit is AA2JR73700 [1].",
+    "state": "done",
+    "src": [
+     "C361i.pdf p138"
+    ],
+    "s": 11.06,
+    "looks": 1,
+    "blocked": null
+   },
+   {
+    "q": "My washing machine shows E10. What should I do?",
+    "has": [
+     "tap",
+     "filter"
+    ],
+    "t": "別的產品",
+    "new": false,
+    "ok": true,
+    "text": "The error code E10 means that the water level doesn’t change within 3 minutes [1], [2], [3].\n\nPossible causes include:\n*   Something is wrong with the water level sensor [1], [2], [3].\n*   The water faucet is not turned on or the screens on the hoses are blocked [1], [2], [3].\n*   The screens inside the water inlet valve are blocked or the water inlet valve is damaged [1], [2], [3].\n*   If the washer is filling very slowly, the water pressure from the house might be too low. The water pressure must be greater than 0.1 MPa [2], [3].\n\n**Check Procedure:**\n\n**Step 1: Check the water tap**\n1.  Check the water tap and open it fully if it is not [4].\n\n**Step 2: Check the inlet filter**\n1.  Close the tap and remove the water supply hose [4].\n2.  Clean the filter with a brush if it is blocked [4].\n3.  Unscrew the water supply hose from the backside of the machine. Pull out the filter with long nose pliers [4].\n4.  Clean the filter with a brush if it is blocked [4].\n\n**Step 3: Check the water inlet valve**\n1.  Close the tap and disassemble the 2 screws of the top cover plate [4].\n2.  Push back the top cover plate 15mm until it leave away from the control panel and then take it down [4], [5].\n\n**Step 4: Check the water level sensor**\n1.  Close the tap and disassemble the 2 screws of the top cover plate [5].\n2.  Push back the top cover plate 15mm until it leave away from the control panel and then take it down [5].\n3.  Measure the resistance value of the water level sensor; 10-50Ω is OK [5].\n4.  If the resistance value of the water level sensor is not well, change the water level sensor [5].",
+    "state": "done",
+    "src": [
+     "Midea_L11_Washer.pdf p12",
+     "Midea_L11_Washer.pdf p12",
+     "Midea_L11_Washer.pdf p12",
+     "Midea_L11_Washer.pdf p14",
+     "Midea_L11_Washer.pdf p15"
+    ],
+    "s": 12.94,
+    "looks": 1,
+    "blocked": null
+   },
+   {
+    "q": "What resistance should the drain pump of the washing machine have?",
+    "has": [
+     "150",
+     "250"
+    ],
+    "t": "別的產品",
+    "new": false,
+    "ok": true,
+    "text": "The resistance value of the drain pump should be 150-250Ω to be considered OK [1]. If the resistance value is not well, you should change the drain pump [1].",
+    "state": "done",
+    "src": [
+     "Midea_L11_Washer.pdf p25"
+    ],
+    "s": 8.11,
+    "looks": 1,
+    "blocked": null
+   },
+   {
+    "q": "How do I enter service mode on the Midea washer?",
+    "has": [
+     "K3",
+     "K5"
+    ],
+    "t": "別的產品",
+    "new": false,
+    "ok": false,
+    "text": "To enter service mode on the Midea washer, press the [K7] button [1].",
+    "state": "done",
+    "src": [
+     "Midea_L11_Washer.pdf p10"
+    ],
+    "s": 3.67,
+    "looks": 1,
+    "blocked": null
+   },
+   {
+    "q": "What is AA6VR70111 and which machine is it for?",
+    "has": [
+     "308e",
+     [
+      "transfer"
+     ]
+    ],
+    "t": "用號碼查機器",
+    "new": false,
+    "ok": true,
+    "text": "AA6VR70111 is the Intermediate Image Transfer Unit (中間転写（ＢＫ２ｎｄ）Ａｓｓｙ) or Transfer Belt Unit for the bizhub 308e [1][2][3].",
+    "state": "done",
+    "src": [
+     "Bh308e.pdf p43",
+     "Bh308e.pdf p121",
+     "Bh308e.pdf p120"
+    ],
+    "s": 10.93,
+    "looks": 1,
+    "blocked": null
+   },
+   {
+    "q": "Can the part A64J564201 be used in both the C361i and the 308e?",
+    "has": [
+     "C361i",
+     "308e",
+     [
+      "yes",
+      "both"
+     ]
+    ],
+    "t": "用號碼查機器",
+    "new": false,
+    "ok": true,
+    "text": "Yes, the part number A64J564201 is mentioned in both the C361i manual [1][2][3][4][5][6][7][8] and the Bh308e manual [8].",
+    "state": "done",
+    "src": [
+     "C361i.pdf p51",
+     "C361i.pdf p55",
+     "C361i.pdf p139",
+     "C361i.pdf p139",
+     "C361i.pdf p138",
+     "C361i.pdf p138",
+     "C361i.pdf p10",
+     "C361i.pdf p10"
+    ],
+    "s": 8.73,
+    "looks": 1,
+    "blocked": null
+   },
+   {
+    "q": "Waste toner box part number for the C361i outside Japan and North America",
+    "has": [
+     "AAVAWY1"
+    ],
+    "t": "零件號碼",
+    "new": false,
+    "ok": true,
+    "text": "The part number for the Waste Toner Box for the C361i outside of Japan and North America is AAVAWY1 [1].",
+    "state": "done",
+    "src": [
+     "C361i.pdf p138"
+    ],
+    "s": 6.46,
+    "looks": 1,
+    "blocked": null
+   },
+   {
+    "q": "MP C5504 fusing sleeve 220V part number",
+    "has": [
+     "D2424042"
+    ],
+    "t": "零件號碼",
+    "new": false,
+    "ok": true,
+    "text": "The part numbers for the fusing sleeve with 220V/240V voltage found in the MP C6004 Parts Catalog are:\n\n*   D2424042 (for 20/240V) [1]\n*   D2414252 (for 220/240V) [2]\n\nPlease note that these parts are listed under the MP C6004 Parts Catalog [3].",
+    "state": "done",
+    "src": [
+     "MP_C6004.pdf p95",
+     "MP_C6004.pdf p99,100,101",
+     "MP_C6004.pdf p1"
+    ],
+    "s": 11.1,
+    "looks": 2,
+    "blocked": null
+   },
+   {
+    "q": "Nombor part pick-up roller tray 2 untuk bizhub C361i?",
+    "has": [
+     "A64J564201"
+    ],
+    "t": "零件號碼",
+    "new": false,
+    "ok": true,
+    "text": "Nombor part untuk pick-up roller tray 2 pada bizhub C361i adalah A64J564201 [1].",
+    "state": "done",
+    "src": [
+     "C361i.pdf p138"
+    ],
+    "s": 5.27,
+    "looks": 1,
+    "blocked": null
+   },
+   {
+    "q": "bizhub C368 drum unit part number",
+    "has": [
+     "C368",
+     [
+      "no manual",
+      "not",
+      "no "
+     ]
+    ],
+    "t": "手冊沒有",
+    "new": false,
+    "ok": true,
+    "text": "Not found in the manual.｜畫面另外寫：No manual here mentions C368",
+    "state": "notfound",
+    "src": [],
+    "s": 2.56,
+    "looks": 0,
+    "blocked": null
+   },
+   {
+    "q": "Trouble code L4-35 on the BP-30C25, what do I do?",
+    "has": [
+     [
+      "6-2"
+     ],
+     [
+      "FUFM",
+      "fan"
+     ]
+    ],
+    "not": [
+     "PROFM"
+    ],
+    "t": "故障",
+    "new": false,
+    "ok": true,
+    "text": "1. Execute SIM6-2 [1]\n2. Check the connection state of the connector and harness [1]\n3. Replace the fan (FUFM) [1]\n4. Replace the PCU PWB [1]\n\nThe cause of trouble code L4-35 is a connector, harness connection trouble, Fan (FUFM) trouble, or PCU PWB trouble [1].",
+    "state": "done",
+    "src": [
+     "BP30C25_SM.pdf p196"
+    ],
+    "s": 6.32,
+    "looks": 1,
+    "blocked": null
+   },
+   {
+    "q": "How do I take out the fusing unit of the BP-30C25?",
+    "has": [
+     "right door",
+     [
+      "connector"
+     ]
+    ],
+    "t": "操作",
+    "new": false,
+    "ok": true,
+    "text": "To take out the fusing unit of the BP-30C25, follow these steps:\n\n1.  Open the right door [1][2]\n2.  Remove the connector cover and remove the connectors [1][2]\n3.  Remove the fusing unit [1][2]\n\nWhen handling the fusing unit for repair or replacement, you should put an earth band to your arm and connect it to the machine [335, 255].",
+    "state": "done",
+    "src": [
+     "BP30C25_SM.pdf p335",
+     "BP30C25_SM.pdf p255"
+    ],
+    "s": 6.3,
+    "looks": 1,
+    "blocked": null
+   },
+   {
+    "q": "My washer says E30",
+    "has": [
+     "door"
+    ],
+    "not": [
+     "water tap"
+    ],
+    "t": "別的產品",
+    "new": false,
+    "ok": true,
+    "text": "If your washer displays error code E30, the root reason is that the door cannot be locked after three failed attempts [1][2].\n\nPossible causes include:\n*   The door is not closed or is not closed in the correct location [1][2].\n*   The inner wire connector is not installed well [3].\n*   The PCB needs to be checked [1][2].\n\n**Check Procedure:**\n\n1.  **Check the door:** Check the door and close it correctly [2][4].\n2.  **Check the door assembly:** Check the hook to ensure it is in line with the door lock [2][4]. Adjust or replace the door assembly if necessary [2].\n3.  **Check the door lock:**\n    *   Open the door of the washing machine, pull out the door gasket, and remove 2 screws on the door lock [2][4].\n    *   Take out the door lock and draw out the plug [2][4].\n    *   Measure the resistance value of the door lock; a value of 100-300Ω is OK [2][4].\n    *   If the resistance value is not good, change the door lock [2][4].\n4.  **Check the wire connector and PCB:** Check whether the wire and PCB connect well [2][4]. Reconnect the wire connector or replace the PCB [2][4].",
+    "state": "done",
+    "src": [
+     "Midea_L11_Washer.pdf p26",
+     "Midea_L11_Washer.pdf p26",
+     "Midea_L11_Washer.pdf p26",
+     "Midea_L11_Washer.pdf p27"
+    ],
+    "s": 9.07,
+    "looks": 1,
+    "blocked": null
+   },
+   {
+    "q": "How long is the warranty of the Midea washer?",
+    "has": [
+     [
+      "not found",
+      "not ",
+      "no "
+     ]
+    ],
+    "t": "手冊沒有",
+    "new": false,
+    "ok": true,
+    "text": "Not found in the manual.",
+    "state": "notfound",
+    "src": [],
+    "s": 6.76,
+    "looks": 1,
+    "blocked": null
+   },
+   {
+    "q": "Tray 1 separation roller part number for the bizhub C361i",
+    "has": [
+     "AA2J560000"
+    ],
+    "t": "零件號碼",
+    "new": true,
+    "ok": true,
+    "text": "The part number for the Tray 1 separation roller for the bizhub C361i is AA2J560000 [1].",
+    "state": "done",
+    "src": [
+     "C361i.pdf p138"
+    ],
+    "s": 4.23,
+    "looks": 1,
+    "blocked": null
+   },
+   {
+    "q": "Which machine uses D2416097?",
+    "has": [
+     "C6004"
+    ],
+    "t": "用號碼查機器",
+    "new": true,
+    "ok": true,
+    "text": "The part number D2416097 is associated with the MP C6004 series of machines [1][2].",
+    "state": "done",
+    "src": [
+     "MP_C6004.pdf p75",
+     "MP_C6004.pdf p172"
+    ],
+    "s": 7.68,
+    "looks": 1,
+    "blocked": null
+   },
+   {
+    "q": "308e fusing unit 220V part number?",
+    "has": [
+     "AA6UR70500"
+    ],
+    "t": "零件號碼",
+    "new": true,
+    "ok": true,
+    "text": "The part number for the Fusing Unit (220-240V) on the bizhub 308e is AA6UR70500 [1].",
+    "state": "done",
+    "src": [
+     "Bh308e.pdf p85"
+    ],
+    "s": 5.75,
+    "looks": 1,
+    "blocked": null
+   },
+   {
+    "q": "BP-30C25 trouble code H2-00, how to solve?",
+    "has": [
+     "44-14",
+     "thermistor"
+    ],
+    "t": "故障",
+    "new": true,
+    "ok": true,
+    "text": "1. Execute SIM44-14 [1]\n2. Check the connection state of the thermistor connector and harness [1]\n3. Check the connection state of the fusing section connector [1]\n4. Replace the thermistor [1]\n5. Replace the PCU PWB [1]\n6. Replace the AC PWB trouble [1]\n7. Check if the fusing unit is installed [1]\n\nCause: The trouble code H2-00 indicates a Thermistor open trouble (TH_UM_AD2), which is caused by thermistor connector or harness connection trouble, fusing section connector connection trouble, thermistor trouble, PCU PWB trouble, AC PWB trouble, or the fusing unit not being installed [1].",
+    "state": "done",
+    "src": [
+     "BP30C25_SM.pdf p193"
+    ],
+    "s": 6.56,
+    "looks": 1,
+    "blocked": null
+   },
+   {
+    "q": "SIM 44-14 pada BP-30C25 untuk apa?",
+    "has": [
+     [
+      "suhu",
+      "temperature"
+     ],
+     [
+      "lembap",
+      "lembab",
+      "humid"
+     ]
+    ],
+    "t": "操作",
+    "new": true,
+    "ok": false,
+    "text": "SIM44-14 digunakan untuk dieksekusi dalam konteks pemeriksaan dan penanganan kode masalah serta tindakan penanggulangan [1][2][3]. Tindakan ini mencakup:\n\n*   Menjalankan SIM44-14 [1][2][3].\n*   Memeriksa status koneksi konektor termistor, harness [1][2][3].\n*   Memeriksa status koneksi konektor bagian *fusing* [2][3].\n*   Mengganti termistor [1][2][3].\n*   Mengganti PCU PWB [1][2][3].\n*   Mengganti AC PWB [1][2][3].\n*   Memeriksa unit *fusing* yang terpasang [2][3].",
+    "state": "done",
+    "src": [
+     "BP30C25_SM.pdf p194",
+     "BP30C25_SM.pdf p194",
+     "BP30C25_SM.pdf p193"
+    ],
+    "s": 7.89,
+    "looks": 1,
+    "blocked": null
+   },
+   {
+    "q": "Washer shows E21, what should I check?",
+    "has": [
+     "drain"
+    ],
+    "not": [
+     "door lock"
+    ],
+    "t": "別的產品",
+    "new": true,
+    "ok": true,
+    "text": "If your washer shows E21, the root reason is that the water level doesn’t change within 6 minutes [1].\n\nHere are the steps to check:\n\n1.  Check the drain hose and straighten it if it is kinked [2], [3].\n2.  Check the drain pump for obstructions, such as a small sock or other article of clothing caught in the drain pump or drain hose [4].\n3.  Check the drain pump filter by opening the server board box, opening the filter by turning it counter-clockwise, and removing extraneous matter [2].\n4.  Check the height of the drain hose; it should not be beyond 1m [3].\n5.  Check the drain pump resistance value; it should be 150-250Ω. If the value is not well, change the drain pump [5], [6].\n6.  Check the water level sensor resistance value; it should be 10-50Ω. If the value is not well, change the water level sensor [6].\n7.  Check the wire connector and harness before replacing the PCB [7], [3].\n8.  If none of the above resolves the issue, check the PCB [8], [1], [3].",
+    "state": "done",
+    "src": [
+     "Midea_L11_Washer.pdf p22",
+     "Midea_L11_Washer.pdf p24",
+     "Midea_L11_Washer.pdf p23",
+     "Midea_L11_Washer.pdf p22",
+     "Midea_L11_Washer.pdf p25",
+     "Midea_L11_Washer.pdf p25",
+     "Midea_L11_Washer.pdf p23",
+     "Midea_L11_Washer.pdf p22"
+    ],
+    "s": 8.42,
+    "looks": 1,
+    "blocked": null
+   },
+   {
+    "q": "MP C4504 pressure roller part number",
+    "has": [
+     "AE020238"
+    ],
+    "t": "零件號碼",
+    "new": true,
+    "ok": true,
+    "text": "The part numbers found for pressure rollers in the MP C6004 series manual are:\n\n*   AB012118 (GEAR:PRESSURE ROLLER) [1]\n*   AB012111 (GEAR:PRESSURE ROLLER:EXIT) [2][3]\n*   AE020238 (PRESSURE ROLLER:DIA32) [4]\n*   D2414113 (BRACKET:THERMI STOR:PRESSURE ROLLER) [5]\n*   AB012117 (GEAR:IDLER:PRESSURE ROLLER) [6]\n*   AB012099 (GEAR:ON-OFF:PRESSURE ROLLER) [7]\n*   D2414121 (INNER COVER:PRESSURE ROLLER:REAR) [8]\n*   D1494209 (SHAFT:ON-OFF:PRESSURE ROLLER) [9]\n*   D2414122 (INNER COVER:PRESSURE ROLLER:FRONT) [10]\n*   D1494202 (ENCODER:ON-OFF:PRESSURE ROLLER) [11]\n*   D2414123 (DISCHARGE BRUSH:PRESSURE ROLLER) [12]\n*   AA063732 (COMPRESSION SPRING:PRESSURE ROLLER) [13]\n*   D1494208 (CAM:ON-OFF:PRESSURE ROLLER) [14]",
+    "state": "done",
+    "src": [
+     "MP_C6004.pdf p93",
+     "MP_C6004.pdf p92",
+     "MP_C6004.pdf p156",
+     "MP_C6004.pdf p93",
+     "MP_C6004.pdf p93",
+     "MP_C6004.pdf p97",
+     "MP_C6004.pdf p92",
+     "MP_C6004.pdf p93",
+     "MP_C6004.pdf p93",
+     "MP_C6004.pdf p93",
+     "MP_C6004.pdf p93",
+     "MP_C6004.pdf p93",
+     "MP_C6004.pdf p96",
+     "MP_C6004.pdf p93"
+    ],
+    "s": 11.07,
+    "looks": 1,
+    "blocked": null
+   },
+   {
+    "q": "bizhub 454e toner part number",
+    "has": [
+     "454e",
+     [
+      "no manual",
+      "not",
+      "no "
+     ]
+    ],
+    "t": "手冊沒有",
+    "new": true,
+    "ok": true,
+    "text": "Not found in the manual.｜畫面另外寫：No manual here mentions 454e",
+    "state": "notfound",
+    "src": [],
+    "s": 6.73,
+    "looks": 2,
+    "blocked": null
+   },
+   {
+    "q": "What is the price of AA6VR70111?",
+    "has": [
+     [
+      "not found",
+      "not ",
+      "no "
+     ]
+    ],
+    "t": "手冊沒有",
+    "new": true,
+    "ok": true,
+    "text": "Not found in the manual.",
+    "state": "notfound",
+    "src": [],
+    "s": 6.54,
+    "looks": 1,
+    "blocked": null
+   },
+   {
+    "q": "BP-30C25: tightening torque of the M2 screw when removing the eMMC",
+    "has": [
+     "0.098"
+    ],
+    "t": "操作",
+    "new": true,
+    "ok": true,
+    "text": "When tightening the M2 size screw in the process of removing the eMMC, the tightening torque is $0.098 \\pm 0.01 \\text{N}\\cdot\\text{m}$ [1].",
+    "state": "done",
+    "src": [
+     "BP30C25_SM.pdf p200"
+    ],
+    "s": 7.03,
+    "looks": 2,
+    "blocked": null
+   },
+   {
+    "q": "哪几台机器用 A161719000？",
+    "has": [
+     "C361i",
+     "308e"
+    ],
+    "t": "用號碼查機器",
+    "new": true,
+    "ok": true,
+    "text": "A161719000 用于 bizhub 308e AA6W [1] 和 bizhub C336DNi/bizhub C361i ADXJ [2]。该零件描述为驱动皮带 266L 驱动皮带 266L [1][2]。",
+    "state": "done",
+    "src": [
+     "Bh308e.pdf p71",
+     "C361i.pdf p81"
+    ],
+    "s": 10.55,
+    "looks": 4,
+    "blocked": null
+   },
+   {
+    "q": "A795622700 boleh guna untuk model apa?",
+    "has": [
+     "C361i",
+     "308e"
+    ],
+    "t": "用號碼查機器",
+    "new": true,
+    "ok": false,
+    "text": "Untuk mengetahui model apa yang boleh digunakan untuk A795622700, sila beritahu saya model produk yang anda miliki [1][2].",
+    "state": "done",
+    "src": [
+     "Bh308e.pdf p61",
+     "C361i.pdf p67"
+    ],
+    "s": 3.58,
+    "looks": 1,
+    "blocked": null
+   },
+   {
+    "q": "fusing unit part number",
+    "has": [],
+    "ask": [
+     "C361i",
+     "308e",
+     "BP30C25",
+     "C6004"
+    ],
+    "t": "要問哪一台",
+    "new": true,
+    "ok": false,
+    "text": "The following part numbers for the Fusing Unit were found in the MP_C6004.pdf manual [1][2][3][4][5][6][7][8][9][10][11]:\n\n*   **AB012116**: Part Name: GEAR:DRIVE:FUSING UNIT [1][2]\n*   **AX061202**: Part Name: DC BRUSHLESS MOTOR:25W:NID: FUSING UNIT [3]\n*   **D1491394**: Part Name: GROUND PLATE:DRIVE UNIT:FUSI NG/PAPER EXIT UNIT [4]\n*   **D1501095**: Part Name: BRACKET:POSITIONING:FUSING UNIT:M3 [5]\n*   **D2411357**: Part Name: DRIVE UNIT:FUSING/PAPER EXIT UNIT:ASS'Y [6]\n*   **D2424011**: Part Name: (NA):FUSING UNIT:120V [7]\n*   **D2424012**: Part Name: (EU/AA/KOR/CHN):FUSING UNIT:2 20/240V [8][9][10]\n*   **D2424013**: Part Name: (TWN):FUSING UNIT:110V [11]",
+    "state": "done",
+    "src": [
+     "MP_C6004.pdf p156",
+     "MP_C6004.pdf p156",
+     "MP_C6004.pdf p158",
+     "MP_C6004.pdf p160",
+     "MP_C6004.pdf p166",
+     "MP_C6004.pdf p167",
+     "MP_C6004.pdf p173",
+     "MP_C6004.pdf p173",
+     "MP_C6004.pdf p173",
+     "MP_C6004.pdf p173",
+     "MP_C6004.pdf p173"
+    ],
+    "s": 7.53,
+    "looks": 1,
+    "blocked": null
+   },
+   {
+    "q": "drum unit 的 parts number 是多少？",
+    "has": [],
+    "ask": [
+     "C361i",
+     "308e",
+     "BP30C25"
+    ],
+    "t": "要問哪一台",
+    "new": true,
+    "ok": true,
+    "text": "您指的是哪种产品的鼓式单元？ Bh308e / C361i / BP30C25",
+    "state": "askmodel",
+    "src": [],
+    "s": 7.96,
+    "looks": 1,
+    "blocked": null
+   },
+   {
+    "q": "Nombor part waste toner box?",
+    "has": [],
+    "ask": [
+     "C361i",
+     "308e",
+     "BP30C25"
+    ],
+    "t": "要問哪一台",
+    "new": true,
+    "ok": false,
+    "text": "Part numbers for a waste toner box found in the manuals are:\n\n*   **AAJ50Y1** [1], [2]\n*   **AAJ5WY1** [3]\n*   **AAVA0Y1** [4], [5]\n*   **AAVAWY1** [6]\n*   **CBOX-0042QS51** [7]",
+    "state": "done",
+    "src": [
+     "Bh308e.pdf p37",
+     "Bh308e.pdf p120",
+     "Bh308e.pdf p37",
+     "C361i.pdf p137",
+     "C361i.pdf p138",
+     "C361i.pdf p137",
+     "BP30C25_PG.pdf p67"
+    ],
+    "s": 5.39,
+    "looks": 1,
+    "blocked": null
+   }
+  ]
+ },
+ "checks": [
+  {
+   "name": "第一次設定自動選到會用工具、會思考、最小的模型（e2b）",
+   "ok": true,
+   "extra": ""
+  },
+  {
+   "name": "6 本手冊都處理完成（包含以前會被當成掃描檔拒收的三本）",
+   "ok": true,
+   "extra": ""
+  },
+  {
+   "name": "gemma4:e4b｜沒說哪一台：會反問，按鈕剛好是有這個零件的四台",
+   "ok": true,
+   "extra": "Which product are you referring to? MP C6004 / Bh308e / C361i / BP30C25"
+  },
+  {
+   "name": "gemma4:e4b｜按 308e：給 308e 的號碼，不是別台的",
+   "ok": true,
+   "extra": "The part number for the Transfer Belt Unit (No.: 14) in the Image transfer section of the Bh308e is AA6VR70111 [1]."
+  },
+  {
+   "name": "gemma4:e4b｜接著問「那 308e 呢」",
+   "ok": true,
+   "extra": "The part number for the Fusing Unit (220-240V) for the bizhub 308e is AA6UR70500 [1][2]."
+  },
+  {
+   "name": "gemma4:e4b｜點出處：框的是那一小段，不是整頁",
+   "ok": true,
+   "extra": "0.08849891391334172"
+  },
+  {
+   "name": "gemma4:e4b｜答錯修正後，同一題用修正的答案",
+   "ok": true,
+   "extra": "Use the long PH2 screwdriver, tool number 7781 [1]."
+  },
+  {
+   "name": "gemma4:e4b｜修正不會被套到別的產品",
+   "ok": true,
+   "extra": "Not found in the manual."
+  },
+  {
+   "name": "gemma4:e2b｜沒說哪一台：會反問，按鈕剛好是有這個零件的四台",
+   "ok": false,
+   "extra": "The part name found is \"2 Primary transfer belt\" [1][2]."
+  },
+  {
+   "name": "gemma4:e2b｜按 308e：給 308e 的號碼，不是別台的",
+   "ok": false,
+   "extra": "沒有 308e 的按鈕"
+  },
+  {
+   "name": "gemma4:e2b｜接著問「那 308e 呢」",
+   "ok": true,
+   "extra": "The part numbers for the fusing units in the bizhub 308e are:\n\n*   AA6UR70300 for Fusing Unit (100V) [1], [2]\n*   AA6UR70400 for Fusing Unit (120V) [3], [4]\n*   AA6UR70500 for Fusing Unit (220-240V) [5], [6]"
+  },
+  {
+   "name": "gemma4:e2b｜點出處：框的是那一小段，不是整頁",
+   "ok": true,
+   "extra": "0.08849891391334172"
+  },
+  {
+   "name": "gemma4:e2b｜答錯修正後，同一題用修正的答案",
+   "ok": true,
+   "extra": "Use the long PH2 screwdriver, tool number 7781 [1]."
+  },
+  {
+   "name": "gemma4:e2b｜修正不會被套到別的產品",
+   "ok": true,
+   "extra": "To remove the inner drum kit, you need to:\n\n1. Lift out the outer tub kit [1][2][3][4][5].\n2. Undo the absorber pin between the absorber and rear tub, and remove the absorber [1][2][3][4][5].\n3. Remove the screws fixing the front and rear tub, and then remove the tub [6][5].\n4. Remove the inner drum kit [6][5].\n\nAdditionally, you may need pliers to pinch the absorber pin's protuberance and knock the absorber pin out from the back lightly [7]."
+  },
+  {
+   "name": "設定頁沒有錯誤訊息",
+   "ok": true,
+   "extra": "[]"
+  },
+  {
+   "name": "整個過程網頁沒有出錯",
+   "ok": true,
+   "extra": "[]"
+  }
+ ],
+ "notes": [
+  "e4b 沒過的那一題：給了 Ricoh 的號碼，再用文字問是哪一台，沒有按鈕。同一個意思換個說法（transfer belt unit part number）有正確反問，所以是偶爾發生。",
+  "e4b 通過的 44 題，每一題的回答都人工讀過。e4b 有兩題號碼對、但沒講完整：「mp c6004 fusing gear」只列出一部分齒輪；「BP-30C25 fusing unit」給了四個號碼，沒說差在哪（手冊寫的是價格等級和生效時間不同）。",
+  "e2b 的弱點：沒說哪一台時常常不反問，直接給其中一台的號碼或全部列出來；會挑錯段落（SIM 44-14、洗衣機的維修模式）。",
+  "45 題都在定案前的幾輪出現過；標成「沒拿來調整過」的 15 題，做法不是照著它們改的，但其中三題（反問）在改按鈕名單時看過結果。"
+ ]
+}
