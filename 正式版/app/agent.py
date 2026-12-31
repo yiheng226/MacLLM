@@ -381,6 +381,13 @@ class Desk:
         else:
             how, lead = f'"{text}" is written', ""
         head = lead + f'{how} in {total} place{"s" if total > 1 else ""}: ' + ", ".join(f"{self.docs[i]['name']} ({len(v)})" for i, v in per.items()) + "."
+        if not lead and re.search(r"\d", str(text)):        # 同一個代碼在別處寫法不同（SIM 44-14／Sim No.: 44-14）：字都在同一列的也列出來，那裡常是在說它是什麼
+            for i, v in self._all_words(str(text), ds).items():
+                had = {(p, squash(t)) for p, t, _ in per.get(i, [])}
+                new = sorted((h for h in v if (h[0], squash(h[1])) not in had), key=lambda h: len(h[1]))[:3]
+                if new:
+                    per[i] = new + per.get(i, [])
+                    head += f" {len(new)} more in {self.docs[i]['name']} with the same words written another way."
         pages_of = {}                                    # 同一則在好幾頁重複出現：只列一次，後面寫還有哪幾頁
         for i, v in per.items():
             for p, t, _ in v:

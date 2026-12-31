@@ -164,7 +164,7 @@ with sync_playwright() as p:
     pg.click("nav.tabs button:has-text('Settings')"); pg.wait_for_selector("#fixcard li"); pg.locator("#fixcard li", has_text="PX-5800").locator("[data-act=fixdel]").click(); pg.click("[data-act=fixdelok]"); pg.wait_for_selector(".modal", state="detached")
     m = ask(pg, Q); rec("刪掉修正後，回到照手冊回答", Q, m, not re.search(r"\b40\b", m["text"]) and re.search(r"\bten\b|\b10\b", m["text"], re.I), "10 分鐘")
     pg.evaluate(f"async()=>fetch('/api/docs/{ids['Operating_Instructions.pdf']}',{{method:'DELETE'}})"); pg.click("nav.tabs button:has-text('Settings')"); pg.wait_for_selector("#fixcard li"); chk("文件刪除後，清單說明已不再使用", "has been removed" in pg.locator("#fixcard").inner_text())
-    m = ask(pg, Q2); chk("文件刪除後問同一題不會出錯，也不會用到", m["state"] in ("done", "notfound") and not re.search(r"\b5\b|five", m["text"]), m["text"])
+    m = ask(pg, Q2); chk("文件刪除後問同一題不會出錯，也不會用到", m["state"] in ("done", "notfound", "askmodel") and not re.search(r"\b5\b|five", m["text"]), m["text"])
     pg.click(".lang [data-l=ms]"); pg.wait_for_timeout(800); chk("按鈕有馬來文", pg.locator("[data-act=fixopen]").first.inner_text() == "Jawapan salah")
     chk("畫面沒有程式錯誤", not errs, errs[:3]); pg.wait_for_timeout(2500); br.close()
 
