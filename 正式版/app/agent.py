@@ -119,6 +119,7 @@ class Desk:
         self.seen, self.key = [], {}                 # seen[n-1]：編號 n 的內容
         self.did = set()
         self.named = False                            # 客人有沒有講到某一本手冊的產品
+        self.brand = False                            # 客人有沒有講到檔名裡的牌子（Midea）：知道是哪一本，但不一定知道是哪一台
         self.spread = []                              # 這一題先前查到的東西來自哪幾本
         self.tried = []                               # 這一題用哪些字找過
         self.chap = {}
@@ -127,6 +128,8 @@ class Desk:
         """看客人的話：有沒有講到某個產品；帶數字的字（型號、代碼）有哪些是整個資料庫都沒寫的。"""
         ws = self._marked(said)
         self.named = any(self._is_product(w) for w in ws)
+        said_words = {w.lower() for w in re.findall(r"[^\W\d_]{4,}", said)}
+        self.brand = any(w.lower() in said_words for d in self.manuals() for w in re.findall(r"[^\W\d_]{4,}", re.sub(r"\.\w{2,5}$", "", d["name"])))
         return [w for w in ws if not self._places(w, list(self.docs.values())) and not any(squash(w) in squash(d["name"]) for d in self.docs.values())]
 
     def _is_product(self, w):
@@ -255,7 +258,7 @@ class Desk:
     def _mixed(self, ids):
         """找到的東西來自不同產品的手冊，而客人沒說是哪一個產品：把這個事實講出來，要不要問由模型決定。"""
         ids = [i for i in dict.fromkeys(ids) if i in self.docs and self.docs[i]["kind"] != "img"]
-        if self.named or not ids:
+        if self.named or self.brand or not ids:
             return ""
         if len(ids) < 2:                                  # 先前幾本都有，後來是模型自己挑一本來看：客人還是沒說是哪一台
             others = [i for i in self.spread if i not in ids]
@@ -299,7 +302,7 @@ class Desk:
 
     def one_of(self, answer):
         """回答只用了其中一個產品的手冊，別的產品也有寫到、客人又沒說是哪一個：回傳 (用了哪一個, 有寫到的全部)，沒有就回傳 None。"""
-        if self.named:
+        if self.named or self.brand:
             return None
         used = {self.seen[n - 1]["c"]["doc_id"] for g in re.findall(r"\[([\d,\s]+)\]", answer) for x in g.split(",") if x.strip() and 0 < (n := int(x)) <= len(self.seen)}
         have = self.product_groups()
