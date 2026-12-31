@@ -907,7 +907,7 @@ def test_options(request: Request):
         return e
     st, s = ollama.status(), db.settings()
     return {"docs": testing.testable_docs(), "models": testing.writer_models(st), "ollama": {"ok": st["ok"], "error": st.get("error")},
-            "ready": bool(s["chatModel"]), "topk": s["topk"], "rounds": s["fbRounds"] if s["fbOn"] else 0, "max_q": testing.MAX_Q, "max_none": testing.MAX_NONE}
+            "ready": bool(s["chatModel"]), "topk": s["topk"], "max_q": testing.MAX_Q, "max_none": testing.MAX_NONE}
 
 
 def _int(v):

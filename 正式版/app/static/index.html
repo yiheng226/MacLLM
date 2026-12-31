@@ -1131,7 +1131,7 @@ function msgHTML(m){
   if(m.state==="searching") body=progHTML(m);
   else if(m.state==="error") body=`<div class="notfound"><b>${t("errLabel")}</b>${esc(m.text)}</div>`;
   else if(m.state==="notfound") body=`<div class="notfound"><b>${t("nfTitle")}</b>${m.stats&&(m.stats.gone||[]).length?t("nfGone")(m.stats.gone.map(esc).join(", ")):t("nfBody")}</div>${itemsHTML(m)}${choicesHTML(m)}${linksHTML(m)}`;
-  else if(m.state==="askmodel"){ const w=m.which||{models:[]}; body=`<p>${esc(m.text)}</p><div class="chips">${w.models.map(x=>`<button class="btn small" data-act="pickmodel" data-m="${m.id}" data-label="${esc(x)}">${esc(x)}</button>`).join("")}</div><p class="fixnote">${t("amType")}</p>${itemsHTML(m)}${linksHTML(m)}`; }
+  else if(m.state==="askmodel"){ const w=m.which||{models:[]}; body=(m.choices||[]).length?`${choicesHTML(m)}<p class="fixnote">${t("amType")}</p>${itemsHTML(m)}${linksHTML(m)}`:`<p>${esc(m.text)}</p><div class="chips">${w.models.map(x=>`<button class="btn small" data-act="pickmodel" data-m="${m.id}" data-label="${esc(x)}">${esc(x)}</button>`).join("")}</div><p class="fixnote">${t("amType")}</p>${itemsHTML(m)}${linksHTML(m)}`; }
   else { body=bodyText(m);
     if(m.state==="stopped") body+=`<p class="stoppednote">${t("stopped")}</p>`;
     if(m.state==="done"&&m.id){ const srcs=cited(m);

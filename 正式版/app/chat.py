@@ -336,7 +336,11 @@ def history_for(conv_id, n):
     """最近 n 則訊息（只帶問題和回答的文字，不帶先前找到的手冊段落）。"""
     if n <= 0:
         return [], None
-    rows = db.q("SELECT role, text, state FROM messages WHERE conv_id = ? ORDER BY id DESC LIMIT ?", (conv_id, n))[::-1]
+    rows = db.q("SELECT role, text, state, meta FROM messages WHERE conv_id = ? ORDER BY id DESC LIMIT ?", (conv_id, n))[::-1]
+    for r in rows:                                    # 反問過的，把列出的選項也帶著，才看得懂客人接著回答的是什麼
+        w = (json.loads(r["meta"] or "{}") or {}).get("which") if r["role"] == "bot" else None
+        if w:
+            r["text"] = (r["text"] or "Which one do you mean?") + " " + " / ".join(w["models"])
     hist = [{"role": "user" if r["role"] == "user" else "assistant", "content": (r["text"] or "")[:600]} for r in rows if r["text"]]
     prev_q = next((r["text"] for r in reversed(rows) if r["role"] == "user"), None)
     return hist, prev_q
@@ -470,8 +474,12 @@ def ask(user, conv_id, q, scope=None, scope_label=None, pick_cid=None, about=Non
             stats["items_s"] = round(took + took2, 2)
         except ollama.OllamaError:
             items, choices, links, links_ask = [], [], [], False          # 出圖失敗不影響回答
-    if asked:
-        choices, links_ask = [], False          # 已經在反問了，不要同時再問另一個問題
+    if asked:                                   # 已經在反問了，不要同時再問另一個問題
+        links_ask = False
+        if len(choices) > 1:                    # 有幾張圖剛好就是他要的（紅色墨水匣有三種）：讓他直接選東西，比問哪一台印表機更接近問題
+            asked, text = {"question": "", "options": [c["label"] for c in choices]}, ""
+        else:
+            choices = []
     ask_meta = {"q": q, "models": asked["options"]} if asked else None
     if not db.one("SELECT id FROM conversations WHERE id = ?", (conv_id,)):     # 回答途中這則對話被刪掉了：不再存回去
         yield {"type": "done", "message": {"id": None, "role": "bot", "text": text, "state": "stopped", "sources": [], "stats": stats, "items": [], "choices": [], "links": [], "links_ask": False}}
