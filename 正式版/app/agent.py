@@ -45,7 +45,7 @@ T_FIND = _tool("find_text", "Find every place where exactly this text is written
 T_OPEN = _tool("open_page", "Read one whole page of a manual, for example to see what comes before or after a result.", {"manual": _S("The manual's name in the list."), "page": _S("The page, as given in a result.")}, ["manual", "page"])
 T_LIST = _tool("list_manuals", "List manuals whose name or cover contains these words.", {"words": _S("A brand, model or title.")}, ["words"])
 T_WHICH = _tool("ask_which_product", "Ask the reader which product they have, when the answer is different for each product and they did not say. The products to choose from are filled in for you.",
-                {"question": _S("The question, in the reader's language."), "about": _S("What the reader wants to know about, in a few words of the manuals, without a product name.")}, ["question", "about"])
+                {"question": _S("The question, in the reader's language.")}, ["question"])
 T_ASK = _tool("ask_reader", "Ask the reader one short question when the answer depends on something else they did not say, such as the voltage or the region.",
               {"question": _S("The question, in the reader's language."), "options": {"type": "array", "items": {"type": "string"}, "description": "The possible answers found in the manuals."}}, ["question", "options"])
 
@@ -119,6 +119,7 @@ class Desk:
         self.did = set()
         self.named = False                            # 客人有沒有講到某一本手冊的產品
         self.spread = []                              # 這一題先前查到的東西來自哪幾本
+        self.tried = []                               # 這一題用哪些字找過
 
     def listen(self, said):
         """看客人的話：有沒有講到某個產品；帶數字的字（型號、代碼）有哪些是整個資料庫都沒寫的。"""
@@ -170,6 +171,7 @@ class Desk:
         ds = self.pick(manual)
         if not ds:
             return self._no_manual(manual)
+        self.tried.append(str(query))
         got = chat.retrieve(self.user, str(query), self.s["topk"], [d["id"] for d in ds])
         if not got:
             return "Nothing found."
@@ -190,7 +192,7 @@ class Desk:
             out.append(f"[{n}] {self._where(c)}\n{t}")
         return "\n\n".join(out) + "".join(self._elsewhere(w, ds) for w in self._marked(str(query))) + self._mixed(wrote or [h[0] for h in first] + [c["doc_id"] for c in got])
 
-    def _rows(self, q, ds, k):
+    def _row_index(self, ds):
         idx = {}
         for d in ds:
             sheet = self.ix["pages"].get(d["id"])
@@ -198,6 +200,10 @@ class Desk:
                 if "rows" not in sheet:
                     sheet["rows"] = chat.search.index_rows(sheet["lines"])
                 idx[d["id"]] = sheet["rows"]
+        return idx
+
+    def _rows(self, q, ds, k):
+        idx = self._row_index(ds)
         out, seen = [], set()
         for i, p, j, _ in chat.search.rank_rows(idx, q, k * 4):
             lines = self.ix["pages"][i]["lines"][p]
@@ -237,10 +243,14 @@ class Desk:
         self.spread = ids
         return "\n\nNote: these results come from manuals of different products (" + ", ".join(self.docs[i]["name"] for i in ids) + "), and the reader has not said which product they have. " + ASK_IF
 
-    def products(self, about):
-        """這一題有哪些產品可以選：看過的東西來自哪幾本，加上真的寫著那幾個字的。同一個產品的好幾本（維修、零件）算一個。"""
-        ds = {d["id"]: d for d in self.manuals()}
-        ids = {x["c"]["doc_id"] for x in self.seen} | set(self._places(about, ds.values())) | set(self._all_words(about, ds.values()))
+    def products(self):
+        """這一題有哪些產品可以選：剛才找的那些字，哪幾本手冊真的有寫到。同一個產品的好幾本（維修、零件）算一個。"""
+        ds, ids = {d["id"]: d for d in self.manuals()}, set()
+        idx = self._row_index(ds.values())
+        for text in self.tried:
+            c = chat.search.cover_rows(idx, text)
+            ids |= {i for i, v in c.items() if v and v >= max(c.values()) * 2 / 3}
+            ids |= set(self._places(text, [d for i, d in ds.items() if i not in idx]))      # Word 這類沒有存每一列的
         stem = lambda d: re.sub(r"\.\w{2,5}$", "", d["name"])
         code = lambda t: {squash(w) for w in re.findall(r"[^\s_/,()]+", t) if len(squash(w)) >= 4 and re.search(r"\d", w) and re.search(r"[^\W\d_]", w)}
         groups = []
@@ -283,6 +293,7 @@ class Desk:
             return self._no_manual(manual)
         if len(want) < 2:
             return "Give at least two characters."
+        self.tried.append(str(text))
         per = self._places(str(text), ds)
         total = sum(len(v) for v in per.values())
         if not total:
@@ -495,7 +506,11 @@ def run(user, q, s, hist=None, scope=None, should_stop=None, can_ask=True):
                 asked = {"question": str(args.get("question") or "").strip()[:300], "options": list(dict.fromkeys(opts))}
                 break
             if name == "ask_which_product" and can_ask:
-                opts = desk.products(str(args.get("about") or q))
+                opts = desk.products()
+                if not desk.tried and len(steps) < MAX_STEPS:
+                    steps.append({"tool": name, "args": args, "s": r["total"], "found": 0})
+                    msgs.append({"role": "tool", "tool_name": name, "content": "Look it up first, to see which products have it."})
+                    continue
                 if len(opts) != 1:
                     asked = {"question": str(args.get("question") or "").strip()[:300], "options": opts[:12]}
                     break

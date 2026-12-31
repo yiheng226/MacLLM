@@ -119,3 +119,22 @@ def rank(chunks, q, mode="kw", vecs=None, qv=None):
 def normalize(v):
     n = math.sqrt(sum(x * x for x in v)) or 1.0
     return [x / n for x in v]
+
+
+def cover_rows(indexes, q):
+    """每份文件裡最接近的那一列，寫到了問題的幾成（少見的字算比較重）。回傳 {文件: 0 到 1}。"""
+    N = sum(len(x["rows"]) for x in indexes.values())
+    w = {}
+    for t in dict.fromkeys(_stem(t) for t in tokenize(q)):
+        df = sum(len(x["inv"].get(t, ())) for x in indexes.values())
+        if df:
+            w[t] = math.log(1 + (N - df + 0.5) / (df + 0.5))
+    out = {}
+    for d, x in indexes.items():
+        got = {}
+        for t, v in w.items():
+            for u, f in x["inv"].get(t, ()):
+                if f >= 1:                       # 只出現在頁首的不算
+                    got[u] = got.get(u, 0) + v
+        out[d] = max(got.values(), default=0) / (sum(w.values()) or 1)
+    return out
