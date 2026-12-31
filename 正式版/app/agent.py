@@ -280,6 +280,21 @@ class Desk:
         return ("\n\nNote: this manual has separate chapters: " + "; ".join(best[0][:16]) + ". So far you have seen " + ("all of them" if len(best[0]) == len(best[1]) else "only some of them") +
                 ". If these chapters are different models, the steps can differ and the reader has not said which model they have: use ask_reader with the models as the options.")
 
+    def mixed_parts(self, answer):
+        """回答引用了同一系列好幾章（好幾台）的內容，客人又沒說是哪一台：回傳 (引用的章, 這一系列全部的章)，沒有就回傳 None。"""
+        if self.named:
+            return None
+        used = {}
+        for n in {int(x) for g in re.findall(r"\[([\d,\s]+)\]", answer) for x in g.split(",") if x.strip()}:
+            if 0 < n <= len(self.seen):
+                c = self.seen[n - 1]["c"]
+                t = (c["title"] or "").split(" › ")[-1].strip()[:80]
+                for k, title in self.chapters(c["doc_id"]).items():
+                    if title == t:
+                        used.setdefault((c["doc_id"], k[0]), set()).add(title)
+        (i, kind), some = max(used.items(), key=lambda x: len(x[1]), default=((0, ""), ()))
+        return (sorted(some), [t for k, t in self.chapters(i).items() if k[0] == kind]) if len(some) > 1 else None
+
     def products(self):
         """這一題有哪些產品可以選：剛才找的那些字，哪幾本手冊真的有寫到。同一個產品的好幾本（維修、零件）算一個。"""
         ds, ids = {d["id"]: d for d in self.manuals()}, set()
@@ -529,7 +544,7 @@ def run(user, q, s, hist=None, scope=None, should_stop=None, can_ask=True):
     msgs[-1]["content"] += "\n\n" + REMIND
     if gone:
         msgs[-1]["content"] += ("\n\n(Checked for you: " + ", ".join(f'"{w}"' for w in gone) + (" is" if len(gone) == 1 else " are") + " not written anywhere in any manual of this library. If that is a product, say first that there is no manual for it, and do not give another product's codes or steps for it.)")
-    steps, final, asked, fixed = [], None, None, False
+    steps, final, asked, fixed, told = [], None, None, False, False
     limit = s["numCtx"] * 0.75
     while True:
         last = len(steps) >= MAX_STEPS
@@ -556,6 +571,13 @@ def run(user, q, s, hist=None, scope=None, should_stop=None, can_ask=True):
                 why = "You are asking the reader something in the answer. Use ask_reader for that." if asks and not bad else ("These are not in anything you have looked up: " + ", ".join(bad) + ". Look them up, or correct your answer.") if bad else "Write the answer."
                 msgs += [{"role": "assistant", "content": r["answer"]}, {"role": "user", "content": why}]
                 steps.append({"tool": "check", "args": {"not_in_manuals": bad}, "s": r["total"]})
+                continue
+            many = desk.mixed_parts(r["answer"]) if can_ask and not told and not bad else None
+            if many:                                     # 把好幾台的內容寫成一個回答：把事實講給它聽，要問還是照答由它決定
+                told = True
+                msgs += [{"role": "assistant", "content": r["answer"]}, {"role": "user", "content": "Before this is sent: it uses the chapters " + "; ".join(many[0]) + ". The manual has these chapters: " + "; ".join(many[1][:16]) +
+                         ". The reader has not said which one they have. If the answer is not the same for every one of them, call ask_reader with all of them as the options. If the reader wanted all of them, or it is the same for every one, write the answer again."}]
+                steps.append({"tool": "check", "args": {"chapters": many[0]}, "s": r["total"]})
                 continue
             if bad or not r["answer"].strip():           # 改過還是有：不放行
                 final = dict(r, answer=chat.NOT_FOUND, blocked=bad)
