@@ -33,7 +33,7 @@ SYSTEM = (
 
 # 放在問題旁邊才有用：放在最前面的指示裡，模型常常只照手冊那一句回答「這是什麼意思」就停了
 REMIND = ("(If something is wrong with the reader's product, they need to know what to do about it. If what you found only says what it means, look up how to fix that too, before you answer. "
-          "If the steps are written separately for each model and the reader did not say which one they have, ask with ask_reader.)")
+          "If the steps are written separately for each model and the reader did not say which one they have, ask with ask_reader. If nothing is wrong, answer only what was asked.)")
 ASK_IF = "If the reader wants to know which products something is for, answer with all of them. If the answer is different for each product, use ask_reader instead of listing everything or picking one."
 
 
