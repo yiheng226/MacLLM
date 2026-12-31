@@ -113,6 +113,7 @@ class Desk:
         self.seen, self.key = [], {}                 # seen[n-1]：編號 n 的內容
         self.did = set()
         self.named = False                            # 客人有沒有講到某一本手冊的產品
+        self.spread = []                              # 這一題先前查到的東西來自哪幾本
 
     def listen(self, said):
         """看客人的話：有沒有講到某個產品；帶數字的字（型號、代碼）有哪些是整個資料庫都沒寫的。"""
@@ -221,8 +222,14 @@ class Desk:
     def _mixed(self, ids):
         """找到的東西來自不同產品的手冊，而客人沒說是哪一個產品：把這個事實講出來，要不要問由模型決定。"""
         ids = [i for i in dict.fromkeys(ids) if i in self.docs]
-        if len(ids) < 2 or self.named:
+        if self.named or not ids:
             return ""
+        if len(ids) < 2:                                  # 先前幾本都有，後來是模型自己挑一本來看：客人還是沒說是哪一台
+            others = [i for i in self.spread if i not in ids]
+            if not others:
+                return ""
+            return "\n\nNote: choosing " + self.docs[ids[0]]["name"] + " was your guess. The reader has not said which product they have, and earlier results also came from " + ", ".join(self.docs[i]["name"] for i in others) + ". If the answer is different for each product, use ask_reader and offer the products as the options."
+        self.spread = ids
         return "\n\nNote: these results come from manuals of different products (" + ", ".join(self.docs[i]["name"] for i in ids) + "), and the reader has not said which product they have. If the answer is different for each product, use ask_reader and offer these products as the options, instead of listing everything."
 
     def _where(self, c):

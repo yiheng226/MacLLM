@@ -2,7 +2,7 @@
 用法：python 自己查測試.py 手冊資料夾 結果檔.json 截圖資料夾 模型1 [模型2 …]；系統要先用乾淨的資料在 8124 埠啟動。
 題目.json 裡 new 是 true 的，沒有拿來調整過做法。
 """
-import json, re, sys, statistics
+import json, os, re, sys, statistics
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
@@ -43,7 +43,7 @@ with sync_playwright() as p:
     pg.wait_for_function(f"async()=>{{const d=(await (await fetch('/api/docs')).json()).docs;return d.length==={len(files)}&&d.every(x=>x.usable&&x.status==='ready')}}", timeout=600000, polling=2000)
     chk(f"{len(files)} 本手冊都處理完成（包含以前會被當成掃描檔拒收的三本）", True); pg.wait_for_timeout(500); pg.screenshot(path=str(SHOT / "手冊.png"))
     pg.click("nav.tabs button:has-text('Ask')")
-    for md in MODELS:
+    for md in MODELS if not os.environ.get("ONLY_ACTIONS") else []:     # 只想測反問、追問、修正時設 ONLY_ACTIONS=1
         model(pg, md); rows = OUT["runs"][md] = []; log(f"\n===== {md} =====")
         for i, x in enumerate(QS):
             m = ask(pg, x["q"]); ok = right(x, m)
@@ -54,20 +54,24 @@ with sync_playwright() as p:
             r = [y for y in rows if y["new"] == sel]; log(f"{md} {tag}：{sum(y['ok'] for y in r)}／{len(r)}")
         log(f"{md} 整題秒數中間值 {statistics.median(y['s'] for y in rows)}，最久 {max(y['s'] for y in rows)}")
 
-    model(pg, MODELS[0]); log("\n===== 其他動作 =====")
-    m = ask(pg, "transfer belt unit part number"); m0 = m; chk("沒說哪一台：會反問，而且有按鈕", m["state"] == "askmodel" and len(m["which"]["models"]) >= 2, full(m)); pg.screenshot(path=str(SHOT / "反問.png"))
-    b = pg.locator("[data-act=pickmodel]", has_text="308e")
-    if m["state"] == "askmodel" and b.count():
-        b.first.click(); pg.wait_for_function("!S.busy && S.msgs.length>=4 && S.msgs.at(-1).id", timeout=300000, polling=300); m = last(pg); chk("按 308e：給 308e 的號碼，不是別台的", "AA6VR70111" in m["text"] and "AA2JR73700" not in m["text"], m["text"]); pg.screenshot(path=str(SHOT / "反問後.png"))
-    ask(pg, "What is the part number of the fusing unit 230V for the bizhub C361i?"); m = ask(pg, "And for the 308e?", new=False); chk("接著問「那 308e 呢」", "AA6UR70500" in m["text"], m["text"]); pg.screenshot(path=str(SHOT / "追問.png"))
-    m = ask(pg, "How to fix error code F6-30?")
-    if pg.locator(".srcs [data-act=open]").count():
-        pg.locator(".srcs [data-act=open]").first.click(); pg.wait_for_selector("aside.src .hl"); pg.wait_for_timeout(1500); pg.screenshot(path=str(SHOT / "出處.png"))
-        h = pg.evaluate("document.querySelector('aside.src .hl').getBoundingClientRect().height/document.querySelector('.pagesheet').getBoundingClientRect().height"); chk("點出處：框的是那一小段，不是整頁", h < .5, h)
-    else: chk("回答有出處可以點", False, m)
-    Q = "Which tool do I need to remove the fusing unit of the BP-30C25?"; ask(pg, Q); pg.locator("[data-act=fixopen]").last.click(); pg.wait_for_timeout(600)
-    pg.fill("#fixa", "Use the long PH2 screwdriver, tool number 7781."); pg.click("[data-act=fixfind]"); pg.wait_for_selector(".fixgrid", timeout=60000); pg.click(".fixopt[data-i='0']"); pg.wait_for_timeout(800); pg.click("#fixsend"); pg.wait_for_selector(".modal", state="detached")
-    m = ask(pg, Q); chk("答錯修正後，同一題用修正的答案", "7781" in m["text"], m["text"])
-    m = ask(pg, "Which tool do I need to remove the drum of the washing machine?"); chk("修正不會被套到別的產品", "7781" not in m["text"], m["text"])
+    for md in MODELS:
+        TAG = md + "｜"; model(pg, md); log(f"\n===== 其他動作 {md} =====")
+        pg.evaluate("""async()=>{for(const f of (await (await fetch('/api/fixes')).json()).fixes||[]) await fetch('/api/fixes/'+f.id,{method:'DELETE'})}""")
+        assert pg.evaluate("async()=>((await (await fetch('/api/fixes')).json()).fixes||[]).length") == 0, "上一個模型送出的修正沒清掉"
+        for q in ("fusing unit part number", "drum unit 的 parts number 是多少？", "Nombor part waste toner box?", "transfer belt unit part number"):
+            m = ask(pg, q); chk(TAG + f"沒說哪一台「{q}」：會反問，而且有按鈕", m["state"] == "askmodel" and len(m["which"]["models"]) >= 2, full(m)); pg.screenshot(path=str(SHOT / "反問.png"))
+        b = pg.locator("[data-act=pickmodel]", has_text="308e")
+        if m["state"] == "askmodel" and b.count():
+            b.first.click(); pg.wait_for_function("!S.busy && S.msgs.length>=4 && S.msgs.at(-1).id", timeout=300000, polling=300); m = last(pg); chk(TAG + "按 308e：給 308e 的號碼，不是別台的", "AA6VR70111" in m["text"] and "AA2JR73700" not in m["text"], m["text"]); pg.screenshot(path=str(SHOT / "反問後.png"))
+        ask(pg, "What is the part number of the fusing unit 230V for the bizhub C361i?"); m = ask(pg, "And for the 308e?", new=False); chk(TAG + "接著問「那 308e 呢」", "AA6UR70500" in m["text"], m["text"]); pg.screenshot(path=str(SHOT / "追問.png"))
+        m = ask(pg, "How to fix error code F6-30?")
+        if pg.locator(".srcs [data-act=open]").count():
+            pg.locator(".srcs [data-act=open]").first.click(); pg.wait_for_selector("aside.src .hl"); pg.wait_for_timeout(1500); pg.screenshot(path=str(SHOT / "出處.png"))
+            h = pg.evaluate("document.querySelector('aside.src .hl').getBoundingClientRect().height/document.querySelector('.pagesheet').getBoundingClientRect().height"); chk(TAG + "點出處：框的是那一小段，不是整頁", h < .5, h)
+        else: chk(TAG + "回答有出處可以點", False, m)
+        Q = "Which tool do I need to remove the fusing unit of the BP-30C25?"; ask(pg, Q); pg.locator("[data-act=fixopen]").last.click(); pg.wait_for_timeout(600)
+        pg.fill("#fixa", "Use the long PH2 screwdriver, tool number 7781."); pg.click("[data-act=fixfind]"); pg.wait_for_selector(".fixgrid", timeout=60000); pg.click(".fixopt[data-i='0']"); pg.wait_for_timeout(800); pg.click("#fixsend"); pg.wait_for_selector(".modal", state="detached")
+        m = ask(pg, Q); chk(TAG + "答錯修正後，同一題用修正的答案", "7781" in m["text"], m["text"])
+        m = ask(pg, "Which tool do I need to remove the drum of the washing machine?"); chk(TAG + "修正不會被套到別的產品", "7781" not in m["text"], m["text"])
     pg.click("nav.tabs button:has-text('Settings')"); pg.wait_for_selector(".setcard"); pg.wait_for_timeout(600); pg.screenshot(path=str(SHOT / "設定.png")); chk("設定頁沒有錯誤訊息", not pg.locator("p.err").count(), pg.locator("p.err").all_inner_texts())
     chk("整個過程網頁沒有出錯", not errs, errs); save(); log("ALLDONE"); br.close()
