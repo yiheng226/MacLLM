@@ -30,8 +30,17 @@ def migrate_titles():
 
 
 # ---------------------------------------------------------------- 索引（生效中的段落）
+_build_lock = threading.Lock()
+
+
 def rebuild_index():
-    """從資料庫重建索引。處理完成、切換版本、改設定之後都要呼叫。"""
+    """從資料庫重建索引。處理完成、切換版本、改設定之後都要呼叫。
+    一次只做一個：好幾份同時處理完時，先開始的（還沒看到後來那幾份）可能比較晚做完，會把新的蓋掉。"""
+    with _build_lock:
+        _rebuild()
+
+
+def _rebuild():
     model = db.settings()["embModel"]
     chunks, docs, sheets, had = [], {}, {}, INDEX["pages"]
     for d in db.q("SELECT d.id, d.name, d.kind, d.folder_id, v.id AS ver_id, v.labels, v.page_sizes, v.caption, v.item, v.path FROM docs d JOIN versions v ON v.id = d.active_ver WHERE v.status = 'ready'"):
@@ -340,11 +349,13 @@ def reread_old():
 
 
 def list_docs():
-    out = []
+    out, live = [], index()["docs"]
     for d in db.q("SELECT * FROM docs ORDER BY id"):
         latest = db.one("SELECT * FROM versions WHERE doc_id = ? ORDER BY id DESC LIMIT 1", (d["id"],))
         act = db.one("SELECT * FROM versions WHERE id = ?", (d["active_ver"],)) if d["active_ver"] else None
         n = db.one("SELECT COUNT(*) AS n FROM chunks WHERE ver_id = ? AND idx >= 0", ((act or latest)["id"],))["n"]
+        if act and act["status"] == "ready" and latest["id"] == act["id"] and live.get(d["id"], {}).get("ver_id") != act["id"]:
+            latest = dict(latest, status="processing", progress=99)          # 處理好了，但還找不到它（索引正在更新）：先不要說完成
         out.append({"id": d["id"], "name": d["name"], "kind": d["kind"], "folder_id": d["folder_id"], "updated": d["updated"], "version": (act or latest)["version"], "pages": (act or latest)["pages"] if d["kind"] == "pdf" else None,
                     "cut": (act or latest)["cut"], "caption": (act or latest)["caption"], "item": json.loads((act or latest)["item"] or "{}"), "chunks": n, "usable": bool(act),
                     "status": latest["status"] if latest["status"] in ("processing", "error") else "ready", "progress": latest["progress"], "error": latest["error"],

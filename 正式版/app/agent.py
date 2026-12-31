@@ -95,6 +95,8 @@ def _unit(lines, i):
                 return "\n".join(lines[b][0] for b in blk) + f"\n(A table of {k - j} rows follows. Open the page to read it.)", blk
             blk += range(j, max(k, j + 1))
             j = max(k, j + 1)
+            if k > j - 1 and " | " in lines[j - 1][0]:        # 標題、它的表，到這裡為止；再下去是另一個標題
+                break
     return "\n".join(lines[j][0] for j in blk[:12]), blk[:12]
 
 
