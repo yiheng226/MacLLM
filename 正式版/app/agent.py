@@ -195,6 +195,8 @@ class Desk:
             return "Nothing found."
         out, first = [], []
         for w in self._marked(str(query)):                  # 問題裡帶數字的字（型號、代碼）：真的寫著它的地方排最前面
+            if any(squash(w) in squash(d["name"] + " " + self.cover(d)) for d in ds):
+                continue                                     # 就是這本手冊的名字：到處都有，列出來沒有用
             per = self._places(w, ds)
             first += [(i,) + h for i, v in per.items() for h in v][:3]
         wrote = [h[0] for h in first]                        # 有寫到那個代碼的手冊
@@ -210,7 +212,7 @@ class Desk:
             t = self._best_part(c, str(query))
             n = self.put(c, c["text"])
             out.append(f"[{n}] {self._where(c)}\n{t}")
-        return "\n\n".join(out) + "".join(self._elsewhere(w, ds) for w in self._marked(str(query))) + self._mixed(wrote or [h[0] for h in first] + [c["doc_id"] for c in got]) + self._parts()
+        return "\n\n".join(out) + ("" if self.named else "".join(self._elsewhere(w, ds) for w in self._marked(str(query)))) + self._mixed(wrote or [h[0] for h in first] + [c["doc_id"] for c in got]) + self._parts()
 
     def _row_index(self, ds):
         idx = {}

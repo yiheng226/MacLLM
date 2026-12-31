@@ -42,18 +42,28 @@ def _stem(t):
     return t[:-1] if len(t) > 3 and t.endswith("s") and not t.endswith("ss") else t
 
 
+def _row_tokens(s):
+    """一列裡用來比對的字。數字帶單位的（220V），數字本身也算一個字，「220V」才對得到「220/240V」。"""
+    out = []
+    for t in tokenize(s):
+        out.append(_stem(t))
+        if m := re.fullmatch(r"(\d{2,})[a-z]{1,2}", t):
+            out.append(m[1])
+    return out
+
+
 def index_rows(pages):
     """把一份文件拆成最小的單位（表格的一列、圖旁邊的一則說明、一行字），每一個都能單獨找到。
     pages：{頁: 每一行}。同一頁開頭的兩行（通常是這一頁的標題）也算進每一個單位，「Fusing」頁上的「Gear」才找得到。"""
     rows, inv, total = [], {}, 0
     for p, lines in pages.items():
-        head = [_stem(t) for l in lines[:2] if " | " not in l[0] for t in tokenize(l[0])]
+        head = [t for l in lines[:2] if " | " not in l[0] for t in _row_tokens(l[0])]
         by = {}
         for i, l in enumerate(lines):
             if not l[6]:
                 by.setdefault(l[5], []).append(i)
         for idx in by.values():
-            toks = [_stem(t) for i in idx for t in tokenize(lines[i][0])]
+            toks = [t for i in idx for t in _row_tokens(lines[i][0])]
             if len(toks) < 2:
                 continue
             u = len(rows)
@@ -71,7 +81,7 @@ def index_rows(pages):
 
 def rank_rows(indexes, q, k):
     """在幾份文件的最小單位裡找（BM25）。indexes：{文件: index_rows 的結果}。回傳 [(文件, 頁, 第幾行, 分數)]。"""
-    qt = list(dict.fromkeys(_stem(t) for t in tokenize(q)))
+    qt = list(dict.fromkeys(_row_tokens(q)))
     N = sum(len(x["rows"]) for x in indexes.values()) or 1
     avg = max(1, sum(x["total"] for x in indexes.values()) / N)
     score = {}
