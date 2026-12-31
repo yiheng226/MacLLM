@@ -27,8 +27,8 @@ xattr -dr com.apple.quarantine . && chmod +x *.command
   - 操作的入口有四種：每個項目右上角的「⋯」、按滑鼠右鍵、右邊窗格上方的 Rename／Move／Delete（針對目前所在的資料夾）、鍵盤（F2 更名、Delete 刪除）
   - 在右邊的空白處按右鍵：新增資料夾、加入文件
   - 用拖的搬動：把文件或資料夾拖到右邊的資料夾、左邊的樹、或上方路徑列的某一層
-  - 把電腦上的檔案直接拖進來：拖到右邊窗格會加到目前的資料夾，拖到某個資料夾上會加到那個資料夾。一次拖好幾個時會一個一個處理，PDF 仍會先顯示分析讓你選切法（可以按「Use the suggestion for the rest」讓其餘的自動用建議的切法），圖片會要求填說明文字
-  - 上傳 PDF 會先分析、建議切法；圖片要填說明文字
+  - 把電腦上的檔案直接拖進來：拖到右邊窗格會加到目前的資料夾，拖到某個資料夾上會加到那個資料夾。一次拖好幾個時會一個一個處理，PDF 會先顯示檢查結果（可以按「Process all the rest」讓其餘的直接處理），圖片會要求填說明文字
+  - 上傳 PDF 會先檢查（讀不讀得到字、有沒有目錄和頁碼），怎麼切由系統決定，不用選；圖片要填說明文字
 - **Access**：逐人勾選能看哪些資料夾和文件
   - 勾整個資料夾：之後放進去的新文件自動看得到（旁邊會有 Whole folder 標記）
   - 只勾個別文件：新文件預設看不到
@@ -60,6 +60,8 @@ xattr -dr com.apple.quarantine . && chmod +x *.command
 ## 已經裝過上一版的話
 
 把新的 `app` 資料夾、`run.py`、`Start.command`、`Stop.command`、`Autostart On.command`、`Autostart Off.command`、`Reset Password.command`、`README.md` 蓋過去就好，`.venv` 和 `data` 不用動，帳號、文件、對話都會留著。
+
+**原本用 `gemma4:e2b` 的話，請換成 `gemma4:e4b`（比較準）**：先在「終端機」執行 `ollama pull gemma4:e4b`，下載完到 **Settings → Answer model** 選 `gemma4:e4b`，按 Save。不換也能用，系統不會自己幫你換。
 
 升級時會自動做四件事，都不需要你動手：
 
@@ -143,12 +145,11 @@ macOS 會說這個檔案無法打開，視窗裡只有「完成」和「丟到�
 
 - **Python 3.9 以上**：沒有的話 Start 會提示去 python.org 下載
 - **Ollama**：沒有的話 Start 會提示去 ollama.com 下載；系統仍會啟動，只是還不能回答
-- **模型**（在「終端機」裡執行一次即可）。`gemma4:e2b` 寫回答，會先思考再回答，約 5～8 GB；`nomic-embed-text` 找手冊段落；`gemma4:e4b` 是備用（比較準、比較慢，約 7～10 GB），e2b 答得不好時到 Settings 的 Answer model 換成它：
+- **模型**（在「終端機」裡執行一次即可）。`gemma4:e4b` 寫回答，會自己查手冊、先思考再回答，約 7～10 GB；`nomic-embed-text` 找手冊段落。電腦記憶體不夠或想快一點時，可以改用 `gemma4:e2b`（約 5～8 GB，一題快 5 秒左右，但比較不準），再到 Settings 的 Answer model 換成它：
 
 ```
-ollama pull gemma4:e2b
-ollama pull nomic-embed-text
 ollama pull gemma4:e4b
+ollama pull nomic-embed-text
 ```
 
 ### 想用原本的指令啟動
@@ -163,7 +164,7 @@ python run.py
 ## 第一次進去之後的順序
 
 1. **Settings**：確認「Answer model」和「Matching model」選的是你要的（系統會先各選一個）
-2. **Manuals**：需要的話先建資料夾；按「Add file」放入 PDF，看分析結果，選切法，按「Start processing」，等狀態變成 Ready
+2. **Manuals**：需要的話先建資料夾；按「Add file」放入 PDF，看檢查結果，按「Start processing」，等狀態變成 Ready
 3. **Ask**：開始提問
 4. **Users**：新增其他人的帳號
 5. **Access**：新帳號預設看得到全部文件；不給他看的，在這裡取消勾選

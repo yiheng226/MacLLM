@@ -521,7 +521,7 @@ def run(user, q, s, hist=None, scope=None, should_stop=None, can_ask=True):
                     asked = {"question": str(args.get("question") or "").strip()[:300], "options": opts[:12]}
                     break
                 steps.append({"tool": name, "args": args, "s": r["total"], "found": 0})
-                msgs.append({"role": "tool", "tool_name": name, "content": f"No need to ask: only {opts[0]} has this in the library. Answer for it, and say which product it is for."})
+                msgs.append({"role": "tool", "tool_name": name, "content": f"Only {opts[0]} has this in the library. If it covers several models and the answer is different for each, call ask_reader with those models as the options. Otherwise answer now, and say which product it is for."})
                 continue
             fn = {"search": desk.search, "find_text": desk.find_text, "open_page": desk.open_page, "list_manuals": desk.list_manuals}.get(name)
             k = (name, str(sorted(args.items())))

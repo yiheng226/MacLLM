@@ -51,8 +51,13 @@ def abilities(model):
         return set()
 
 
+BEST = "gemma4:e4b"        # 實際比過最準的回答模型
+
+
 def pick_answer_model(st):
-    """第一次設定時選哪個回答模型：一定要會用工具（不然沒辦法自己查手冊），會思考的優先，好幾個就選最小的。"""
+    """第一次設定時選哪個回答模型：有實際比過最準的就用它。沒有的話，要會用工具（不然沒辦法自己查手冊），會思考的優先，好幾個就選最小的。"""
+    if BEST in st["models"]:
+        return BEST
     able = {m: abilities(m) for m in st["models"]}
     for need in ({"tools", "thinking"}, {"tools"}):
         fit = [m for m, a in able.items() if need <= a]
@@ -108,7 +113,7 @@ def turn(model, messages, tools=None, num_ctx=8192, keep_alive="30m", should_sto
                                    "options": {"temperature": 0, "num_ctx": num_ctx, "num_predict": 3000}})
     except OllamaError as e:
         if "support tools" in str(e):
-            raise OllamaError("This answer model cannot look things up in the manuals. Ask an administrator to choose another answer model in Settings, for example gemma4:e2b.")
+            raise OllamaError("This answer model cannot look things up in the manuals. Ask an administrator to choose another answer model in Settings, for example " + BEST + ".")
         raise
     text, thought, calls, end, stopped = [], [], [], {}, False
     for raw in resp:

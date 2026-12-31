@@ -262,7 +262,7 @@ async def commit(request: Request):
         return e
     b = await request.json()
     try:
-        return {"id": docs.commit_pdf(b.get("token"), b.get("cut"), b.get("replace_id"), folder_id=b.get("folder_id") or None)}
+        return {"id": docs.commit_pdf(b.get("token"), b.get("replace_id"), folder_id=b.get("folder_id") or None)}
     except ValueError as ex:
         return err(str(ex))
 
@@ -632,7 +632,7 @@ async def put_settings(request: Request):
     bad = [k for k, (lo, hi) in db.RANGES.items() if not (isinstance(new.get(k), int) and not isinstance(new.get(k), bool) and lo <= new[k] <= hi)]
     if "fxOver" not in bad and "fxSize" not in bad and new["fxOver"] >= new["fxSize"]:
         bad.append("fxOver")
-    if new.get("mode") not in ("kw", "emb", "both") or new.get("citeMode") not in ("side", "always") or new.get("cutDefault") not in ("auto", "toc", "heading", "item", "page", "fixed") or new.get("itemMode") not in ("match", "off"):
+    if new.get("mode") not in ("kw", "emb", "both") or new.get("citeMode") not in ("side", "always") or new.get("itemMode") not in ("match", "off"):
         bad.append("choice")
     syn = new.get("synonyms", old["synonyms"])
     if not (isinstance(syn, list) and len(syn) <= 500 and all(isinstance(g, list) and 2 <= len(g) <= 30 and all(isinstance(w, str) and 0 < len(w.strip()) <= 60 for w in g) for g in syn)):

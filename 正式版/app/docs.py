@@ -85,9 +85,7 @@ def analyse(data, name):
     PENDING.clear()                 # 一次只保留一份等待中的文件
     PENDING[tok] = {"doc": doc, "data": data, "name": name}
     out = doc.summary()
-    pref = s["cutDefault"]
     out["token"] = tok
-    out["preselect"] = pref if (pref != "auto" and pref in doc.chunks) else doc.rec["m"]
     return out
 
 
@@ -152,14 +150,15 @@ def _store_chunks(ver_id, doc_id, lst):
             [(ver_id, doc_id, c["idx"], c["title"], c["text"], json.dumps(c["pages"]), json.dumps({str(p): r for p, r in c["rects"].items()}), c["words"]) for c in lst])
 
 
-def commit_pdf(token, cut, replace_id=None, background=True, folder_id=None):
-    """管理員選好切法之後，開始處理。回傳文件編號。"""
+def commit_pdf(token, replace_id=None, background=True, folder_id=None):
+    """管理員看過檢查結果之後，開始處理。怎麼切由檢查結果決定。回傳文件編號。"""
     item = PENDING.get(token)
     if not item:
         raise ValueError("This upload has expired. Please add the file again.")
     doc = item["doc"]
-    if cut not in doc.chunks:
-        raise ValueError("This cutting method is not available for this file.")
+    cut = doc.rec["m"]
+    if not cut:
+        raise ValueError("No text can be read from this PDF. It may be a scan.")
     doc_id, ver_id, ver = _new_version(replace_id, item["name"], "pdf", folder_id, cut=cut, pages=doc.an["pages"],
                                        labels=json.dumps([pg["label"] for pg in doc.pages]), page_sizes=json.dumps([[pg["w"], pg["h"]] for pg in doc.pages]), params=json.dumps(doc.params))
     PENDING.pop(token, None)
@@ -332,10 +331,9 @@ def reprocess(recut, only=None):
         if recut and d["kind"] == "pdf":
             data = open(d["path"], "rb").read()
             doc = Doc(data, d["name"], s["fxSize"], s["fxOver"], s["maxWords"])
-            cut = d["cut"] if d["cut"] in doc.chunks else doc.rec["m"]
             tok = secrets.token_urlsafe(12)
             PENDING[tok] = {"doc": doc, "data": data, "name": d["name"]}
-            commit_pdf(tok, cut, d["id"])
+            commit_pdf(tok, d["id"])
         elif recut and d["kind"] == "docx":
             commit_word(open(d["path"], "rb").read(), d["name"], d["id"])
         else:

@@ -248,11 +248,8 @@ table.grid{border-collapse:collapse;width:100%;font-size:.93rem}
 .cutopt{display:flex;gap:10px;align-items:flex-start;border:1.5px solid var(--line);border-radius:8px;padding:7px 10px;cursor:pointer;line-height:1.4}
 .cutopt:hover{border-color:var(--blue)}
 .cutopt.on{border-color:var(--blue);background:var(--blue-soft)}
-.cutopt.dis{cursor:not-allowed;background:#f4f5f6;color:var(--muted)}
 .cutopt input{margin-top:3px}
 .cutopt small{display:block;color:#3b4652;font-size:.84rem}
-.recbadge{display:inline-block;background:var(--green);color:#fff;border-radius:4px;font-size:.74rem;padding:0 7px;margin-left:8px;font-weight:700}
-.cutest{color:var(--muted);font-size:.84rem;margin-left:8px}
 .hint2{font-size:.82rem;color:var(--muted);margin:0 0 10px}
 .modal .box.wide{width:min(560px,100%)}
 .modal .box:has(.fixgrid){width:min(1080px,100%)}
@@ -636,14 +633,11 @@ const T = {
     wouldFind:"Would be used", testNone:"No chunk of this file would be used for that question.", testHits:n=>`${n} ${n===1?"chunk":"chunks"} of this file would be used.`,
     turnOff:"Turn off", turnOn:"Turn on", off:"Off", offHelp:"A chunk that is turned off is never used in answers.", words:n=>`${n} words`,
     noSample:"This prototype has no sample content for files added here.", sampleOnly:"Sample data: only the pages that have content in this prototype are shown.",
-    anTitle:n=>`Check ${n}`, anIntro:"The file was checked before processing. A way of cutting it into chunks is suggested below; you can choose another.",
+    anTitle:n=>`Check ${n}`, anIntro:"The file was checked before processing. This is what was found in it.",
     anSample:"Sample analysis. This prototype does not read the file.",
     anPages:"Printed page numbers", anToc:"Table of contents", anText:"Text can be read", anHeads:"Headings found", anWpp:"Average words per page",
     anYes:"Yes", anNo:"Not found", anOn:(n,m)=>`on ${n} of ${m} pages`, anTocInfo:(n,k)=>`${n} entries, ${k} matched to a page`, anHeadInfo:(n,p)=>`${n}, about one every ${p} pages`,
     cutToc:"By table of contents", cutHeading:"By headings", cutItem:"By list item", cutPage:"One chunk per page", cutFixed:"Fixed length",
-    recommended:"Recommended", est:(n,w)=>`about ${n} chunks of ${w} words`, noToc:"This file has no table of contents.",
-    whyToc:(n,k)=>`The table of contents has ${n} entries and ${k} of them match a page.`, whyHeading:(n,p)=>`No table of contents. ${n} headings were found, about one every ${p} pages.`,
-    whyPage:w=>`No table of contents and few headings. Pages average ${w} words, a good size for one chunk each.`, whyFixed:w=>`No table of contents and few headings. Pages average ${w} words, too long for one chunk each.`,
     startProc:"Start processing", back:"Back", cutBy:"Cut",
     tabTest:"Test", tqLead:"Check how well a document is answered before people rely on it. Only administrators see this page.",
     tqS1:"1. Write questions", tqS1Sub:"A larger model on this machine reads random pages and writes one question per page.",
@@ -667,8 +661,8 @@ const T = {
     setFind:"Finding passages", setMode:"How to search", modeKw:"Keywords", modeEmb:"Matching", modeBoth:"Both together", setTopk:"Passages per search", setTopkHelp:"The assistant searches by itself, as many times as it needs. This is how many passages each search brings back.",
     
     
-    setCut:"Cutting documents", setCutDefault:"Method preselected when a file is added", cutAuto:"Follow the suggestion from the file check", setFx:"Fixed length: words per chunk", setOver:"Overlap in words", setMax:"Longest chunk in words",
-    setCutHelp:"The method is chosen for each file when it is added. Changing the preselected method does not change files already added.",
+    setCut:"Cutting documents", setFx:"Fixed length: words per chunk", setOver:"Overlap in words", setMax:"Longest chunk in words",
+    setCutHelp:"The assistant decides by itself how to cut each file into chunks. These numbers only set how long a chunk can be.",
     setCite:"Showing sources", citeSide:"Open beside the answer", citeSideHelp:"Numbers in the answer open the page in a panel on the right. Keeps the conversation short.",
     citeAlways:"Show under the answer", citeAlwaysHelp:"The cited passages and their pictures appear under every answer without clicking. Conversations get longer.",
     setReset:"Reset to defaults", setDirty:"You have unsaved changes.", setSaved:"Saved.", setClean:"No changes.", setErr:"Check the numbers marked in red.",
@@ -729,14 +723,11 @@ const T = {
     wouldFind:"Akan digunakan", testNone:"Tiada keratan fail ini akan digunakan untuk soalan itu.", testHits:n=>`${n} keratan fail ini akan digunakan.`,
     turnOff:"Matikan", turnOn:"Hidupkan", off:"Mati", offHelp:"Keratan yang dimatikan tidak akan digunakan dalam jawapan.", words:n=>`${n} perkataan`,
     noSample:"Prototaip ini tiada kandungan contoh untuk fail yang ditambah di sini.", sampleOnly:"Data contoh: hanya halaman yang mempunyai kandungan dalam prototaip ini dipaparkan.",
-    anTitle:n=>`Semak ${n}`, anIntro:"Fail ini telah disemak sebelum diproses. Cara memotongnya kepada keratan dicadangkan di bawah; anda boleh memilih cara lain.",
+    anTitle:n=>`Semak ${n}`, anIntro:"Fail ini telah disemak sebelum diproses. Inilah yang ditemui di dalamnya.",
     anSample:"Analisis contoh. Prototaip ini tidak membaca fail.",
     anPages:"Nombor halaman bercetak", anToc:"Senarai kandungan", anText:"Teks boleh dibaca", anHeads:"Tajuk dijumpai", anWpp:"Purata perkataan setiap halaman",
     anYes:"Ya", anNo:"Tidak dijumpai", anOn:(n,m)=>`pada ${n} daripada ${m} halaman`, anTocInfo:(n,k)=>`${n} entri, ${k} dipadankan dengan halaman`, anHeadInfo:(n,p)=>`${n}, kira-kira satu setiap ${p} halaman`,
     cutToc:"Mengikut senarai kandungan", cutHeading:"Mengikut tajuk", cutItem:"Mengikut butiran senarai", cutPage:"Satu keratan setiap halaman", cutFixed:"Panjang tetap",
-    recommended:"Disyorkan", est:(n,w)=>`kira-kira ${n} keratan, ${w} perkataan setiap satu`, noToc:"Fail ini tiada senarai kandungan.",
-    whyToc:(n,k)=>`Senarai kandungan mempunyai ${n} entri dan ${k} daripadanya sepadan dengan halaman.`, whyHeading:(n,p)=>`Tiada senarai kandungan. ${n} tajuk dijumpai, kira-kira satu setiap ${p} halaman.`,
-    whyPage:w=>`Tiada senarai kandungan dan tajuk sedikit. Purata ${w} perkataan setiap halaman, saiz yang sesuai untuk satu keratan.`, whyFixed:w=>`Tiada senarai kandungan dan tajuk sedikit. Purata ${w} perkataan setiap halaman, terlalu panjang untuk satu keratan.`,
     startProc:"Mula proses", back:"Kembali", cutBy:"Potongan",
     tabTest:"Ujian",
     tabSettings:"Tetapan", setLead:"Tetapan ini digunakan untuk semua orang. Hanya pentadbir boleh melihat halaman ini.",
@@ -744,8 +735,8 @@ const T = {
     setFind:"Mencari petikan", setMode:"Cara mencari", modeKw:"Kata kunci", modeEmb:"Padanan", modeBoth:"Kedua-duanya", setTopk:"Petikan bagi setiap carian", setTopkHelp:"Pembantu mencari sendiri, seberapa kerap yang perlu. Ini ialah bilangan petikan yang dibawa balik oleh setiap carian.",
     
     
-    setCut:"Memotong dokumen", setCutDefault:"Kaedah yang dipilih awal apabila fail ditambah", cutAuto:"Ikut cadangan daripada semakan fail", setFx:"Panjang tetap: perkataan setiap keratan", setOver:"Pertindihan dalam perkataan", setMax:"Keratan terpanjang dalam perkataan",
-    setCutHelp:"Kaedah dipilih bagi setiap fail semasa ia ditambah. Menukar kaedah pilihan awal tidak mengubah fail yang sudah ditambah.",
+    setCut:"Memotong dokumen", setFx:"Panjang tetap: perkataan setiap keratan", setOver:"Pertindihan dalam perkataan", setMax:"Keratan terpanjang dalam perkataan",
+    setCutHelp:"Pembantu menentukan sendiri cara memotong setiap fail kepada keratan. Nombor ini hanya menetapkan panjang keratan.",
     setCite:"Memaparkan sumber", citeSide:"Buka di sebelah jawapan", citeSideHelp:"Nombor dalam jawapan membuka halaman dalam panel di sebelah kanan. Perbualan kekal pendek.",
     citeAlways:"Papar di bawah jawapan", citeAlwaysHelp:"Petikan yang dipetik dan gambarnya dipaparkan di bawah setiap jawapan tanpa perlu klik. Perbualan menjadi lebih panjang.",
     setReset:"Kembali kepada lalai", setDirty:"Anda mempunyai perubahan yang belum disimpan.", setSaved:"Disimpan.", setClean:"Tiada perubahan.", setErr:"Semak nombor yang ditanda merah.",
@@ -794,10 +785,7 @@ Object.assign(T.en,{
   setupTitle:"Set up the first administrator", setupSub:"This screen appears only once. There is no default password.", pwHint:"At least 8 characters.", createAdmin:"Create administrator",
   loading:"Loading", noModel:"No answer model has been chosen yet. An administrator needs to choose one in Settings.", looking:(a,b)=>`Nothing in the first passages. Looking at ranks ${a} to ${b}`,
   chunksCol:"Chunks", failed:"Failed", noDocs:"No files yet. Add a PDF or an image.", pendingVer:n=>`Version ${n} is being processed. People keep using the current version.`, failedVer:"The last upload failed. The earlier version is still in use.",
-  anTocLow:(n,k)=>`The table of contents has ${n} entries but only ${k} match a page, so it is not suggested.`, fewHeads:(n,p)=>`Only ${n} ${n===1?"heading was":"headings were"} found${n?`, about one every ${p} pages`:""}. Chunks would be too coarse.`,
-  fakeHeads:n=>`${n} headings were found, but they do not look like real headings.`, longPages:w=>`Pages average ${w} words, too long for one chunk each.`,
-  whyHeadingDense:(n,r,m)=>`No table of contents. ${n} headings were found. They are very dense, so short sections were merged: ${r} sections became ${m} chunks.`,
-  estReal:(n,w)=>`${n} ${n===1?"chunk":"chunks"}, ${w} words on average`, noText:"No text can be read from this PDF. It may be a scan. It cannot be processed.", tocFrom:{outline:"from PDF bookmarks",printed:"from the printed contents"},
+  noText:"No text can be read from this PDF. It may be a scan. It cannot be processed.", tocFrom:{outline:"from PDF bookmarks",printed:"from the printed contents"},
   
   setMem:"Memory", setMemN:"Earlier messages to include", setMemHelp:"How many earlier messages of the same conversation the assistant reads with each question. 0 turns memory off. More messages make the first word slower.",
   
@@ -808,7 +796,7 @@ Object.assign(T.en,{
   fxOpen:"Open", fxRename:"Rename", fxMove:"Move", fxRenameOf:n=>`Rename ${n}`, fxMoveOf:n=>`Move ${n}`, fxNewName:"New name", fxFolderName:"Name", fxMoveLead:"Choose where it should go.", fxTop:"Manuals (top level)", fxCurrent:"current",
   fxChoose:"Choose a destination.", fxDelFolder:n=>`Delete ${n}?`, fxDelFolderBody:"The folder will be removed.", fxActions:n=>`Actions for ${n}`, fxMeta:(p,v)=>`${p} ${p===1?"page":"pages"}, v${v}`, fxMetaImg:v=>`Image, v${v}`, fxExpand:"Expand", fxCollapse:"Collapse", fxLocation:"Location",
   fxMoved:(n,d)=>`Moved “${n}” to ${d}.`, fxDropHere:d=>`Drop files to add them to ${d}`, fxSkipped:n=>`${n} ${n===1?"file was":"files were"} skipped. Only PDF, PNG and JPG files are accepted.`, fxQueue:(i,n)=>`File ${i} of ${n}`,
-  fxUseAll:"Use the suggestion for the rest", fxSkip:"Skip this file", fxOpenFirst:"Open a folder to rename, move or delete it", fxFolders:"Folders", fxEmptyDrop:"Drop files here, or use Add file. You can also create a folder.",
+  fxUseAll:"Process all the rest", fxSkip:"Skip this file", fxOpenFirst:"Open a folder to rename, move or delete it", fxFolders:"Folders", fxEmptyDrop:"Drop files here, or use Add file. You can also create a folder.",
   fxCur:(a,n)=>`${a} “${n}”`, fxStopped:n=>`Stopped. ${n} ${n===1?"file was":"files were"} not added.`, fxCaptionFor:n=>`Caption for ${n}`, fxAddedMsg:(n,d)=>`“${n}” was added to ${d}.`,
   scLook:"Look in", scAll:"All manuals", scNone:"Nothing selected", scFiles:n=>`${n} ${n===1?"file":"files"}`, scOf:(a,b)=>`${a} of ${b}`, scFind:"Find a file", scSelAll:"Select all", scClear:"Clear", scSelected:(a,b)=>`${a} of ${b} files selected`, scDone:"Done", scNoMatch:"No file matches.",
   scNeed:"Choose at least one file to ask a question.", scLooked:"Looked in", scNoFiles:"There are no files you can search yet.",
@@ -823,10 +811,7 @@ Object.assign(T.ms,{
   setupTitle:"Sediakan pentadbir pertama", setupSub:"Skrin ini dipaparkan sekali sahaja. Tiada kata laluan lalai.", pwHint:"Sekurang-kurangnya 8 aksara.", createAdmin:"Cipta pentadbir",
   loading:"Memuatkan", noModel:"Model jawapan belum dipilih. Pentadbir perlu memilihnya dalam Tetapan.", looking:(a,b)=>`Tiada dalam petikan pertama. Melihat kedudukan ${a} hingga ${b}`,
   chunksCol:"Keratan", failed:"Gagal", noDocs:"Belum ada fail. Tambah PDF atau imej.", pendingVer:n=>`Versi ${n} sedang diproses. Pengguna terus menggunakan versi semasa.`, failedVer:"Muat naik terakhir gagal. Versi terdahulu masih digunakan.",
-  anTocLow:(n,k)=>`Senarai kandungan mempunyai ${n} entri tetapi hanya ${k} sepadan dengan halaman, jadi ia tidak dicadangkan.`, fewHeads:(n,p)=>`Hanya ${n} tajuk dijumpai${n?`, kira-kira satu setiap ${p} halaman`:""}. Keratan akan terlalu kasar.`,
-  fakeHeads:n=>`${n} tajuk dijumpai, tetapi tidak kelihatan seperti tajuk sebenar.`, longPages:w=>`Purata ${w} perkataan setiap halaman, terlalu panjang untuk satu keratan.`,
-  whyHeadingDense:(n,r,m)=>`Tiada senarai kandungan. ${n} tajuk dijumpai. Tajuk sangat padat, jadi bahagian pendek digabungkan: ${r} bahagian menjadi ${m} keratan.`,
-  estReal:(n,w)=>`${n} keratan, purata ${w} perkataan`, noText:"Tiada teks boleh dibaca daripada PDF ini. Mungkin ia imbasan. Ia tidak dapat diproses.", tocFrom:{outline:"daripada penanda buku PDF",printed:"daripada kandungan bercetak"},
+  noText:"Tiada teks boleh dibaca daripada PDF ini. Mungkin ia imbasan. Ia tidak dapat diproses.", tocFrom:{outline:"daripada penanda buku PDF",printed:"daripada kandungan bercetak"},
   
   setMem:"Memori", setMemN:"Mesej terdahulu untuk disertakan", setMemHelp:"Bilangan mesej terdahulu dalam perbualan yang sama yang dibaca oleh pembantu bagi setiap soalan. 0 mematikan memori. Lebih banyak mesej melambatkan perkataan pertama.",
   
@@ -837,7 +822,7 @@ Object.assign(T.ms,{
   fxOpen:"Buka", fxRename:"Namakan semula", fxMove:"Pindah", fxRenameOf:n=>`Namakan semula ${n}`, fxMoveOf:n=>`Pindah ${n}`, fxNewName:"Nama baharu", fxFolderName:"Nama", fxMoveLead:"Pilih ke mana ia perlu dipindahkan.", fxTop:"Manual (aras atas)", fxCurrent:"semasa",
   fxChoose:"Pilih destinasi.", fxDelFolder:n=>`Padam ${n}?`, fxDelFolderBody:"Folder ini akan dibuang.", fxActions:n=>`Tindakan untuk ${n}`, fxMeta:(p,v)=>`${p} halaman, v${v}`, fxMetaImg:v=>`Imej, v${v}`, fxExpand:"Kembangkan", fxCollapse:"Kuncupkan", fxLocation:"Lokasi",
   fxMoved:(n,d)=>`“${n}” dipindahkan ke ${d}.`, fxDropHere:d=>`Lepaskan fail untuk menambahkannya ke ${d}`, fxSkipped:n=>`${n} fail dilangkau. Hanya fail PDF, PNG dan JPG diterima.`, fxQueue:(i,n)=>`Fail ${i} daripada ${n}`,
-  fxUseAll:"Guna cadangan untuk yang selebihnya", fxSkip:"Langkau fail ini", fxOpenFirst:"Buka folder untuk menamakan semula, memindah atau memadamnya", fxFolders:"Folder", fxEmptyDrop:"Lepaskan fail di sini, atau guna Tambah fail. Anda juga boleh mencipta folder.",
+  fxUseAll:"Proses semua yang selebihnya", fxSkip:"Langkau fail ini", fxOpenFirst:"Buka folder untuk menamakan semula, memindah atau memadamnya", fxFolders:"Folder", fxEmptyDrop:"Lepaskan fail di sini, atau guna Tambah fail. Anda juga boleh mencipta folder.",
   fxCur:(a,n)=>`${a} “${n}”`, fxStopped:n=>`Dihentikan. ${n} fail tidak ditambah.`, fxCaptionFor:n=>`Keterangan untuk ${n}`, fxAddedMsg:(n,d)=>`“${n}” ditambah ke ${d}.`,
   scLook:"Cari dalam", scAll:"Semua manual", scNone:"Tiada yang dipilih", scFiles:n=>`${n} fail`, scOf:(a,b)=>`${a} daripada ${b}`, scFind:"Cari fail", scSelAll:"Pilih semua", scClear:"Kosongkan", scSelected:(a,b)=>`${a} daripada ${b} fail dipilih`, scDone:"Selesai", scNoMatch:"Tiada fail yang sepadan.",
   scNeed:"Pilih sekurang-kurangnya satu fail untuk bertanya.", scLooked:"Dicari dalam", scNoFiles:"Belum ada fail yang boleh anda cari.",
@@ -920,7 +905,7 @@ const S={lang:"en",phase:"loading",me:null,view:"ask",citeMode:"side",docs:[],co
 const t=k=>T[S.lang][k];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const root=document.getElementById("root");
-const CUTS=["toc","heading","item","page","fixed"], CUTKEY={toc:"cutToc",heading:"cutHeading",item:"cutItem",page:"cutPage",fixed:"cutFixed"};
+const CUTKEY={toc:"cutToc",heading:"cutHeading",item:"cutItem",page:"cutPage",fixed:"cutFixed"};
 const TRASH_SVG='<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 4h11M6 4V2.5h4V4M4 4l.7 9.5h6.6L12 4M6.8 6.5v4.5M9.2 6.5v4.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const DOC_SVG='<svg class="fx-fi" viewBox="0 0 70 58" aria-hidden="true"><path d="M22 4h20l12 12v36a3 3 0 0 1-3 3H22a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3z" fill="#fff" stroke="#17212b" stroke-width="3.5" stroke-linejoin="round"/><path d="M42 4v12h12" fill="none" stroke="#17212b" stroke-width="3.5" stroke-linejoin="round"/><path d="M27 27h20M27 35h20M27 43h14" stroke="#5a6672" stroke-width="3" stroke-linecap="round"/></svg>';
 const FOLDER_SVG='<svg class="fx-fi" viewBox="0 0 70 58" aria-hidden="true"><path d="M4 12a6 6 0 0 1 6-6h16l7 8h27a6 6 0 0 1 6 6v28a6 6 0 0 1-6 6H10a6 6 0 0 1-6-6z" fill="#f3c969" stroke="#17212b" stroke-width="4" stroke-linejoin="round"/></svg>';
@@ -1311,11 +1296,7 @@ function viewAccess(){
       <ul class="ac-tree">${v.rows.map(r=>`<li class="${r.type}" style="padding-left:${10+r.depth*22}px"><label class="ac-ck"><input type="checkbox" data-acc="${r.node}" ${r.state==="yes"?"checked":""} data-ind="${r.state==="some"}" ${v.admin?"disabled":""}>${r.type==="folder"?FOLDER_SVG:kindBadge(r.kind)}<span class="nm">${esc(r.node==="root"?t("accAll"):r.name)}</span></label>${r.whole?`<span class="ac-whole" title="${t("accWholeTip")}">${t("accWhole")}</span>`:""}</li>`).join("")}</ul></div></div>`;
 }
 function analyseHTML(M){   /* 上傳後的分析：數字來自後端，說明文字在這裡依語言組成 */
-  const a=M.an.analysis, rec=M.an.rec, per=a.n_h?Math.round(a.cp/a.n_h*10)/10:0; const yes=`<b style="color:var(--green)">${t("anYes")}</b>`, no=`<b style="color:var(--red)">${t("anNo")}</b>`;
-  const dense=a.n_h>=3&&per<=3&&a.dense.short>=0.3, order=["toc","heading","page","fixed"], fake=dense&&rec!=="heading";
-  const why={toc:a.toc?t("whyToc")(a.toc.n,a.toc.matched):"",heading:dense?t("whyHeadingDense")(a.n_h,a.dense.raw_n,a.dense.merged_n):t("whyHeading")(a.n_h,per),page:t("whyPage")(a.wpp),fixed:t("whyFixed")(a.wpp)};
-  const notes={}; if(!a.toc) notes.toc=t("noToc"); else if(rec!=="toc") notes.toc=t("anTocLow")(a.toc.n,a.toc.matched);
-  if(order.indexOf(rec)>1) notes.heading=fake?t("fakeHeads")(a.n_h):t("fewHeads")(a.n_h,per); if(order.indexOf(rec)>2) notes.page=t("longPages")(a.wpp);
+  const a=M.an.analysis, per=a.n_h?Math.round(a.cp/a.n_h*10)/10:0; const yes=`<b style="color:var(--green)">${t("anYes")}</b>`, no=`<b style="color:var(--red)">${t("anNo")}</b>`;
   const qhead=M.queued&&S.upTotal>1?`<p class="fx-qpos">${t("fxQueue")(M.pos,S.upTotal)}</p>`:"";
   if(!a.text_ok) return `${qhead}<h2>${t("anTitle")(esc(M.an.name))}</h2><p class="err">${t("noText")}</p><div class="row"><button type="button" class="btn" data-act="${M.queued?"upskip":"anback"}">${M.queued?t("fxSkip"):t("back")}</button></div>`;
   return `${qhead}<h2>${t("anTitle")(esc(M.an.name))}</h2><p style="margin:0 0 10px">${t("anIntro")}</p>${M.err?`<p class="err" role="alert">${esc(M.err)}</p>`:""}
@@ -1325,12 +1306,11 @@ function analyseHTML(M){   /* 上傳後的分析：數字來自後端，說明�
     <tr><th>${t("anText")}</th><td>${yes}</td></tr>
     <tr><th>${t("anHeads")}</th><td>${a.n_h?t("anHeadInfo")(a.n_h,per):"0"}</td></tr>
     <tr><th>${t("anWpp")}</th><td>${a.wpp}</td></tr></tbody></table>
-  <div class="cutopts" role="radiogroup">${M.an.options.map(o=>`<label class="cutopt ${M.cut===o.m?"on":""} ${o.disabled?"dis":""}"><input type="radio" name="cut" value="${o.m}" data-change="cutpick" ${M.cut===o.m?"checked":""} ${o.disabled?"disabled":""}><span><b>${t(CUTKEY[o.m])}</b>${o.rec?`<span class="recbadge">${t("recommended")}</span>`:""}${o.disabled?"":`<span class="cutest">${t("estReal")(o.n,o.avg)}</span>`}${o.rec?`<small>${esc(why[o.m])}</small>`:notes[o.m]?`<small>${esc(notes[o.m])}</small>`:""}</span></label>`).join("")}</div>
   <div class="row">${M.queued?`<button type="button" class="btn" data-act="upskip">${t("fxSkip")}</button>${S.upq.length?`<button type="button" class="btn" data-act="upall">${t("fxUseAll")}</button>`:""}`:`<button type="button" class="btn" data-act="anback">${t("back")}</button>`}<button type="button" class="btn primary" data-act="startproc" data-autofocus>${t("startProc")}</button></div>`;
 }
 
 /* ---------- 管理：設定 ---------- */
-const SET_LABEL={chatModel:"setChat",embModel:"setEmb",numCtx:"setCtx",mode:"setMode",topk:"setTopk",memN:"setMemN",cutDefault:"setCutDefault",fxSize:"setFx",fxOver:"setOver",maxWords:"setMax",citeMode:"setCite",itemMode:"setItems",itemSim:"setItemSim",itemGap:"setItemGap",synonyms:"setSyn",lanAccess:"setLanOn"};
+const SET_LABEL={chatModel:"setChat",embModel:"setEmb",numCtx:"setCtx",mode:"setMode",topk:"setTopk",memN:"setMemN",fxSize:"setFx",fxOver:"setOver",maxWords:"setMax",citeMode:"setCite",itemMode:"setItems",itemSim:"setItemSim",itemGap:"setItemGap",synonyms:"setSyn",lanAccess:"setLanOn"};
 async function loadSettings(){ S.set=await api("GET","/api/settings"); S.setDraft={...S.set.settings}; S.setTried=false; S.sugFind=""; await loadFixes(); await loadSug(); }
 async function loadSug(){ S.sugAll=(await api("GET","/api/suggest/all?q="+encodeURIComponent(S.sugFind||""))).items; }
 const sugAdminRows=()=>S.sugAll&&S.sugAll.length?`<ul class="sugadmin">${S.sugAll.map(x=>`<li><span>${esc(x.text)}</span><small>${t("sugTimes")(x.n)}</small><button class="btn small danger" data-act="sugdel" data-text="${esc(x.text)}">${t("del")}</button></li>`).join("")}</ul>`:`<p class="sethelp">${t("sugEmpty")}</p>`;
@@ -1373,7 +1353,7 @@ function viewSettings(){
       ${d.itemMode==="match"?`${num("itemSim")}<p class="sethelp">${t("setItemSimHelp")}</p>${num("itemGap")}<p class="sethelp">${t("setItemGapHelp")}</p>`:""}
       <label class="field"><span>${t("setSyn")}</span><textarea id="synin" data-k="synonyms" rows="5" class="${bad.includes("synonyms")?"bad":""}">${esc(synText(d.synonyms))}</textarea><small>${t("setSynHelp")}</small><small id="synbad" class="err" ${bad.includes("synonyms")?"":"hidden"}>${t("setSynBad")}</small></label></section>
     <section class="setcard" id="lancard"><h2>${t("setLan")}</h2>${ck("lanAccess")}<p class="sethelp">${t("setLanHelp")}</p>${lanHTML()}</section>
-    <section class="setcard"><h2>${t("setCut")}</h2>${sel("cutDefault",[["auto",t("cutAuto")]].concat(CUTS.map(c=>[c,t(CUTKEY[c])])))}<p class="sethelp">${t("setCutHelp")}</p>${num("fxSize")}${num("fxOver")}${num("maxWords")}</section>
+    <section class="setcard"><h2>${t("setCut")}</h2><p class="sethelp">${t("setCutHelp")}</p>${num("fxSize")}${num("fxOver")}${num("maxWords")}</section>
   </div>
   <section class="setcard sugcard" id="fixcard">${fixCardHTML()}</section>
   <section class="setcard sugcard"><h2>${t("sugAdmin")}</h2><p class="sethelp">${t("sugAdminLead")}</p><label class="field"><span>${t("sugFind")}</span><input id="sugfind" value="${esc(S.sugFind||"")}" autocomplete="off"></label><div id="sugbox">${sugAdminRows()}</div></section>
@@ -1666,10 +1646,10 @@ document.addEventListener("click",async e=>{
     else if(a==="pvtoggle"){ const c=S.pv.chunks.find(x=>x.cid===+el.dataset.c); await api("PATCH","/api/chunk/"+c.cid,{enabled:!c.enabled}); c.enabled=!c.enabled; if(S.pv.q) await pvTest(); render(); }
     else if(a==="pvclear"){ S.pv.q=""; S.pv.hits=null; render(); }
     else if(a==="anback"){ S.modal={type:"upload",id:S.modal.id}; render(); }
-    else if(a==="startproc"){ const M=S.modal; try{ await api("POST","/api/docs/commit",{token:M.an.token,cut:M.cut,replace_id:M.id,folder_id:M.id?null:(M.queued?M.folder:S.cur)}); }catch(er){ M.err=er.message; render(); return; }
+    else if(a==="startproc"){ const M=S.modal; try{ await api("POST","/api/docs/commit",{token:M.an.token,replace_id:M.id,folder_id:M.id?null:(M.queued?M.folder:S.cur)}); }catch(er){ M.err=er.message; render(); return; }
       if(M.queued){ await fxNextUpload(); return; } S.modal=null; await loadManuals(); render(); pollManuals(); }
     else if(a==="upskip"){ await fxNextUpload(); }
-    else if(a==="upall"){ const M=S.modal; S.upAuto=true; try{ await api("POST","/api/docs/commit",{token:M.an.token,cut:M.an.preselect,folder_id:M.folder}); }catch(er){ toast(`${M.an.name}: ${er.message}`,true); } await fxNextUpload(); }
+    else if(a==="upall"){ const M=S.modal; S.upAuto=true; try{ await api("POST","/api/docs/commit",{token:M.an.token,folder_id:M.folder}); }catch(er){ toast(`${M.an.name}: ${er.message}`,true); } await fxNextUpload(); }
     else if(a==="setreset"){ S.setDraft={...S.set.defaults,chatModel:S.setDraft.chatModel,embModel:S.setDraft.embModel}; S.setSavedFlash=false; render(); }
     else if(a==="setsave"){ S.setTried=true; if(setBad().length){ syncSettings(); return; } if(setReprocess().length){ S.modal={type:"setconfirm"}; render(); } else await saveSettings(); }
     else if(a==="setsavego"){ await saveSettings(); }
@@ -1683,7 +1663,6 @@ document.addEventListener("change",async e=>{
   if(el.dataset.sc){ const sel=scopeSet(), id=+el.dataset.id;
     if(el.dataset.sc==="doc"){ el.checked?sel.add(id):sel.delete(id); } else { const ds=docsUnder(S.fold,S.docs,id), all=ds.every(d=>sel.has(d)); ds.forEach(d=>all?sel.delete(d):sel.add(d)); }
     scopeSetTo(sel); return; }
-  if(c==="cutpick"){ S.modal.cut=el.value; render(); }
   if(c==="accfrom"){ S.acc.from=el.value; return; }
   if(c==="imptable"){ S.modal.table=el.files[0]||null; document.getElementById("impTableName").textContent=S.modal.table?S.modal.table.name:t("noFile"); return; }
   if(c==="imppics"){ S.modal.pics=[...el.files]; document.getElementById("impPicsName").textContent=S.modal.pics.length?S.modal.pics.length+" ✓":t("noFile"); return; }
@@ -1713,8 +1692,8 @@ async function fxNextUpload(){
     try{ await sendWord(item.file,item.folder!=null?{"X-Folder-Id":String(item.folder)}:{}); }catch(er){ toast(`${item.file.name}: ${er.message}`,true); } return fxNextUpload(); }
   S.modal={type:"upload",wait:true,queued:true,pos}; render();
   try{ const an=await api("POST","/api/docs/analyse",undefined,{headers:{"Content-Type":"application/pdf","X-Filename":encodeURIComponent(item.file.name)},body:item.file});
-    if(S.upAuto&&an.analysis.text_ok){ try{ await api("POST","/api/docs/commit",{token:an.token,cut:an.preselect,folder_id:item.folder}); }catch(er){ toast(`${item.file.name}: ${er.message}`,true); } return fxNextUpload(); }
-    S.modal={type:"analyse",id:null,an,cut:an.preselect,folder:item.folder,queued:true,pos}; render();
+    if(S.upAuto&&an.analysis.text_ok){ try{ await api("POST","/api/docs/commit",{token:an.token,folder_id:item.folder}); }catch(er){ toast(`${item.file.name}: ${er.message}`,true); } return fxNextUpload(); }
+    S.modal={type:"analyse",id:null,an,folder:item.folder,queued:true,pos}; render();
   }catch(er){ toast(`${item.file.name}: ${er.message}`,true); return fxNextUpload(); }
 }
 function fxStopQueue(){ const n=S.upq.length+1; S.upq=[]; S.upTotal=0; S.modal=null; toast(t("fxStopped")(n),true); loadManuals().then(()=>{ render(); pollManuals(); }); }
@@ -1748,7 +1727,7 @@ async function submitForm(f){
         S.modal=null; await loadManuals(); render(); pollManuals(); return; }
       M.wait=true; M.err=null; render();
       const an=await api("POST","/api/docs/analyse",undefined,{headers:{"Content-Type":"application/pdf","X-Filename":encodeURIComponent(file.name)},body:file});
-      S.modal={type:"analyse",id:M.id,an,cut:an.preselect}; render(); }
+      S.modal={type:"analyse",id:M.id,an}; render(); }
   }catch(er){
     if(kind==="pvtest"){ S.err=er.message; render(); return; }
     if(kind!=="upload"&&kind!=="ask"&&f.isConnected){ showFormErr(f,er.message); return; }   /* 就地顯示錯誤，不重畫表單，已經填的內容才不會被清掉 */

@@ -1,0 +1,67 @@
+[
+ {
+  "q": "The red light stays on. What is wrong?",
+  "has": [
+   "PX-3250",
+   "PX-3400",
+   "PX-3600",
+   "PX-5800",
+   "PX-6200",
+   "PX-7100"
+  ],
+  "not": [],
+  "ask": 0
+ },
+ {
+  "q": "My printer shows an orange light, how do I fix it?",
+  "has": [],
+  "not": [],
+  "ask": 0
+ },
+ {
+  "q": "Lampu merah menyala, macam mana nak baiki?",
+  "has": [],
+  "not": [],
+  "ask": 0
+ },
+ {
+  "q": "How do I replace the toner?",
+  "has": [
+   "PX-5800",
+   "PX-6200",
+   "PX-7100"
+  ],
+  "not": [],
+  "ask": 0
+ },
+ {
+  "q": "The red light on my PX-5800 stays on.",
+  "has": [
+   "toner"
+  ],
+  "not": [],
+  "ask": 0
+ },
+ {
+  "q": "What does error code E-07 mean?",
+  "has": [
+   "E-07"
+  ],
+  "not": [],
+  "ask": 0
+ },
+ {
+  "q": "How do I change the sleep timer?",
+  "has": [
+   "sleep"
+  ],
+  "not": [],
+  "ask": 0
+ },
+ {
+  "q": "How many pages per minute does it print?",
+  "has": [],
+  "not": [],
+  "ask": 0
+ }
+]

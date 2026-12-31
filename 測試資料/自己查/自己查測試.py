@@ -38,7 +38,7 @@ with sync_playwright() as p:
     pg.goto(B); pg.wait_for_selector("[data-form=setup]")
     for k, v in (("username", "admin"), ("name", "Admin"), ("password", "Passw0rd!x")): pg.fill(f"[data-form=setup] [name={k}]", v)
     pg.click("[data-form=setup] [data-act=submit]"); pg.wait_for_selector("nav.tabs")
-    chk("第一次設定自動選到會用工具、會思考、最小的模型（e2b）", pg.evaluate("async()=>(await (await fetch('/api/settings')).json()).settings.chatModel") == "gemma4:e2b")
+    chk("第一次設定自動選到會用工具、會思考、最準的模型（e4b）", pg.evaluate("async()=>(await (await fetch('/api/settings')).json()).settings.chatModel") == "gemma4:e4b")
     model(pg, MODELS[0]); pg.click("nav.tabs button:has-text('Documents')")
     files = sorted(M.glob("*.pdf"), key=lambda f: f.stat().st_size)
     for f in files:

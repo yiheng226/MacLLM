@@ -10,7 +10,7 @@ have = {d["name"] for d in db.q("SELECT name FROM docs")}
 for f in files:
     n = Path(f).name
     if n not in have:
-        t = time.time(); a = docs.analyse(Path(f).read_bytes(), n); docs.commit_pdf(a["token"], a["preselect"], background=False); print("放進", n, round(time.time() - t), "秒", flush=True)
+        t = time.time(); a = docs.analyse(Path(f).read_bytes(), n); docs.commit_pdf(a["token"], background=False); print("放進", n, round(time.time() - t), "秒", flush=True)
 docs.rebuild_index()
 user = db.one("SELECT * FROM users WHERE id = 1") or {"id": db.ex("INSERT INTO users(username, name, role) VALUES('t', 't', 'admin')"), "role": "admin"}
 s, out = db.settings(), []

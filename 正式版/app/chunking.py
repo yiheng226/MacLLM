@@ -544,12 +544,6 @@ class Doc:
 
     def summary(self):
         a, r = self.an, self.rec
-        opts = []
-        for m in ORDER:
-            lst = self.chunks.get(m)
-            opts.append({"m": m, "rec": m == r["m"], "disabled": lst is None,
-                         "n": len(lst) if lst else 0, "avg": round(sum(c["words"] for c in lst) / len(lst)) if lst else 0,
-                         "why": ""})   # 說明文字由畫面依語言組成，後端不回傳
         toc = None
         if self.toc:
             st = {}
@@ -559,5 +553,5 @@ class Doc:
         d = dict(a["dense"])
         if d["lines_per"] == float("inf"):
             d["lines_per"] = None
-        return {"name": self.name, "pages": a["pages"], "analysis": {**a, "dense": d}, "rec": r["m"], "options": opts, "toc": toc,
+        return {"name": self.name, "pages": a["pages"], "analysis": {**a, "dense": d}, "rec": r["m"], "toc": toc,
                 "params": self.params, "labels": [pg["label"] for pg in self.pages]}
