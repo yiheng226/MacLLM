@@ -159,17 +159,38 @@ class Desk:
         got = chat.retrieve(self.user, str(query), self.s["topk"], [d["id"] for d in ds])
         if not got:
             return "Nothing found."
-        out, exact = [], []
+        out, first = [], []
         for w in self._marked(str(query)):                  # 問題裡帶數字的字（型號、代碼）：真的寫著它的地方排最前面
             per = self._places(w, ds)
-            exact += [(i,) + h for i, v in per.items() for h in v][:4]
-        for h in exact[:6]:
-            out.append(self._show(*h))
-        for c in got[:max(2, len(got) - len(exact))]:
+            first += [(i,) + h for i, v in per.items() for h in v][:3]
+        first = first[:5] + self._rows(str(query), ds, 5)    # 再來是最像的幾列、幾則說明：不會被埋在一大段裡
+        have = set()
+        for h in first:
+            if h[:3] not in have:
+                have.add(h[:3])
+                out.append(self._show(*h))
+        for c in got[:max(2, len(got) - 1)]:                 # 最後是意思最像的幾段
             t = self._best_part(c, str(query))
             n = self.put(c, c["text"])
             out.append(f"[{n}] {self._where(c)}\n{t}")
-        return "\n\n".join(out) + "".join(self._elsewhere(w, ds) for w in self._marked(str(query))) + self._mixed([c["doc_id"] for c in got] + [h[0] for h in exact])
+        return "\n\n".join(out) + "".join(self._elsewhere(w, ds) for w in self._marked(str(query))) + self._mixed([h[0] for h in first] + [c["doc_id"] for c in got])
+
+    def _rows(self, q, ds, k):
+        idx = {}
+        for d in ds:
+            sheet = self.ix["pages"].get(d["id"])
+            if sheet and sheet["lines"]:
+                if "rows" not in sheet:
+                    sheet["rows"] = chat.search.index_rows(sheet["lines"])
+                idx[d["id"]] = sheet["rows"]
+        out, seen = [], set()
+        for i, p, j, _ in chat.search.rank_rows(idx, q, k * 4):
+            lines = self.ix["pages"][i]["lines"][p]
+            t, rows = _unit(lines, j)
+            if (i, t) not in seen and len(out) < k:          # 同一列在好幾頁重複出現的只給一次
+                seen.add((i, t))
+                out.append((i, p, t, [lines[r] for r in rows]))
+        return out
 
     @staticmethod
     def _marked(text):
@@ -429,4 +450,4 @@ def run(user, q, s, hist=None, scope=None, should_stop=None, can_ask=True):
         if asked and asked["question"]:
             break
         asked = None
-    yield {"type": "_end", "final": final, "desk": desk, "steps": steps, "asked": asked, "total": round(time.time() - t0, 2)}
+    yield {"type": "_end", "final": final, "desk": desk, "steps": steps, "asked": asked, "gone": gone, "total": round(time.time() - t0, 2)}

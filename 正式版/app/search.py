@@ -38,6 +38,55 @@ def rank_keyword(chunks, q):
     return out
 
 
+def _stem(t):
+    return t[:-1] if len(t) > 3 and t.endswith("s") and not t.endswith("ss") else t
+
+
+def index_rows(pages):
+    """把一份文件拆成最小的單位（表格的一列、圖旁邊的一則說明、一行字），每一個都能單獨找到。
+    pages：{頁: 每一行}。同一頁開頭的兩行（通常是這一頁的標題）也算進每一個單位，「Fusing」頁上的「Gear」才找得到。"""
+    rows, inv, total = [], {}, 0
+    for p, lines in pages.items():
+        head = [_stem(t) for l in lines[:2] if " | " not in l[0] for t in tokenize(l[0])]
+        by = {}
+        for i, l in enumerate(lines):
+            if not l[6]:
+                by.setdefault(l[5], []).append(i)
+        for idx in by.values():
+            toks = [_stem(t) for i in idx for t in tokenize(lines[i][0])]
+            if len(toks) < 2:
+                continue
+            u = len(rows)
+            rows.append((p, idx[0], len(toks)))
+            total += len(toks)
+            n = {}
+            for t in toks:
+                n[t] = n.get(t, 0) + 1
+            for t in head:
+                n[t] = n.get(t, 0) + 0.3
+            for t, k in n.items():
+                inv.setdefault(t, []).append((u, k))
+    return {"rows": rows, "inv": inv, "total": total}
+
+
+def rank_rows(indexes, q, k):
+    """在幾份文件的最小單位裡找（BM25）。indexes：{文件: index_rows 的結果}。回傳 [(文件, 頁, 第幾行, 分數)]。"""
+    qt = list(dict.fromkeys(_stem(t) for t in tokenize(q)))
+    N = sum(len(x["rows"]) for x in indexes.values()) or 1
+    avg = max(1, sum(x["total"] for x in indexes.values()) / N)
+    score = {}
+    for t in qt:
+        df = sum(len(x["inv"].get(t, ())) for x in indexes.values())
+        if not df:
+            continue
+        idf = math.log(1 + (N - df + 0.5) / (df + 0.5))
+        for d, x in indexes.items():
+            for u, f in x["inv"].get(t, ()):
+                score[d, u] = score.get((d, u), 0) + idf * f * 2.5 / (f + 1.5 * (0.25 + 0.75 * x["rows"][u][2] / avg))
+    best = sorted(score, key=lambda i: -score[i])[:k]
+    return [(d, *indexes[d]["rows"][u][:2], score[d, u]) for d, u in best]
+
+
 def rank_embedding(chunks, vecs, qv):
     """比對：向量都已正規化，內積就是相近程度。"""
     out = [(c, sum(a * b for a, b in zip(v, qv))) for c, v in zip(chunks, vecs)]

@@ -684,7 +684,7 @@ const T = {
     logFb:"Feedback", dHelpful:q=>`Helpful: ${q}`, dNotHelpful:q=>`Not helpful: ${q}`,
     placeholder:"Type your question", send:"Send",
     searching:"Looking through the manuals", waiting:"Waiting. Another question is being answered first.",
-    nfTitle:"Not found in the manuals.", nfBody:"The manuals on this machine do not cover this. Try other words, or ask your administrator whether the right manual has been added.",
+    nfTitle:"Not found in the manuals.", nfGone:w=>`No manual here mentions ${w}. The manual for it may not have been added yet.`, nfBody:"The manuals on this machine do not cover this. Try other words, or ask your administrator whether the right manual has been added.",
     sources:"Sources", section:"Section", page:"Page", figure:"Figure", image:"Image", caption:"Caption",
     openSrc:"Open source", close:"Close", prev:"Previous", next:"Next", srcOf:(a,b)=>`Source ${a} of ${b}`,
     onlyCited:"Only the cited page is shown here. The full file is not available.",
@@ -761,7 +761,7 @@ const T = {
     logFb:"Maklum balas", dHelpful:q=>`Membantu: ${q}`, dNotHelpful:q=>`Tidak membantu: ${q}`,
     placeholder:"Taip soalan anda", send:"Hantar",
     searching:"Sedang mencari dalam manual", waiting:"Menunggu. Soalan lain sedang dijawab dahulu.",
-    nfTitle:"Tidak dijumpai dalam manual.", nfBody:"Manual dalam mesin ini tidak merangkumi perkara ini. Cuba perkataan lain, atau tanya pentadbir sama ada manual yang betul telah ditambah.",
+    nfTitle:"Tidak dijumpai dalam manual.", nfGone:w=>`Tiada manual di sini yang menyebut ${w}. Manualnya mungkin belum ditambah.`, nfBody:"Manual dalam mesin ini tidak merangkumi perkara ini. Cuba perkataan lain, atau tanya pentadbir sama ada manual yang betul telah ditambah.",
     sources:"Sumber", section:"Bahagian", page:"Halaman", figure:"Rajah", image:"Imej", caption:"Kapsyen",
     openSrc:"Buka sumber", close:"Tutup", prev:"Sebelumnya", next:"Seterusnya", srcOf:(a,b)=>`Sumber ${a} daripada ${b}`,
     onlyCited:"Hanya halaman yang dipetik dipaparkan di sini. Fail penuh tidak disediakan.",
@@ -1145,7 +1145,7 @@ function msgHTML(m){
   let body="";
   if(m.state==="searching") body=progHTML(m);
   else if(m.state==="error") body=`<div class="notfound"><b>${t("errLabel")}</b>${esc(m.text)}</div>`;
-  else if(m.state==="notfound") body=`<div class="notfound"><b>${t("nfTitle")}</b>${t("nfBody")}</div>${itemsHTML(m)}${choicesHTML(m)}${linksHTML(m)}`;
+  else if(m.state==="notfound") body=`<div class="notfound"><b>${t("nfTitle")}</b>${m.stats&&(m.stats.gone||[]).length?t("nfGone")(m.stats.gone.map(esc).join(", ")):t("nfBody")}</div>${itemsHTML(m)}${choicesHTML(m)}${linksHTML(m)}`;
   else if(m.state==="askmodel"){ const w=m.which||{models:[]}; body=`<p>${esc(m.text)}</p><div class="chips">${w.models.map(x=>`<button class="btn small" data-act="pickmodel" data-m="${m.id}" data-label="${esc(x)}">${esc(x)}</button>`).join("")}</div><p class="fixnote">${t("amType")}</p>${itemsHTML(m)}${linksHTML(m)}`; }
   else { body=bodyText(m);
     if(m.state==="stopped") body+=`<p class="stoppednote">${t("stopped")}</p>`;

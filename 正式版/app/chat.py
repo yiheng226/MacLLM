@@ -372,7 +372,7 @@ def answer(user, q, s, hist=None, scope=None, prev_q=None, should_stop=None, can
     desk, final = end["desk"], end["final"]
     if not end["asked"] and final["answer"]:
         yield {"type": "token", "t": final["answer"]}          # 核對過號碼才送出，所以是一次整段
-    yield {"type": "_end", "final": final, "groups": [desk.group(i + 1) for i in range(len(desk.seen))], "steps": end["steps"], "asked": end["asked"], "total": round(time.time() - t0, 2)}
+    yield {"type": "_end", "final": final, "groups": [desk.group(i + 1) for i in range(len(desk.seen))], "steps": end["steps"], "asked": end["asked"], "gone": end["gone"], "total": round(time.time() - t0, 2)}
 
 
 def answers_which(conv_id, q, about=None):
@@ -433,7 +433,7 @@ def ask(user, conv_id, q, scope=None, scope_label=None, pick_cid=None, about=Non
     text = re.sub(r"\[(\d+)\]", lambda m: f"[{order.index(int(m.group(1))) + 1}]" if int(m.group(1)) in order else m.group(0), text)
     sources = [dict(source_view(groups[n - 1], i + 1), cited=True) for i, n in enumerate(order)]
     stats = {"ttft": round(shown_at, 2) if shown_at is not None else None, "total": end["total"], "looks": len([x for x in steps if x["tool"] != "check"]), "steps": steps[:20],
-             "prompt_tokens": final.get("prompt_tokens"), "truncated": final.get("truncated"), "memory": len(hist), "blocked": final.get("blocked"), "fixed": any(g.get("fix") for g in groups)}
+             "prompt_tokens": final.get("prompt_tokens"), "truncated": final.get("truncated"), "memory": len(hist), "blocked": final.get("blocked"), "gone": end.get("gone") or [], "fixed": any(g.get("fix") for g in groups)}
     items, choices, links, links_ask = [], [], [], False
     if state != "stopped" and s["itemMode"] != "off":
         yield {"type": "stage", "k": "items"}
