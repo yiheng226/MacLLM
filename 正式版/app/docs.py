@@ -326,6 +326,9 @@ def reprocess(recut, only=None):
     for d in db.q("SELECT d.id, d.name, d.kind, v.id AS ver_id, v.path, v.cut, v.caption FROM docs d JOIN versions v ON v.id = d.active_ver WHERE v.status = 'ready'"):
         if only is not None and d["id"] not in only:
             continue
+        if recut and d["kind"] in ("pdf", "docx") and not (d["path"] and db.Path(d["path"]).is_file()):
+            print(f"  {d['name']}: the original file is missing, so it was not read again.")          # 原檔不見了：照舊用，不要擋到其他份
+            continue
         if recut and d["kind"] == "pdf":
             data = open(d["path"], "rb").read()
             doc = Doc(data, d["name"], s["fxSize"], s["fxOver"], s["maxWords"])
