@@ -1,12 +1,13 @@
-"""說明書截圖：用假模型跑一份乾淨的系統，一步一步操作、在要按的地方畫紅圈、存圖。"""
+"""說明書截圖：在 Mac 上用真的模型跑一份乾淨的系統，開著畫面一步一步操作、在要按的地方畫紅圈、存圖。
+用法：python 截圖程式.py 截圖資料夾（系統要先用乾淨的資料在 8140 埠啟動）"""
 import json, sys, time
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 B = "http://127.0.0.1:8140"
-SRC = Path("/home/claude/macllm/測試資料/出圖測試")
-OUT = Path("/tmp/claude-0/man/shots"); OUT.mkdir(exist_ok=True)
+SRC = Path(__file__).resolve().parent.parent / "測試資料" / "出圖測試"
+OUT = Path(sys.argv[1]); OUT.mkdir(parents=True, exist_ok=True)
 ITEMS = json.load(open(SRC / "品項.json"))
-STAGE = int(sys.argv[1]) if len(sys.argv) > 1 else 99
+STAGE = int(sys.argv[2]) if len(sys.argv) > 2 else 99
 
 RING = """(boxes)=>{ for(const b of boxes){ const d=document.createElement('div'); d.className='__ring';
   const p=8; Object.assign(d.style,{position:'fixed',left:(b.x-p)+'px',top:(b.y-p)+'px',width:(b.width+2*p)+'px',height:(b.height+2*p)+'px',
@@ -40,7 +41,7 @@ def folder(pg, name):
     pg.locator("#fxcontent .fx-card button.fx-open", has_text=name).first.click(); pg.wait_for_timeout(400)
 
 with sync_playwright() as p:
-    br = p.chromium.launch()
+    br = p.chromium.launch(channel="chrome", headless=False, slow_mo=40)
     ctx = br.new_context(viewport={"width": 1280, "height": 960}, device_scale_factor=2)
     pg = ctx.new_page(); errs = []; pg.on("pageerror", lambda e: errs.append(str(e)))
     pg.goto(B); pg.wait_for_selector("[data-form=setup]"); pg.wait_for_timeout(400)
@@ -131,7 +132,7 @@ with sync_playwright() as p:
     def ask(q, wait_items=False):
         before = pg.evaluate("S.msgs.length")
         pg.click("#q"); pg.keyboard.type(q, delay=4); pg.wait_for_timeout(150); pg.keyboard.press("Escape"); pg.keyboard.press("Enter")
-        pg.wait_for_function(f"!S.busy && S.msgs.length>={before + 2} && !['streaming','searching'].includes(S.msgs[S.msgs.length-1].state)", timeout=60000, polling=300)
+        pg.wait_for_function(f"!S.busy && S.msgs.length>={before + 2} && !['streaming','searching'].includes(S.msgs[S.msgs.length-1].state)", timeout=300000, polling=300)
         pg.wait_for_timeout(600)
         return pg.evaluate("(()=>{const m=S.msgs[S.msgs.length-1]; return {state:m.state, items:(m.items||[]).length, choices:(m.choices||[]).length, links:(m.links||[]).length, text:m.text}})()")
     go(pg, "Ask"); pg.wait_for_selector("#q")
@@ -156,7 +157,7 @@ with sync_playwright() as p:
             bot = pg.locator(".msg.bot").last
             shot(pg, "18_choices", [bot.locator(".chbtn").first.locator("xpath=..")])
             bot.locator(".chbtn").nth(1).click()
-            pg.wait_for_function("!S.busy && !['streaming','searching'].includes(S.msgs[S.msgs.length-1].state)", timeout=60000, polling=300); pg.wait_for_timeout(600)
+            pg.wait_for_function("!S.busy && !['streaming','searching'].includes(S.msgs[S.msgs.length-1].state)", timeout=300000, polling=300); pg.wait_for_timeout(600)
             shot(pg, "18_picked", [pg.locator(".msg.bot").last.locator(".items").first])
         if "driver" in q:
             print("   連結數", pg.evaluate("(S.msgs[S.msgs.length-1].links||[]).length"))
@@ -167,7 +168,7 @@ with sync_playwright() as p:
             bot = pg.locator(".msg.bot").last
             shot(pg, "18_choices", [bot.locator(".chbtn").first.locator("xpath=..")])
             bot.locator(".chbtn").nth(1).click()
-            pg.wait_for_function("!S.busy && !['streaming','searching'].includes(S.msgs[S.msgs.length-1].state)", timeout=60000, polling=300); pg.wait_for_timeout(600)
+            pg.wait_for_function("!S.busy && !['streaming','searching'].includes(S.msgs[S.msgs.length-1].state)", timeout=300000, polling=300); pg.wait_for_timeout(600)
             shot(pg, "18_picked", [pg.locator(".msg.bot").last.locator(".items").first])
             break
     # 推薦問題
@@ -179,12 +180,12 @@ with sync_playwright() as p:
     if STAGE < 6: print("錯誤", errs); sys.exit()
     # ---- 先問是哪一台
     pg.click("[data-act=newchat]"); pg.fill("#q", "The red light stays on. What is wrong?"); pg.keyboard.press("Escape"); pg.keyboard.press("Enter")
-    pg.wait_for_function("!S.busy&&S.msgs.length&&S.msgs.at(-1).id", timeout=60000); pg.wait_for_timeout(500); print("   型號", pg.locator("[data-act=pickmodel]").count())
+    pg.wait_for_function("!S.busy&&S.msgs.length&&S.msgs.at(-1).id", timeout=300000); pg.wait_for_timeout(500); print("   型號", pg.locator("[data-act=pickmodel]").count())
     shot(pg, "27_which", [".chips", "#q"])
     # ---- 答案不對
     pg.evaluate("async()=>{await fetch('/api/users',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:'ben2',name:'Ben Tan',password:'Passw0rd!x',role:'user'})})}")
     u = br.new_context(viewport={"width": 1280, "height": 960}, device_scale_factor=2).new_page(); u.goto(B); u.fill("[name=username]", "ben2"); u.fill("[name=password]", "Passw0rd!x"); u.keyboard.press("Enter"); u.wait_for_selector("#q")
-    u.fill("#q", "What does error code E-07 mean?"); u.keyboard.press("Escape"); u.keyboard.press("Enter"); u.wait_for_function("!S.busy&&S.msgs.length&&S.msgs.at(-1).id", timeout=60000); u.wait_for_timeout(500)
+    u.fill("#q", "What does error code E-07 mean?"); u.keyboard.press("Escape"); u.keyboard.press("Enter"); u.wait_for_function("!S.busy&&S.msgs.length&&S.msgs.at(-1).id", timeout=300000); u.wait_for_timeout(500)
     shot(u, "25_wrong", ["[data-act=fixopen]"])
     u.click("[data-act=fixopen]"); u.fill("#fixa", "Switch the printer off for 30 minutes. The print head is too hot."); shot(u, "25_answer", ["#fixq", "#fixa", ".modal [data-act=fixfind]"])
     u.click("[data-act=fixfind]"); u.wait_for_selector(".fixgrid"); u.click(".fixopt[data-i='0']"); u.wait_for_timeout(900); shot(u, "25_pick", [".fixopt[data-i='0']", "#fixview", "#fixsend"])
@@ -196,9 +197,9 @@ with sync_playwright() as p:
     go(pg, "Test"); pg.wait_for_selector("[data-tq=model]"); pg.wait_for_timeout(400)
     pg.select_option("[data-tq=model]", "gemma4:e4b"); pg.fill("[data-tq=n]", "5"); pg.fill("[data-tq=none]", "2")
     shot(pg, "21_test1", ["[data-tq=doc]", "[data-tq=model]", "[data-tq=n]", "[data-tq=none]", "[data-act=tqgen]"])
-    pg.click("[data-act=tqgen]"); pg.wait_for_selector("[data-act=tqrun]:not([disabled])", timeout=120000); pg.wait_for_timeout(500)
+    pg.click("[data-act=tqgen]"); pg.wait_for_selector("[data-act=tqrun]:not([disabled])", timeout=900000); pg.wait_for_timeout(500)
     shot(pg, "21_test2", [".tq-wrap", "[data-act=tqrun]"])
-    pg.click("[data-act=tqrun]"); pg.wait_for_selector(".tq-sum", timeout=120000); pg.wait_for_timeout(800); pg.locator(".tq-sum").scroll_into_view_if_needed()
+    pg.click("[data-act=tqrun]"); pg.wait_for_selector(".tq-sum", timeout=900000); pg.wait_for_timeout(800); pg.locator(".tq-sum").scroll_into_view_if_needed()
     shot(pg, "21_test3", [".tq-sum"])
     # ---- 設定
     go(pg, "Settings"); pg.wait_for_selector("#setSave"); pg.wait_for_timeout(400)
@@ -211,5 +212,10 @@ with sync_playwright() as p:
     shot(pg, "24_sugadmin", ["#sugfind", pg.locator(".sugadmin li button").first])
     pg.evaluate("window.scrollTo(0,document.body.scrollHeight)"); pg.wait_for_timeout(300)
     shot(pg, "24_save", ["#setSave"])
+    # ---- 讓別的電腦連進來：只拍畫面，沒有真的打開；網址是示範用的
+    pg.locator("[data-k=lanAccess]").check(); center(pg, "#lancard"); pg.wait_for_timeout(300)
+    shot(pg, "25_lan_tick", ["#lancard .setck", "#lancard .sethelp b", "#setSave"])
+    pg.evaluate("()=>{S.set.lan={open:true,urls:['http://192.168.0.10:8000']}; S.set.settings.lanAccess=true; S.setDraft.lanAccess=true; render();}"); center(pg, "#lancard"); pg.wait_for_timeout(300)
+    shot(pg, "25_lan_on", ["#lancard .lanurls", "#lancard .lanwarn"])
     print("錯誤", errs)
     br.close()

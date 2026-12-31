@@ -6,7 +6,11 @@
 
 ## 畫面改了之後重做說明書
 
-1. 啟動截圖用的假模型：`python3 截圖用假模型.py`（只在開發用的電腦上用，回答是照抄手冊的第一句，讓截圖看起來像真的在用）
-2. 用一份乾淨的系統（沒有 data 資料夾）啟動在 8140：`OLLAMA_URL=http://127.0.0.1:11998 python3 run.py --port 8140 --no-browser`
-3. 截圖：`python3 截圖程式.py`（截圖存在程式裡寫的 OUT 資料夾）
+在 Mac 上做（截圖用真的模型，回答就是客戶會看到的樣子）：
+
+1. 先裝好 `gemma4:e4b` 和 `nomic-embed-text`
+2. 用一份乾淨的資料啟動在 8140（不會動到原本的資料）：在 `正式版` 執行 `MACLLM_DATA=/tmp/說明書資料 .venv/bin/python run.py --port 8140 --no-browser`
+3. 截圖（會開 Chrome 自己操作，約 10 分鐘）：`python 截圖程式.py <截圖資料夾>`
 4. 組成 PDF：`python3 產生說明書.py <截圖資料夾> Manual_Assistant_User_Guide.pdf`
+
+`截圖用假模型.py` 只給沒有 Ollama 的電腦試畫面流程用，它不會用工具查資料，不要拿來拍說明書。

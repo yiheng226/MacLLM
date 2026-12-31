@@ -50,7 +50,7 @@ CH.append(("Install and start", "What you need first", f"""
 <tr><td>Python 3.9 or newer</td><td>Download and install it from python.org (the version that comes with the Mac is usually too old).</td></tr>
 <tr><td>Ollama</td><td>Download the Ollama app from ollama.com and install it. It runs the AI models on this Mac.</td></tr>
 <tr><td>The models</td><td>Open the <b>Terminal</b> app, paste each line below, press Return and wait for the download to finish:<br>
-<code>ollama pull gemma4:e2b</code> (writes the answers; it thinks before it answers, about 5 to 8 GB)<br><code>ollama pull nomic-embed-text</code> (finds the right passages)<br><code>ollama pull gemma4:e4b</code> (a spare: more accurate but slower, about 7 to 10 GB)</td></tr></table>
+<code>ollama pull gemma4:e4b</code> (looks things up in the manuals and writes the answers, about 7 to 10 GB)<br><code>ollama pull nomic-embed-text</code> (finds the right passages)</td></tr></table>
 {tip("The first install needs the internet to download the packages and models. After that, everyday use works without the internet.")}
 """))
 CH.append(("Install and start", "Put the assistant on your Mac", f"""
@@ -81,7 +81,7 @@ CH.append(("Install and start", "Start: double-click Start", f"""
 {steps("In the assistant's folder, double-click <b>Start</b>.",
        "A Terminal window opens. The first time, it sets itself up, which takes a few minutes. After that it takes only seconds.",
        "When it is ready, your browser opens the assistant at <code>http://127.0.0.1:8000</code>. You can bookmark this address.")}
-{term(["  Manual Assistant", "  ----------------", "", "  First start: setting things up. This takes a few minutes and needs the internet once.", "", "  Setup finished.", "", "  Ollama is running.", "  Models found: 2 for answering, 1 for matching.", "", "  Starting. Keep this window open while you use the assistant.", "", "  Started: http://127.0.0.1:8000"])}
+{term(["  Manual Assistant", "  ----------------", "", "  First start: setting things up. This takes a few minutes and needs the internet once.", "", "  Setup finished.", "", "  Ollama is running.", "  Models found: 1 for answering, 1 for matching.", "", "  Starting. Keep this window open while you use the assistant.", "", "  Started: http://127.0.0.1:8000"])}
 {tip("While this Terminal window is open, the assistant is running. Do not close it while people are using the assistant. Double-clicking Start again while it is already running does not start a second copy; it only opens the browser.")}
 <p>If the window says <i>No answer model was found</i> or <i>No matching model was found</i>, a model is missing. Install it as described in “What you need first”, then double-click Start again.</p>
 <p>If the Mac refuses to open Start, see “If the Mac blocks Start”.</p>
@@ -127,7 +127,7 @@ CH.append(("First use", "The pages", f"""
 CH.append(("First use", "Check which models are used", f"""
 <p>The assistant picks a model for each job by itself. On first use, check them on the <b>Settings</b> page:</p>
 {img("04_models")}
-{steps("<b>Answer model</b>: writes the answers. Choose gemma4:e2b, which thinks before it answers. If its answers are not good enough, choose gemma4:e4b: more accurate, but slower.", "<b>Matching model</b>: finds the right passages. Choose nomic-embed-text.", "If you changed anything, click <b>Save</b> at the bottom right.")}
+{steps("<b>Answer model</b>: writes the answers. Choose gemma4:e4b. A smaller model such as gemma4:e2b answers a few seconds faster, but makes more mistakes.", "<b>Matching model</b>: finds the right passages. Choose nomic-embed-text.", "If you changed anything, click <b>Save</b> at the bottom right.")}
 {tip("If you change the Matching model and click Save, the assistant warns you that all files will be processed again. This happens by itself.")}
 """))
 
@@ -143,9 +143,10 @@ CH.append(("Adding content", "Create folders", f"""
 CH.append(("Adding content", "Add a manual (PDF or Word)", f"""
 {img("05_addfile")}
 {steps("Click <b>Add file</b>, then <b>Choose file</b>, and pick the manual (PDF or Word .docx).", "Click <b>Add file</b>.")}
-<p>The assistant checks the file first and suggests how to cut it into passages. The suggestion is usually the right choice:</p>
+<p>The assistant checks the file first and shows what it found. There is nothing to choose:</p>
 {img("05_analysis")}
 {steps("Click <b>Start processing</b>.")}
+<p>If <b>Text can be read</b> says no, the file is a scan (pictures of pages). It cannot be used. Ask for a version with real text.</p>
 <p>When processing has finished, the file can be used in answers. People can keep asking questions while a file is being processed.</p>
 {tip("When there is a new edition of a manual, choose Replace in the card's “⋯” menu. People keep using the old one until the new one has finished processing. You can also drag files from your Mac straight onto the right side of the page.")}
 """))
@@ -224,9 +225,10 @@ CH.append(("People and access", "Choose who can see which documents", f"""
 CH.append(("Asking questions", "Ask a question and read the answer", f"""
 {img("14_ask_type")}
 {steps("On the <b>Ask</b> page, type your question.", "Click the arrow (or press Return).")}
+<p>The assistant looks through the manuals by itself. While you wait, it shows what it is looking for. This usually takes 10 to 20 seconds.</p>
 {img("14_answer")}
 {steps("The numbers in the answer are sources. Click one to see the original page.", "<b>Sources</b> lists the documents and pages the answer came from.")}
-{tip("When the manuals do not say, the assistant answers <i>Not found in the manual.</i> instead of making something up. <b>Look in</b> at the bottom left of the box limits the search to some folders or files; by default it searches everything. To stop an answer halfway, click the stop button.")}
+{tip("When the manuals do not say, the assistant answers <i>Not found in the manual.</i> instead of making something up. If no manual mentions the model or part number you typed, it says which one is missing. <b>Look in</b> at the bottom left of the box limits the search to some folders or files; by default it searches everything. To stop an answer halfway, click the stop button.")}
 """))
 CH.append(("Asking questions", "See the original page", f"""
 {img("15_source")}
@@ -234,9 +236,9 @@ CH.append(("Asking questions", "See the original page", f"""
 {tip("When an answer has several sources, use Previous and Next at the top.")}
 """))
 CH.append(("Asking questions", "When the assistant asks which model you have", f"""
-<p>When you report a problem without naming the model, and each model needs different steps, the assistant asks which one it is.</p>
+<p>When the answer is different for each machine and you did not say which one you have, the assistant asks. It lists the machines your manuals cover.</p>
 {img("27_which")}
-{steps("Click your model. You then get the steps for that model only.", "If it is not in the list, type the model name in the box and send it.")}
+{steps("Click your machine. You then get the answer for that machine only.", "If it is not in the list, type the model name in the box and send it.")}
 {tip("To skip this question, name the model when you ask, for example: The red light on my PX-5800 stays on.")}
 """))
 CH.append(("Asking questions", "If an answer is wrong", f"""
@@ -287,7 +289,7 @@ CH.append(("Asking questions", "Conversations", f"""
 CH.append(("Administration and settings", "Test: check how well a document is answered", f"""
 <p>After adding a new manual, you can let the assistant write test questions about it and answer them, to check it before people rely on it.</p>
 {img("21_test1")}
-{steps("The document to check.", "The model that writes the questions (choose a larger one, for example gemma4:e4b).", "How many questions the document can answer.", "How many extra questions the document cannot answer (to check that nothing is made up).", "Click <b>Write questions</b> and wait.")}
+{steps("The document to check.", "The model that writes the questions.", "How many questions the document can answer.", "How many extra questions the document cannot answer (to check that nothing is made up).", "Click <b>Write questions</b> and wait.")}
 {img("21_test2")}
 {steps("The questions and the page each one was written from.", "Click <b>Ask all</b> to ask them one by one.")}
 {img("21_test3")}
@@ -386,7 +388,7 @@ def build():
     toc = "".join(f"<div class='part'>{p}</div><ol start='{1 + [c[0] for c in CH].index(p)}'>" + "".join(f"<li>{t}</li>" for pp, t, _ in CH if pp == p) + "</ol>" for p in parts)
     keep = lambda c: re.sub(r"(<figure>.*?</figure>)\s*(<ol class='steps'>.*?</ol>)", r"<div class='keep'>\1\2</div>", c, flags=re.S)
     body = "".join(f"<section><div class='partname'>{p.upper()}  ·  CHAPTER {i + 1}</div><h2>{t}</h2>{keep(c)}</section>" for i, (p, t, c) in enumerate(CH))
-    cover = f"""<div class='cover'><h1>Manual Assistant<br>User Guide</h1><div class='sub'>Version of November 2026</div>
+    cover = f"""<div class='cover'><h1>Manual Assistant<br>User Guide</h1><div class='sub'>Version of December 2026</div>
 <div class='box'><b>How to read this guide</b><br>
 • A <span class='ring'></span> red box marks what to look at or click. A <span class='dot'>1</span> number gives the order and matches the step with the same number under the picture.<br>
 • The screens can also be shown in Malay (EN / BM at the top right); this guide shows them in English.<br>
