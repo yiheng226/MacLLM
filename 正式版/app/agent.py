@@ -118,6 +118,7 @@ class Desk:
         self.docs = {i: d for i, d in self.ix["docs"].items() if i in self.can and d["kind"] != "link"}
         self.seen, self.key = [], {}                 # seen[n-1]：編號 n 的內容
         self.did = set()
+        self.said = ""                                # 客人說過的話
         self.named = False                            # 客人有沒有講到某一本手冊的產品
         self.brand = False                            # 客人有沒有講到檔名裡的牌子（Midea）：知道是哪一本，但不一定知道是哪一台
         self.spread = []                              # 這一題先前查到的東西來自哪幾本
@@ -126,6 +127,7 @@ class Desk:
 
     def listen(self, said):
         """看客人的話：有沒有講到某個產品；帶數字的字（型號、代碼）有哪些是整個資料庫都沒寫的。"""
+        self.said = re.sub(r"\s*[-–—]\s*", "-", said)
         ws = self._marked(said)
         self.named = any(self._is_product(w) for w in ws)
         said_words = {w.lower() for w in re.findall(r"[^\W\d_]{4,}", said)}
@@ -195,7 +197,7 @@ class Desk:
         pics = [d["id"] for d in self.docs.values() if d["kind"] == "img" and d not in ds]          # 模型不知道有哪些說明圖，所以指定某一本時也一起找
         got = chat.retrieve(self.user, str(query), self.s["topk"], [d["id"] for d in ds] + pics)
         if not got:
-            return "Nothing found."
+            return self._foreign(str(query), ds) + "Nothing found."
         out, first = [], []
         for w in self._marked(str(query)):                  # 問題裡帶數字的字（型號、代碼）：真的寫著它的地方排最前面
             if any(squash(w) in squash(d["name"] + " " + self.cover(d)) for d in ds):
@@ -210,29 +212,99 @@ class Desk:
                 have.add(h[:3])
                 out.append(self._show(*h))
         exact = [squash(w) for w in self._marked(str(query)) if not self._is_product(w) and self._places(w, ds)]
+        part = []
         near = [c for c in got if not exact or any(w in squash(c["text"]) for w in exact)]      # 問的號碼已經找到了：沒寫到它的段落只會混淆
         for c in near[:max(2, len(got) - 1)]:                # 最後是意思最像的幾段
             t = self._best_part(c, str(query))
             n = self.put(c, c["text"])
             out.append(f"[{n}] {self._where(c)}\n{t}")
-        return "\n\n".join(out) + self._more_rows(first) + ("" if self.named else "".join(self._elsewhere(w, ds) for w in self._marked(str(query)))) + self._mixed(wrote or [h[0] for h in first] + [c["doc_id"] for c in got]) + self._parts()
+            part += self._rows_in(c, t)
+        return self._foreign(str(query), ds) + "\n\n".join(out) + self._tables(first, part) + self._same_column(first + part) + ("" if self.named else "".join(self._elsewhere(w, ds) for w in self._marked(str(query)))) + self._mixed(wrote or [h[0] for h in first] + [c["doc_id"] for c in got]) + self._parts()
 
-    def _more_rows(self, hits):
-        """只看到一張表的其中幾列：講出這張表總共幾列，要列整張清單時才知道要打開那一頁。"""
+    def _tables(self, hits, also=()):
+        """找到的是表格裡的幾列：把整張表接在後面（太長就說總共幾列），並附上表格上面寫的字，不然不知道這張表在講什麼、有沒有漏。"""
         seen = {}
-        for i, p, t, rows in hits:
+        for i, p, t, rows in list(hits) + list(also):
             lines = (self.ix["pages"].get(i) or {}).get("lines", {}).get(p) or []
             j = next((k for k, l in enumerate(lines) if rows and l is rows[0]), None)
-            if j is None or " | " not in lines[j][0] or lines[j][6] == 1:
+            if j is None or not self._is_row(lines[j]):
                 continue
             a = b = j
-            while a > 0 and " | " in lines[a - 1][0] and lines[a - 1][6] != 1:
+            while a > 0 and self._is_row(lines[a - 1]):
                 a -= 1
-            while b + 1 < len(lines) and " | " in lines[b + 1][0] and lines[b + 1][6] != 1:
+            while b + 1 < len(lines) and self._is_row(lines[b + 1]):
                 b += 1
-            seen.setdefault((i, p, a, b - a + 1), set()).add(j)
-        big = [(k, len(v)) for k, v in seen.items() if len(v) >= 2 and len(v) < k[3]]
-        return "".join(f"\n\nNote: the table on page {self.label(self.docs[i], p)} of {self.docs[i]['name']} has {n} rows; only {k} of them are shown here. If the reader wants a whole list, or all of something, open that page first." for (i, p, _, n), k in big[:2])
+            seen.setdefault((i, p, a, b), set()).add(j)
+        mine = {(h[0], h[1], id(h[3][0])) for h in hits if h[3]}
+        hit = lambda k, js: sum((k[0], k[1], id(self.ix["pages"][k[0]]["lines"][k[1]][j])) in mine for j in js)      # 一列一列找到的比整段帶到的準
+        out, room = [], 900
+        for (i, p, a, b), got in sorted(seen.items(), key=lambda x: (-hit(*x), -len(x[1])))[:3]:
+            d, lines, n = self.docs[i], self.ix["pages"][i]["lines"][p], b - a + 1
+            lead = self._lead(i, p, a)
+            size = sum(len(l[0].split()) for l in lines[a:b + 1])
+            whole = hit((i, p, a, b), got) >= 2 and len(got) < n and size <= room
+            if whole:
+                room -= size
+            elif len(got) >= n and not lead:
+                continue
+            head = f"{d['name']}, page {self.label(d, p)} — the table these rows are from, {n} rows" + (", complete:" if whole else ("." if len(got) >= n else f". Only {len(got)} of them are shown here; open the page to see them all."))
+            text = ("Written above this table: " + " / ".join(lead) + "\n" if lead else "") + ("\n".join(l[0] for l in lines[a:b + 1]) if whole else "")
+            c = self.chunk_at(i, p, lines[a][0])
+            out.append(f"[{self.put(c, text, p, lines[a:b + 1])}] {head}\n{text}" if c else head)
+        return "".join("\n\n" + x.strip() for x in out)
+
+    def _rows_in(self, c, t):
+        """一段文字裡有哪幾列是表格。"""
+        want, pages = {x for x in t.split("\n") if " | " in x}, (self.ix["pages"].get(c["doc_id"]) or {}).get("lines") or {}
+        return [(c["doc_id"], p, l[0], [l]) for p in c["pages"] for l in pages.get(p) or [] if l[0] in want and self._is_row(l)] if want else []
+
+    @staticmethod
+    def _is_row(l):
+        return " | " in l[0] and l[6] != 1
+
+    def _lead(self, i, p, a):
+        """表格上面那一段字（往上到另一張表為止）。表格從上一頁接過來的，就看上一頁。"""
+        pages = self.ix["pages"][i]["lines"]
+        for q, k in ((p, a), (p - 1, len(pages.get(p - 1) or []))):
+            lines, got = pages.get(q) or [], []
+            while q != p and k > 0 and " | " not in lines[k - 1][0]:        # 上一頁最下面的頁尾
+                k -= 1
+            while k > 0 and " | " in lines[k - 1][0]:
+                k -= 1
+            while k > 0 and " | " not in lines[k - 1][0] and len(got) < 16:
+                k -= 1
+                got.insert(0, lines[k][0])
+            if got:
+                return got[:16]
+        return []
+
+    def _same_column(self, hits):
+        """同一種表在這本手冊裡有好幾張，第一欄是代號：把全部的代號列出來，要整份清單時才不會只列找到的那幾個。"""
+        out = ""
+        for i, name in list(dict.fromkeys((i, m[1]) for i, p, t, rows in hits if rows and self._is_row(rows[0]) and (m := re.match(r"([^|:]{2,40}): \S", rows[0][0]))))[:2]:
+            vals, where, other = {}, set(), 0
+            for p, lines in self.ix["pages"][i]["lines"].items():
+                for l in lines:
+                    if self._is_row(l) and l[0].startswith(name + ": "):
+                        v = l[0][len(name) + 2:].split(" | ")[0].strip()
+                        w = (v.split() or [""])[0]
+                        if len(w) > 14 or not (re.search(r"\d", w) and re.search(r"[^\W\d_]", w)):
+                            other += 1
+                        else:
+                            vals.setdefault(v[:60], self.label(self.docs[i], p))
+                            where.add(p)
+            if len(where) >= 3 and 3 <= len(vals) <= 60 and other * 5 <= len(vals):
+                out += f'\n\nNote: {self.docs[i]["name"]} has tables like this on {len(where)} pages. Every "{name}" in them: ' + ", ".join(f"{v} (page {p})" for v, p in vals.items()) + "."
+        return out
+
+    def _foreign(self, q, ds):
+        """問的字在這本手冊裡一個都沒有，多半是用了客人的語言去找：說出來。"""
+        ws = [w for w in dict.fromkeys(chat.search.tokenize(q)) if not any(self._is_product(x) and w in x.lower() for x in self._marked(q))]
+        flat = [self._flat(d, p, lines) for d in ds for p, lines in (self.ix["pages"].get(d["id"], {}).get("lines") or {}).items()]
+        if not ws or not flat:
+            return ""
+        have = [w for w in ws if any(squash(w) in f for f in flat)]
+        return "" if len(have) * 2 > len(ws) else "Note: most of these words are not written anywhere here, so the results below may be off. Search again with the words the manual itself would use, in the language the manual is written in (usually English).\n\n"
 
     def _row_index(self, ds):
         idx = {}
@@ -510,14 +582,13 @@ class Desk:
         d, want = ds[0], re.sub(r"^(page|p\.?)\s*", "", str(page).strip(), flags=re.I).split("–")[0].strip()
         pages = self.ix["pages"].get(d["id"], {}).get("lines") or {}
         p = next((i + 1 for i, l in enumerate(d["labels"]) if l is not None and str(l).lower() == want.lower()), None) or (int(want) if want.isdigit() and 1 <= int(want) <= len(d["labels"]) else None)
-        paper = self.printed(d)
-        both = [n for n, v in paper.items() if v == re.sub(r"\s*[-–—]\s*", "-", want)][:2]          # 印在紙上的頁碼，常常和檔案的第幾頁不一樣；零件圖和零件表會用同一個頁碼
-        show = list(dict.fromkeys(both + ([p] if p in pages else [])))
+        paper, num = self.printed(d), re.sub(r"\s*[-–—]\s*", "-", want)
+        show = [p] if p in pages else []
+        if not show or re.search(r"(?<![A-Za-z0-9-])" + re.escape(num) + r"(?![A-Za-z0-9-])", self.said):     # 客人說的第幾頁是印在紙上的頁碼，和檔案的第幾頁常常不一樣；零件圖和零件表會用同一個頁碼
+            show = [n for n, v in paper.items() if v == num][:2] or show
         if not show:
             return f"{d['name']} has no page {page}."
-        text = [self._page_text(d, n, pages[n], paper.get(n)) for n in show]
-        note = f'People who say "page {want}" usually mean the number printed on the paper.\n\n' if both and p in pages and p not in both else ""
-        return note + "\n\n".join(text)
+        return "\n\n".join(self._page_text(d, n, pages[n], paper.get(n)) for n in show)
 
     def _page_text(self, d, p, lines, paper):
         out, words = [], 0

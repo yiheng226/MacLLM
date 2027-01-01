@@ -68,5 +68,5 @@
  {"q": "The image on prints from the BP-30C25 is not in the right position on the paper. What should I do?", "has": ["SIM"], "not": [], "t": "印出來有問題", "new": true},
  {"q": "C361i parts guide page 62, item 10: what is it?", "has": ["AAVA0Y1"], "not": [], "t": "照圖的編號", "new": true},
  {"q": "308e 零件手册第53页的3号零件是什么？", "has": ["A00J169100"], "not": [], "t": "照圖的編號", "new": true},
- {"q": "What is on page 6-43 of the BP-30C25 service manual?", "has": ["46-2"], "not": [], "t": "照圖的編號", "new": true}
+ {"q": "What is on page 6-43 of the BP-30C25 service manual?", "has": [["46-2", "Monochrome"]], "not": [], "t": "照圖的編號", "new": true}
 ]
