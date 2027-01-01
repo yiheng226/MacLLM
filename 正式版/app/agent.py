@@ -32,7 +32,7 @@ SYSTEM = (
 
 
 # 放在問題旁邊才有用：放在最前面的指示裡，模型常常只照手冊那一句回答「這是什麼意思」就停了
-REMIND = ("(If something is wrong with the reader's product, they need to know what to do about it. If what you found only says what it means, look up how to fix that too, before you answer. "
+REMIND = ("(If something is wrong with the reader's product, they need to know what to do about it. If what you found only says what it means, look up how to fix that too, before you answer. Being told to check something is not enough: look up what to do when it is not right. "
           "If the steps are written separately for each model and the reader did not say which one they have, ask with ask_reader. If nothing is wrong, answer only what was asked.)")
 ASK_IF = "If the reader wants to know which products something is for, answer with all of them. If the answer is different for each product, use ask_reader instead of listing everything or picking one."
 
@@ -215,7 +215,24 @@ class Desk:
             t = self._best_part(c, str(query))
             n = self.put(c, c["text"])
             out.append(f"[{n}] {self._where(c)}\n{t}")
-        return "\n\n".join(out) + ("" if self.named else "".join(self._elsewhere(w, ds) for w in self._marked(str(query)))) + self._mixed(wrote or [h[0] for h in first] + [c["doc_id"] for c in got]) + self._parts()
+        return "\n\n".join(out) + self._more_rows(first) + ("" if self.named else "".join(self._elsewhere(w, ds) for w in self._marked(str(query)))) + self._mixed(wrote or [h[0] for h in first] + [c["doc_id"] for c in got]) + self._parts()
+
+    def _more_rows(self, hits):
+        """只看到一張表的其中幾列：講出這張表總共幾列，要列整張清單時才知道要打開那一頁。"""
+        seen = {}
+        for i, p, t, rows in hits:
+            lines = (self.ix["pages"].get(i) or {}).get("lines", {}).get(p) or []
+            j = next((k for k, l in enumerate(lines) if rows and l is rows[0]), None)
+            if j is None or " | " not in lines[j][0] or lines[j][6] == 1:
+                continue
+            a = b = j
+            while a > 0 and " | " in lines[a - 1][0] and lines[a - 1][6] != 1:
+                a -= 1
+            while b + 1 < len(lines) and " | " in lines[b + 1][0] and lines[b + 1][6] != 1:
+                b += 1
+            seen.setdefault((i, p, a, b - a + 1), set()).add(j)
+        big = [(k, len(v)) for k, v in seen.items() if len(v) >= 2 and len(v) < k[3]]
+        return "".join(f"\n\nNote: the table on page {self.label(self.docs[i], p)} of {self.docs[i]['name']} has {n} rows; only {k} of them are shown here. If the reader wants a whole list, or all of something, open that page first." for (i, p, _, n), k in big[:2])
 
     def _row_index(self, ds):
         idx = {}
@@ -422,8 +439,9 @@ class Desk:
                 if k < len(v) and len(order) < N_LINES:
                     order.append((i,) + v[k])
             k += 1
+        many = "\n\nNote: this is in several places. If the reader asks how many are needed in all, name each place and add them up." if re.search(r"\d", str(text)) and len([h for h in order if " | " in h[2] and ": " in h[2]]) > 1 else ""
         more = lambda h: ("\n(also on page " + ", ".join(self.label(self.docs[h[0]], p) for p in dict.fromkeys(pages_of[h[0], squash(h[2])][1:]))[:80] + ")") if h[1] and len(pages_of[h[0], squash(h[2])]) > 1 else ""
-        return head + (f" {N_LINES} of them are shown." if shown > N_LINES else "") + "\n\n" + "\n\n".join(self._show(*h) + more(h) for h in order) + self._elsewhere(str(text), ds) + self._mixed(per)
+        return head + (f" {N_LINES} of them are shown." if shown > N_LINES else "") + "\n\n" + "\n\n".join(self._show(*h) + more(h) for h in order) + many + self._elsewhere(str(text), ds) + self._mixed(per)
 
     def _show(self, i, p, t, rows):
         c = self.chunk_at(i, p, rows[0][0]) if p else next(c for c in self.ix["chunks"] if c["doc_id"] == i and t in c["text"])
@@ -492,20 +510,50 @@ class Desk:
         d, want = ds[0], re.sub(r"^(page|p\.?)\s*", "", str(page).strip(), flags=re.I).split("–")[0].strip()
         pages = self.ix["pages"].get(d["id"], {}).get("lines") or {}
         p = next((i + 1 for i, l in enumerate(d["labels"]) if l is not None and str(l).lower() == want.lower()), None) or (int(want) if want.isdigit() and 1 <= int(want) <= len(d["labels"]) else None)
-        if p is None or p not in pages:
+        paper = self.printed(d)
+        both = [n for n, v in paper.items() if v == re.sub(r"\s*[-–—]\s*", "-", want)][:2]          # 印在紙上的頁碼，常常和檔案的第幾頁不一樣；零件圖和零件表會用同一個頁碼
+        show = list(dict.fromkeys(both + ([p] if p in pages else [])))
+        if not show:
             return f"{d['name']} has no page {page}."
-        lines, out, words = pages[p], [], 0
+        text = [self._page_text(d, n, pages[n], paper.get(n)) for n in show]
+        note = f'People who say "page {want}" usually mean the number printed on the paper.\n\n' if both and p in pages and p not in both else ""
+        return note + "\n\n".join(text)
+
+    def _page_text(self, d, p, lines, paper):
+        out, words = [], 0
         for l in lines:
             words += len(l[0].split())
-            if words > 900:
+            if words > 1300:
                 out.append("… (the rest of the page is left out)")
                 break
             out.append(l[0])
         c = self.chunk_at(d["id"], p, lines[0][0] if lines else "")
         if not c or not lines:
-            return f"Page {page} of {d['name']} has no text."
+            return f"Page {self.label(d, p)} of {d['name']} has no text."
         n = self.put(c, "\n".join(out), p, lines)
-        return f"[{n}] {d['name']}, page {self.label(d, p)}\n" + "\n".join(out) + self._no_heads(d["id"], p, lines)
+        return f"[{n}] {d['name']}, page {self.label(d, p)}" + (f" of the file, printed page number {paper}" if paper and paper != self.label(d, p) else "") + "\n" + "\n".join(out) + self._no_heads(d["id"], p, lines)
+
+    def printed(self, d):
+        """印在紙上的頁碼：頁面最上面或最下面，寫著「Page. 15」「P 15」，或好幾頁都有的「章 – 頁」。{檔案的第幾頁: 頁碼}"""
+        sheet = self.ix["pages"].get(d["id"]) or {}
+        if "printed" not in sheet:
+            got, chap, shape = {}, {}, {}
+            for p, lines in (sheet.get("lines") or {}).items():
+                ys = [l[2] for l in lines]
+                for l in lines:
+                    if min(l[2] - min(ys), max(ys) - l[2]) > 30 or " | " in l[0] or len(l[0]) > 90:
+                        continue
+                    if m := re.search(r"(?:^|\s)(?:page|p|頁|页|ページ)\.?\s*(\d{1,4})$", l[0], re.I):
+                        got.setdefault(p, m[1])
+                    elif m := re.search(r"\s(\d{1,2})\s?[-–—]\s?(\d{1,3})$", l[0]):
+                        k = re.sub(r"\d+", "#", l[0])
+                        shape[k] = shape.get(k, 0) + 1
+                        chap.setdefault(p, (k, f"{m[1]}-{m[2]}"))
+            for p, (k, v) in chap.items():
+                if shape[k] >= 3:
+                    got.setdefault(p, v)
+            sheet["printed"] = got
+        return sheet["printed"]
 
     def list_manuals(self, words="", **_):
         w = [squash(x) for x in str(words).split() if squash(x)]

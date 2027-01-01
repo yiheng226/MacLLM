@@ -97,6 +97,9 @@ class Doc:
             else:
                 c = next((x for x in r["cands"] if x["zone"] == dz), None) or (r["cands"][0] if r["cands"] else None)
             r["label"] = c["val"] if c else None
+        if sum(r["label"] is not None for r in raw) < len(raw) * 0.3:      # 只有零星幾頁「像頁碼」：那是表格裡的字，不是頁碼
+            for r in raw:
+                r["label"] = None
 
         # 正文欄位的左右邊界：用整份文件裡夠長的文字片段來定，頁邊的章節標籤落在邊界外
         longs = [i for r in raw for i in r["items"] if len(i["str"].strip()) >= 30]
