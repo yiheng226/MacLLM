@@ -59,7 +59,7 @@
  {"q": "Which transfer belt unit lasts longer, the one in the bizhub C361i or the 308e?", "has": ["330", "300"], "not": [], "t": "兩台比較", "new": true},
  {"q": "C361i 的 Tray 2 有哪些零件要定期更换？请列出零件号码。", "has": ["A64J564201", "A64J564101", "AA2J560000"], "not": [], "t": "整張清單", "new": true},
  {"q": "What are the tightening torques for all normal screws on the BP-30C25?", "has": ["M2.6", "M3", "M4", "0.8", "1.6"], "not": [], "t": "整張清單", "new": true},
- {"q": "List every malfunction code of the Midea washer.", "has": ["E00", "E10", "E12", "E21", "E30", "E33", "E50", "E60", "E61"], "not": [], "t": "整張清單", "new": true},
+ {"q": "List every malfunction code of the Midea washer.", "has": ["E10", "E12", "E21", "E30", "E33", "E50", "E60", "E61", "E62", "E64", "E80"], "not": [], "t": "整張清單", "new": true},
  {"q": "How many A161104200 shafts does the bizhub 308e need?", "has": ["4"], "not": [], "t": "要買幾個", "new": true},
  {"q": "C361i 的 A161144801 seal 要几个？", "has": ["4"], "not": [], "t": "要買幾個", "new": true},
  {"q": "How many A02E167700 covers are used in the bizhub 308e in total?", "has": ["7"], "not": [], "t": "要買幾個", "new": true},

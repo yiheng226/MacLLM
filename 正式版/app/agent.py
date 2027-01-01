@@ -33,7 +33,8 @@ SYSTEM = (
 
 # 放在問題旁邊才有用：放在最前面的指示裡，模型常常只照手冊那一句回答「這是什麼意思」就停了
 REMIND = ("(If something is wrong with the reader's product, they need to know what to do about it. If what you found only says what it means, look up how to fix that too, before you answer. Being told to check something is not enough: look up what to do when it is not right. "
-          "If the steps are written separately for each model and the reader did not say which one they have, ask with ask_reader. If nothing is wrong, answer only what was asked.)")
+          "If the steps are written separately for each model and the reader did not say which one they have, ask with ask_reader. If nothing is wrong, answer only what was asked. "
+          "When you name a part, give its part number too. When you give steps for a setting, say which mode, menu or screen they are done in, with its number.)")
 ASK_IF = "If the reader wants to know which products something is for, answer with all of them. If the answer is different for each product, use ask_reader instead of listing everything or picking one."
 
 
@@ -282,7 +283,7 @@ class Desk:
         """同一種表在這本手冊裡有好幾張，第一欄是代號：把全部的代號列出來，要整份清單時才不會只列找到的那幾個。"""
         out = ""
         for i, name in list(dict.fromkeys((i, m[1]) for i, p, t, rows in hits if rows and self._is_row(rows[0]) and (m := re.match(r"([^|:]{2,40}): \S", rows[0][0]))))[:2]:
-            vals, where, other = {}, set(), 0
+            vals, where, other, first = {}, set(), 0, None
             for p, lines in self.ix["pages"][i]["lines"].items():
                 for l in lines:
                     if self._is_row(l) and l[0].startswith(name + ": "):
@@ -293,8 +294,11 @@ class Desk:
                         else:
                             vals.setdefault(v[:60], self.label(self.docs[i], p))
                             where.add(p)
+                            first = first or (p, l)
             if len(where) >= 3 and 3 <= len(vals) <= 60 and other * 5 <= len(vals):
-                out += f'\n\nNote: {self.docs[i]["name"]} has tables like this on {len(where)} pages. Every "{name}" in them: ' + ", ".join(f"{v} (page {p})" for v, p in vals.items()) + "."
+                text = f'Every "{name}" in the tables of this manual ({len(where)} pages): ' + ", ".join(f"{v} (page {p})" for v, p in vals.items()) + "."
+                c = self.chunk_at(i, first[0], first[1][0])
+                out += f"\n\n[{self.put(c, text, first[0], [first[1]])}] {self.docs[i]['name']}\n{text}"
         return out
 
     def _foreign(self, q, ds):
@@ -397,6 +401,20 @@ class Desk:
         have = self.product_groups()
         mine = [name for name, ids in have.items() if ids & used]
         return (mine, list(have)) if len(mine) == 1 and len(have) > 1 else None
+
+    def left_out(self, answer):
+        """回答把一張表的大部分列都寫了，卻漏了幾列：回傳漏掉的那幾列。只用到其中幾列的（問的本來就是那幾列）不算。"""
+        said = squash(answer)
+        for n in sorted({int(x) for g in re.findall(r"\[([\d,\s]+)\]", answer) for x in g.split(",") if x.strip()}):
+            rows = [l[0] for l in (self.seen[n - 1]["rows"] or []) if self._is_row(l)] if 0 < n <= len(self.seen) else []
+            if len(rows) < 5:
+                continue
+            cells = [{squash(c.split(": ", 1)[-1]) for c in r.split(" | ")} for r in rows]
+            own = [{v for v in c if len(v) >= 4 and sum(v in o for o in cells) <= max(1, len(rows) // 5)} for c in cells]      # 只有這幾列才有的字，才分得出寫的是哪一列
+            miss = [r for r, v in zip(rows, own) if v and not any(w in said for w in v)]
+            if miss and len(miss) * 3 <= len(rows):
+                return miss
+        return []
 
     def products(self):
         return list(self.product_groups())
@@ -699,7 +717,7 @@ def run(user, q, s, hist=None, scope=None, should_stop=None, can_ask=True):
     msgs[-1]["content"] += "\n\n" + REMIND
     if gone:
         msgs[-1]["content"] += ("\n\n(Checked for you: " + ", ".join(f'"{w}"' for w in gone) + (" is" if len(gone) == 1 else " are") + " not written anywhere in any manual of this library. If that is a product, say first that there is no manual for it, and do not give another product's codes or steps for it.)")
-    steps, final, asked, fixed, told = [], None, None, False, False
+    steps, final, asked, fixed, told, again, listed = [], None, None, False, False, False, False
     limit = s["numCtx"] * 0.75
     while True:
         last = len(steps) >= MAX_STEPS
@@ -733,6 +751,18 @@ def run(user, q, s, hist=None, scope=None, should_stop=None, can_ask=True):
                 msgs += [{"role": "assistant", "content": r["answer"]}, {"role": "user", "content": "Before this is sent: it only uses what is written for " + "; ".join(many[0]) + ". The library has this for: " + "; ".join(many[1][:16]) +
                          ". The reader has not said which one they have. If the answer is not the same for every one of them, call ask_reader with all of them as the options. If the reader wanted all of them, or it is the same for every one, write the answer again."}]
                 steps.append({"tool": "check", "args": {"chapters": many[0]}, "s": r["total"]})
+                continue
+            none = r["answer"].strip() == chat.NOT_FOUND
+            if none and not again and not gone and not last and desk.docs and len(desk.tried) < 3:      # 才找一兩次就放棄：多半是用的字和手冊不一樣
+                again = True
+                msgs += [{"role": "assistant", "content": r["answer"]}, {"role": "user", "content": "Do not give up yet. You only searched for: " + "; ".join(desk.tried) + ". Think of the words the maker would print in the manual for this, in the manual's own language, and search for those, also in the other manuals of the same product."}]
+                steps.append({"tool": "check", "args": {"tried": list(desk.tried)}, "s": r["total"]})
+                continue
+            miss = desk.left_out(r["answer"]) if not listed and not last else []
+            if miss:                                     # 整張清單抄漏了幾列
+                listed = True
+                msgs += [{"role": "assistant", "content": r["answer"]}, {"role": "user", "content": "Before this is sent: your answer covers most of the table, but these rows are not in it:\n" + "\n".join(miss[:12]) + "\nIf the reader wanted the whole list, write the complete answer again with these rows in it. If they do not belong in the answer, write the same answer again."}]
+                steps.append({"tool": "check", "args": {"left_out": len(miss)}, "s": r["total"]})
                 continue
             if bad or not r["answer"].strip():           # 改過還是有：不放行
                 final = dict(r, answer=chat.NOT_FOUND, blocked=bad)
