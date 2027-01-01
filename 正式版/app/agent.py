@@ -211,16 +211,19 @@ class Desk:
         for h in first:
             if h[:3] not in have:
                 have.add(h[:3])
-                out.append(self._show(*h))
+                out.append((self._show(*h), h[3]))
         exact = [squash(w) for w in self._marked(str(query)) if not self._is_product(w) and self._places(w, ds)]
         part = []
         near = [c for c in got if not exact or any(w in squash(c["text"]) for w in exact)]      # 問的號碼已經找到了：沒寫到它的段落只會混淆
         for c in near[:max(2, len(got) - 1)]:                # 最後是意思最像的幾段
             t = self._earlier_steps(c, self._best_part(c, str(query)))
             n = self.put(c, c["text"])
-            out.append(f"[{n}] {self._where(c)}\n{t}")
-            part += self._rows_in(c, t)
-        return self._foreign(str(query), ds) + "\n\n".join(out) + self._tables(first, part) + self._same_column(first + part) + ("" if self.named else "".join(self._elsewhere(w, ds) for w in self._marked(str(query)))) + self._mixed(wrote or [h[0] for h in first] + [c["doc_id"] for c in got]) + self._parts()
+            mine = self._rows_in(c, t)
+            out.append((f"[{n}] {self._where(c)}\n{t}", [h[3][0] for h in mine] if len(mine) * 2 >= len(t.split("\n")) else None))
+            part += mine
+        tables, rest, full = self._tables(first, part)
+        out = [t for t, rows in out if not rows or not all(id(l) in full for l in rows)]         # 整張表都給了，就不再重複給其中幾列：太長會超過模型能讀的長度
+        return self._foreign(str(query), ds) + "\n\n".join(tables + out + rest) + self._same_column(first + part) + ("" if self.named else "".join(self._elsewhere(w, ds) for w in self._marked(str(query)))) + self._mixed(wrote or [h[0] for h in first] + [c["doc_id"] for c in got]) + self._parts()
 
     def _tables(self, hits, also=()):
         """找到的是表格裡的幾列：把整張表接在後面（太長就說總共幾列），並附上表格上面寫的字，不然不知道這張表在講什麼、有沒有漏。"""
@@ -238,21 +241,22 @@ class Desk:
             seen.setdefault((i, p, a, b), set()).add(j)
         mine = {(h[0], h[1], id(h[3][0])) for h in hits if h[3]}
         hit = lambda k, js: sum((k[0], k[1], id(self.ix["pages"][k[0]]["lines"][k[1]][j])) in mine for j in js)      # 一列一列找到的比整段帶到的準
-        out, room = [], 1300
+        out, rest, full, room = [], [], set(), 1800
         for (i, p, a, b), got in sorted(seen.items(), key=lambda x: (-hit(*x), -len(x[1])))[:3]:
             d, lines, n = self.docs[i], self.ix["pages"][i]["lines"][p], b - a + 1
             lead = self._lead(i, p, a)
-            size = sum(len(l[0].split()) for l in lines[a:b + 1])
-            whole = (hit((i, p, a, b), got) >= 2 or len(got) >= 3) and len(got) < n and size <= room
+            long = size("\n".join(l[0] for l in lines[a:b + 1]))
+            whole = (hit((i, p, a, b), got) >= 2 or len(got) >= 3) and len(got) < n and long <= room
             if whole:
-                room -= size
+                room -= long
+                full |= {id(l) for l in lines[a:b + 1]}
             elif len(got) >= n and not lead:
                 continue
             head = f"{d['name']}, page {self.label(d, p)} — the table these rows are from, {n} rows" + (", complete:" if whole else ("." if len(got) >= n else f". Only {len(got)} of them are shown here; open the page to see them all."))
             text = ("Written above this table: " + " / ".join(lead) + "\n" if lead else "") + ("\n".join(l[0] for l in lines[a:b + 1]) if whole else "")
             c = self.chunk_at(i, p, lines[a][0])
-            out.append(f"[{self.put(c, text, p, lines[a:b + 1])}] {head}\n{text}" if c else head)
-        return "".join("\n\n" + x.strip() for x in out)
+            (out if whole and hit((i, p, a, b), got) >= 2 else rest).append((f"[{self.put(c, text, p, lines[a:b + 1])}] {head}\n{text}" if c else head).strip())
+        return out, rest, full
 
     def _rows_in(self, c, t):
         """一段文字裡有哪幾列是表格。"""
@@ -737,18 +741,25 @@ def made_up(answer, q, desk, said=""):
 
 
 # ---------------------------------------------------------------- 一題
+def size(t):
+    """一段字大約佔模型多少長度：數字一個算一個，中日韓文差不多一個字一個，英文約四個字母一個。"""
+    num, cjk = len(re.findall(r"\d", t)), len(re.findall(r"[\u3000-\u9fff\uac00-\ud7af\uff00-\uffef]", t))
+    return num + cjk * 0.9 + (len(t) - num - cjk) / 3.7
+
+
 def _tokens(msgs):
-    return sum(len(m.get("content") or "") + len(m.get("thinking") or "") for m in msgs) / 3.3
+    return sum(size(m.get("content") or "") + size(m.get("thinking") or "") for m in msgs)
 
 
 def _shrink(msgs, limit):
-    """快超過能讀的長度時，把最早的工具結果縮短。最新的一次不動。"""
+    """快超過能讀的長度時，從最早的工具結果開始縮短，一次縮一點。最新的一次不動。"""
     tools = [m for m in msgs if m["role"] == "tool"][:-1]
-    for m in tools:
-        if _tokens(msgs) <= limit:
-            return
-        if len(m["content"]) > 500:
-            m["content"] = m["content"][:400] + "\n(shortened)"
+    for keep in (4000, 2000, 400):
+        for m in tools:
+            if _tokens(msgs) <= limit:
+                return
+            if len(m["content"]) > keep + 100:
+                m["content"] = m["content"][:keep] + "\n(shortened)"
 
 
 def run(user, q, s, hist=None, scope=None, should_stop=None, can_ask=True):
