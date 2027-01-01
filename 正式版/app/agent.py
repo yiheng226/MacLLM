@@ -501,11 +501,13 @@ class Desk:
         ls = [x for x in t.split("\n") if x != "…"]
         at = next((i for i, x in enumerate(ls) if step(x)), None)
         pages = (self.ix["pages"].get(c["doc_id"]) or {}).get("lines") or {}
-        if at is None or step(ls[at]) < 2:
+        if at is None or step(ls[at]) < 2 and at:
             return t
         flow = [l[0] for p in range(max(1, c["pages"][0] - 1), c["pages"][-1] + 1) for l in pages.get(p) or []]
         k = next((i for i in range(len(flow) - 1, -1, -1) if flow[i] == ls[at]), None)
         got, need = [], step(ls[at]) - 1
+        if k is None:
+            return t
         while k and need and len(got) < 30:
             k -= 1
             if " | " in flow[k]:
@@ -515,7 +517,14 @@ class Desk:
             if n is not None and n != need:
                 return t                                 # 接不起來：不是同一組步驟
             need -= n is not None
-        return t if need or not got else "\n".join(x for x in got if x not in ls) + "\n" + t
+        if need:
+            return t
+        for _ in range(18):                                  # 第 1 步上面寫著這些步驟是做什麼的（黑白的、彩色的）：也要帶上，不然會張冠李戴
+            k -= 1
+            if k < 0 or step(flow[k]) or " | " in flow[k]:
+                break
+            got.insert(0, flow[k])
+        return "\n".join(x for x in got if x not in ls) + "\n" + t if got else t
 
     def _best_part(self, c, q, words=170):
         """長的段落只給最相關的那一截，免得幾次就把能讀的長度用完。"""
