@@ -418,7 +418,7 @@ class Desk:
         if self.named or self.brand:
             return None
         used = {self.seen[n - 1]["c"]["doc_id"] for g in re.findall(r"\[([\d,\s]+)\]", answer) for x in g.split(",") if x.strip() and 0 < (n := int(x)) <= len(self.seen)}
-        have = self.product_groups()
+        have = self.product_groups(used)
         mine = [name for name, ids in have.items() if ids & used]
         return (mine, list(have)) if len(mine) == 1 and len(have) > 1 else None
 
@@ -435,7 +435,10 @@ class Desk:
                 continue
             cells = [{squash(c.split(": ", 1)[-1]) for c in r.split(" | ")} for r in rows]
             own = [{v for v in c if len(v) >= 4 and sum(v in o for o in cells) <= max(1, len(rows) // 5)} for c in cells]      # 只有這幾列才有的字，才分得出寫的是哪一列
-            miss = [r for r, v in zip(rows, own) if v and not any(w in said for w in v)]
+            code = [{v for v in c if len(v) >= 6 and re.search(r"\d{3}", v) and v.isascii()} for c in cells]
+            hit = [any(w in said for w in v) for v in own]
+            sure = sum(h for h, c in zip(hit, code) if not c) * 2 >= sum(not c for c in code)      # 沒有號碼的列只能看名稱；名稱翻譯過就看不出來，不能說它漏了
+            miss = [r for r, h, v, c in zip(rows, hit, own, code) if not h and (not any(w in said for w in c) if c else v and sure)]
             if miss and len(miss) * 3 <= len(rows):
                 return miss
         return []
@@ -443,7 +446,7 @@ class Desk:
     def products(self):
         return list(self.product_groups())
 
-    def product_groups(self):
+    def product_groups(self, also=()):
         """這一題有哪些產品可以選：剛才找的那些字，哪幾本手冊真的有寫到。同一個產品的好幾本（維修、零件）算一個。{名字: 哪幾份文件}"""
         ds, ids = {d["id"]: d for d in self.manuals()}, set()
         idx = self._row_index(ds.values())
@@ -456,7 +459,7 @@ class Desk:
             top = max(c.values(), default=0)
             ids |= {i for i, v in c.items() if v >= top * 2 / 3} if top >= 2 / 3 else set()       # 哪一本都只寫到一半以下：這些字找不準，不算
             ids |= set(self._places(text, [d for i, d in ds.items() if i not in idx]))      # Word 這類沒有存每一列的
-        ids = ids or {x["c"]["doc_id"] for x in self.seen}
+        ids = (ids | {i for i in also if i in ds}) or {x["c"]["doc_id"] for x in self.seen}      # also：回答引用到的，就算字寫得不太一樣也要算
         stem = lambda d: re.sub(r"\.\w{2,5}$", "", d["name"])
         code = lambda t: {squash(w) for w in re.findall(r"[^\s_/,()]+", t) if len(squash(w)) >= 4 and re.search(r"\d", w) and re.search(r"[^\W\d_]", w)}
         groups = []
@@ -837,7 +840,7 @@ def run(user, q, s, hist=None, scope=None, should_stop=None, can_ask=True):
             none = r["answer"].strip() == chat.NOT_FOUND
             if none and not again and not gone and not last and desk.docs and len(desk.tried) < 3:      # 才找一兩次就放棄：多半是用的字和手冊不一樣
                 again = True
-                msgs += [{"role": "assistant", "content": r["answer"]}, {"role": "user", "content": "Do not give up yet. You only searched for: " + "; ".join(desk.tried) + ". Think of the words the maker would print in the manual for this, in the manual's own language, and search for those, also in the other manuals of the same product."}]
+                msgs += [{"role": "assistant", "content": r["answer"]}, {"role": "user", "content": "Do not give up yet. You only searched for: " + "; ".join(desk.tried) + ". If you already found part of the answer, such as what something means, give that part. If not, think of the words the maker would print in the manual for this, in the manual's own language, and search for those, also in the other manuals of the same product. If it really is not there, reply with exactly: " + chat.NOT_FOUND + " Never work out a repair from a list of parts."}]
                 steps.append({"tool": "check", "args": {"tried": list(desk.tried)}, "s": r["total"]})
                 continue
             miss = desk.left_out(r["answer"]) if not listed and not last else []
@@ -885,4 +888,6 @@ def run(user, q, s, hist=None, scope=None, should_stop=None, can_ask=True):
         if asked and asked["question"]:
             break
         asked = None
+    if not asked and (rest := final["answer"].replace(chat.NOT_FOUND, "").strip()) and len(rest) > 20:      # 有講到東西，後面又補一句「手冊沒有」：拿掉那一句
+        final = dict(final, answer=rest)
     yield {"type": "_end", "final": final, "desk": desk, "steps": steps, "asked": asked, "gone": gone, "total": round(time.time() - t0, 2)}
