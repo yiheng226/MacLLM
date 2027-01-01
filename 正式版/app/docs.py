@@ -7,7 +7,7 @@ import traceback
 
 import pymupdf
 
-from . import access, db, ollama, search, word
+from . import access, db, layout, ollama, search, word
 from .chunking import Doc
 
 PENDING = {}            # 已分析、等管理員選切法的文件：token → {doc, data, name}
@@ -169,6 +169,7 @@ def commit_pdf(token, replace_id=None, background=True, folder_id=None):
     def work(prog):
         _store_chunks(ver_id, doc_id, doc.chunks[cut])
         db.many("INSERT OR REPLACE INTO pages(ver_id, page, lines) VALUES(?, ?, ?)", [(ver_id, p, json.dumps(ls, ensure_ascii=False)) for p, ls in doc.page_lines().items()])
+        db.ex("UPDATE versions SET reader = ? WHERE id = ?", (layout.READER, ver_id))
         prog(20)
     t = threading.Thread(target=_run, args=(ver_id, doc_id, work), daemon=True)
     t.start()
@@ -343,8 +344,8 @@ def reprocess(recut, only=None):
 
 
 def reread_old():
-    """更新後第一次啟動：舊版讀過的 PDF 沒有存每一頁的內容，也可能把左右兩欄讀混了。在背景用新的讀法重讀一次，讀好之前先用舊的。"""
-    old = [r["id"] for r in db.q("SELECT d.id FROM docs d JOIN versions v ON v.id = d.active_ver WHERE d.kind = 'pdf' AND v.status = 'ready' AND NOT EXISTS (SELECT 1 FROM pages p WHERE p.ver_id = v.id)")]
+    """更新後第一次啟動：舊版讀過的 PDF，可能把左右兩欄讀混、表格的欄名讀錯。在背景用新的讀法重讀一次，讀好之前先用舊的。"""
+    old = [r["id"] for r in db.q("SELECT d.id FROM docs d JOIN versions v ON v.id = d.active_ver WHERE d.kind = 'pdf' AND v.status = 'ready' AND COALESCE(v.reader, 0) < ?", (layout.READER,))]
     if old:
         threading.Thread(target=reprocess, args=(True, old), daemon=True).start()
 

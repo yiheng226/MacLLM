@@ -1,0 +1,32 @@
+[
+ {
+  "q": "What is the interval of part AB0045, and how many are needed?",
+  "has": [
+   "450"
+  ],
+  "not": [],
+  "t": "跨頁",
+  "new": true
+ },
+ {
+  "q": "CD0045 的 Stock 和 Box 各是多少？",
+  "has": [
+   "45",
+   "5"
+  ],
+  "not": [],
+  "t": "跨頁",
+  "new": true
+ },
+ {
+  "q": "For part CD0050, what do the numbers in its row mean?",
+  "has": [
+   "Stock",
+   "Box",
+   "Interval"
+  ],
+  "not": [],
+  "t": "跨頁",
+  "new": true
+ }
+]

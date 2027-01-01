@@ -60,7 +60,7 @@ def index_rows(pages):
         head = [t for l in lines[:2] if " | " not in l[0] for t in _row_tokens(l[0])]
         by = {}
         for i, l in enumerate(lines):
-            if not l[6]:
+            if l[6] != 1:
                 by.setdefault(l[5], []).append(i)
         for idx in by.values():
             toks = [t for i in idx for t in _row_tokens(lines[i][0])]

@@ -86,9 +86,9 @@ def _unit(lines, i):
     blk = [j for j, l in enumerate(lines) if l[5] == lines[i][5]]
     if len(blk) == 1 and " | " in lines[i][0] and ": " not in lines[i][0]:
         j = i - 1
-        while j >= 0 and " | " in lines[j][0] and not lines[j][6]:
+        while j >= 0 and " | " in lines[j][0] and lines[j][6] != 1:
             j -= 1
-        if j >= 0 and lines[j][6]:
+        if j >= 0 and lines[j][6] == 1:
             return lines[j][0] + "\n" + lines[i][0], [i]
     if len(blk) == 1 and " | " not in lines[i][0]:           # 單獨一行：下面緊接的幾行多半是它的內容
         blk, j = [i], i + 1
@@ -429,7 +429,13 @@ class Desk:
         c = self.chunk_at(i, p, rows[0][0]) if p else next(c for c in self.ix["chunks"] if c["doc_id"] == i and t in c["text"])
         n = self.put(c, t, p, rows)
         title = c["title"].split(" › ")[-1][:70] if c["title"] and c["kind"] in ("pdf", "docx") else ""
-        return f"[{n}] {self.docs[i]['name']}" + (f", page {self.label(self.docs[i], p)}" if p else "") + (f" — {title}" if title else "") + "\n" + t[:900]
+        return f"[{n}] {self.docs[i]['name']}" + (f", page {self.label(self.docs[i], p)}" if p else "") + (f" — {title}" if title else "") + "\n" + t[:900] + self._no_heads(i, p, rows or [])
+
+    def _no_heads(self, i, p, lines):
+        """這幾列是表格，但這一頁沒寫每一欄是什麼：講出來，模型才知道要去翻前一頁。"""
+        if p and p > 1 and any(l[6] == 2 for l in lines):
+            return f"\n(This page does not say what each column means. The table may continue from page {self.label(self.docs[i], p - 1)}: open that page to find out.)"
+        return ""
 
     def _places(self, text, ds):
         """這段字寫在哪裡：{文件: [(頁, 給模型看的字, 那幾行)]}。"""
@@ -499,7 +505,7 @@ class Desk:
         if not c or not lines:
             return f"Page {page} of {d['name']} has no text."
         n = self.put(c, "\n".join(out), p, lines)
-        return f"[{n}] {d['name']}, page {self.label(d, p)}\n" + "\n".join(out)
+        return f"[{n}] {d['name']}, page {self.label(d, p)}\n" + "\n".join(out) + self._no_heads(d["id"], p, lines)
 
     def list_manuals(self, words="", **_):
         w = [squash(x) for x in str(words).split() if squash(x)]
