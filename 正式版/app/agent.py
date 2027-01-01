@@ -238,12 +238,12 @@ class Desk:
             seen.setdefault((i, p, a, b), set()).add(j)
         mine = {(h[0], h[1], id(h[3][0])) for h in hits if h[3]}
         hit = lambda k, js: sum((k[0], k[1], id(self.ix["pages"][k[0]]["lines"][k[1]][j])) in mine for j in js)      # 一列一列找到的比整段帶到的準
-        out, room = [], 900
+        out, room = [], 1300
         for (i, p, a, b), got in sorted(seen.items(), key=lambda x: (-hit(*x), -len(x[1])))[:3]:
             d, lines, n = self.docs[i], self.ix["pages"][i]["lines"][p], b - a + 1
             lead = self._lead(i, p, a)
             size = sum(len(l[0].split()) for l in lines[a:b + 1])
-            whole = hit((i, p, a, b), got) >= 2 and len(got) < n and size <= room
+            whole = (hit((i, p, a, b), got) >= 2 or len(got) >= 3) and len(got) < n and size <= room
             if whole:
                 room -= size
             elif len(got) >= n and not lead:
@@ -545,6 +545,7 @@ class Desk:
                 if new:
                     per[i] = new + per.get(i, [])
                     head += f" {len(new)} more in {self.docs[i]['name']} with the same words written another way."
+        many = self._sums(str(text), per)                # 要在去掉重複之前算
         pages_of = {}                                    # 同一則在好幾頁重複出現：只列一次，後面寫還有哪幾頁
         for i, v in per.items():
             for p, t, _ in v:
@@ -558,9 +559,26 @@ class Desk:
                 if k < len(v) and len(order) < N_LINES:
                     order.append((i,) + v[k])
             k += 1
-        many = "\n\nNote: this is in several places. If the reader asks how many are needed in all, name each place and add them up." if re.search(r"\d", str(text)) and len([h for h in order if " | " in h[2] and ": " in h[2]]) > 1 else ""
         more = lambda h: ("\n(also on page " + ", ".join(self.label(self.docs[h[0]], p) for p in dict.fromkeys(pages_of[h[0], squash(h[2])][1:]))[:80] + ")") if h[1] and len(pages_of[h[0], squash(h[2])]) > 1 else ""
         return head + (f" {N_LINES} of them are shown." if shown > N_LINES else "") + "\n\n" + "\n\n".join(self._show(*h) + more(h) for h in order) + many + self._elsewhere(str(text), ds) + self._mixed(per)
+
+    def _sums(self, text, per):
+        """同一個號碼在一本手冊好幾張表裡都有數量：程式先加好，模型不用自己算。"""
+        out = ""
+        for i, v in per.items() if re.search(r"\d", text) else ():
+            got = [(p, int(m[1]), tuple(c.split(": ")[0] for c in l[0].split(" | ")[:2])) for p, t, rows in v for l in rows or [] if self._is_row(l) and squash(text) in {squash(c.split(": ", 1)[-1]) for c in l[0].split(" | ")}
+                   and (m := re.search(r"(?:^|[ |])(?:q'?ty|qnty|quantity|數量|数量|員數|員数|個數|個数)\.?: (\d{1,4})(?= \||$)", l[0], re.I))]
+            kinds = {}                                       # 零件表和保養清單是不同的表，會重複列同一個零件：不同種的不能加在一起
+            for p, n, k in got:
+                kinds.setdefault(k, []).append((p, n))
+            sums = {sum(n for _, n in v) for v in kinds.values()}
+            best = max(kinds.values(), key=len, default=[])
+            at = lambda v: " + ".join(f"{n} (page {self.label(self.docs[i], p)})" for p, n in v)
+            if len(best) > 1 and len(sums) == 1:
+                out += f"\n\nNote: {self.docs[i]['name']} uses {text} in {len(best)} places: {at(best)} = {sum(n for _, n in best)} in all. If the reader asks how many, give each place and this total."
+            elif len(kinds) > 1:
+                out += f"\n\nNote: {self.docs[i]['name']} has {text} in different kinds of lists that repeat the same part: " + "; ".join(at(v) for v in kinds.values()) + ". Do not add these lists together."
+        return out
 
     def _show(self, i, p, t, rows):
         c = self.chunk_at(i, p, rows[0][0]) if p else next(c for c in self.ix["chunks"] if c["doc_id"] == i and t in c["text"])
@@ -789,10 +807,13 @@ def run(user, q, s, hist=None, scope=None, should_stop=None, can_ask=True):
                 continue
             miss = desk.left_out(r["answer"]) if not listed and not last else []
             if miss:                                     # 整張清單抄漏了幾列
-                listed = True
-                msgs += [{"role": "assistant", "content": r["answer"]}, {"role": "user", "content": "Before this is sent: your answer covers most of the table, but these rows are not in it:\n" + "\n".join(miss[:12]) + "\nIf the reader wanted the whole list, write the complete answer again with these rows in it. If they do not belong in the answer, write the same answer again."}]
+                listed = True                            # 只叫它補寫漏掉的，接在後面：整篇重寫又慢，還會再漏別的
                 steps.append({"tool": "check", "args": {"left_out": len(miss)}, "s": r["total"]})
-                continue
+                more = ollama.turn(s["chatModel"], msgs + [{"role": "assistant", "content": r["answer"]}, {"role": "user", "content": "These rows of the same table are not in your answer:\n" + "\n".join(miss[:12]) +
+                                   "\nIf the reader wanted the whole list, write only the lines to add for these rows, in the same language and style as above and with the source number. Do not repeat the rest. If they do not belong in the answer, reply with exactly: NONE"}], None, s["numCtx"], should_stop=should_stop)
+                add = more["answer"].strip()
+                if add and "NONE" not in add and add != chat.NOT_FOUND and not more["stopped"] and not made_up(add, q, desk, said):
+                    final = r = dict(r, answer=r["answer"].rstrip() + "\n\n" + add)
             if bad or not r["answer"].strip():           # 改過還是有：不放行
                 final = dict(r, answer=chat.NOT_FOUND, blocked=bad)
             break
