@@ -15,6 +15,9 @@ CARRY = 60              # 合併格的字比這個長，就只寫在第一列，
 T = 2                   # 線和線差幾點以內算碰到
 
 
+READER = 4          # 讀法改了就加一：更新後第一次啟動，用舊讀法讀過的 PDF 會在背景重讀
+
+
 def _spans(page):
     """橫排的文字片段。b 是它在 PDF 裡屬於哪一個文字區塊。"""
     out = []
@@ -177,7 +180,14 @@ def _sub_rows(cells):
     return starts if len(starts) >= 2 else []
 
 
-def _table_lines(g, spans):
+def _same_cols(a, b):
+    """兩張表是不是同一種：欄數一樣，每一欄的寬度也一樣。"""
+    return len(a) == len(b) and all(abs(x - y) < 2.5 for x, y in zip(a, b))
+
+
+def _table_lines(g, spans, before=(), on_top=False):
+    """before：前面（上一頁、或這一頁左欄）有標題的表格 [(每一欄的位置, 欄名, 標題是不是粗體)]。on_top：這張表上面沒有別的內容，可能是接著前面的。
+    讀完會在 g 記下 cols、head、head_bold，給下一張表用。"""
     cells = _cells(g, spans)
     n_rows, n_cols = len(g["ys"]) - 1, len(g["xs"]) - 1
     full = [c for c in cells if c[4]]
@@ -200,6 +210,11 @@ def _table_lines(g, spans):
     for r0 in range(min(3, n_rows - 2) if n_cols >= 3 else 0):
         top = [c for c in cells if c[0] == r0]
         d = max((c[1] for c in top), default=0) + 1
+        bold = lambda r: (lambda s: bool(s) and all(x["bold"] for x in s))([x for c in cells if c[0] == r for x in c[4]])
+        if r0 and bold(r0 - 1) and not bold(r0):                 # 粗體的標題已經過了，這一列是資料
+            break
+        if bold(r0):                                             # 標題是粗體：往下不是粗體的那一列就是資料了，不能算進標題
+            d = next((r for r in range(r0 + 1, d) if any(c[0] == r and c[4] for c in cells) and not bold(r)), d)
         names = defaultdict(list)
         for r, r2, c, c2, sp in cells:
             if r < d and sp:
@@ -207,10 +222,18 @@ def _table_lines(g, spans):
                     names[k].append(txt(sp))
         got = {k: " ".join(v) for k, v in names.items()}
         own = {txt(c[4]) for c in top if c[4]}
-        if d <= 4 and d < n_rows and len(got) >= n_cols * 0.7 and len(own) >= 2 and all(len(v) <= 60 for v in got.values()) \
-                and not any(re.fullmatch(r"[\d.,\-– ]+", v) for v in got.values()) and not _sub_rows(top):
+        if d <= 4 and d < n_rows and len(got) >= n_cols * (0.6 if bold(r0) else 0.7) and len(own) >= 2 and all(len(v) <= 60 for v in got.values()) \
+                and not any(re.fullmatch(r"[\d.,\-– ]+", v) for v in got.values()) and (bold(r0) or not _sub_rows(top)):
             head, depth = got, d
             break
+    cols = [x - g["x0"] for x in g["xs"]]
+    is_bold = bool(depth) and all(s["bold"] for c in cells if c[0] < depth for s in c[4])
+    old = next((b for b in reversed(before) if _same_cols(b[0], cols)), None) if on_top and n_cols >= 3 else None
+    if old and (not depth or (not is_bold and list(head.values()) != list(old[1].values()))):      # 接著前面的表，這裡沒有再寫一次標題（或是把第一列資料當成標題了）
+        again = depth and len(head) == len(old[1]) and all(v in head.get(k, "") for k, v in old[1].items())        # 其實有再寫一次，只是混進了別的字
+        head, depth, is_bold = old[1], depth if again else 0, old[2]
+    g.update(cols=cols, head=head, head_bold=is_bold)
+    lost = on_top and not head and n_cols >= 3                   # 不知道每一欄是什麼，又在最上面：可能接前一頁
     out = []
 
     def put(parts, y0, y1, first):
@@ -225,7 +248,7 @@ def _table_lines(g, spans):
             seen_name = nm
         if words:
             sz = max((s["size"] for s in first), default=10)
-            out.append({"text": SEP.join(words), "x0": g["x0"], "x1": g["x1"], "top": y0, "bottom": y1, "size": sz, "bold": False, "table": True, "last_num": None, "head": False})
+            out.append({"text": SEP.join(words), "x0": g["x0"], "x1": g["x1"], "top": y0, "bottom": y1, "size": sz, "bold": False, "table": True, "last_num": None, "head": 2 if lost else 0})
     if depth:
         hs = [s for c in cells if c[0] < depth for s in c[4]]
         out.append({"text": SEP.join(dict.fromkeys(head[k] for k in sorted(head))), "x0": g["x0"], "x1": g["x1"], "top": g["ys"][0], "bottom": g["ys"][depth], "size": hs[0]["size"] if hs else 10, "bold": False, "table": True, "last_num": None, "head": True})
@@ -323,21 +346,33 @@ def _text_line(sp, last_num_re):
             "bold": n > 0 and sum(len(s["str"].strip()) for s in its if s["bold"]) / n > 0.9, "table": False, "last_num": last}
 
 
-def read_page(page, last_num_re, keep=lambda s: True):
-    """回傳這一頁的 (寬, 高, 行)。每一行的 col：0 是整頁寬，1 左欄，2 右欄。"""
+def read_page(page, last_num_re, keep=lambda s: True, before=None):
+    """before：到上一頁為止讀到的表格標題，跨頁的表格要用；讀完會換成這一頁的。回傳這一頁的 (寬, 高, 行)。每一行的 col：0 是整頁寬，1 左欄，2 右欄。"""
     if page.rotation:
         page.remove_rotation()
     W, H = page.rect.width, page.rect.height
     spans = [s for s in _spans(page) if keep(s)]
-    blocks, used = [], []                                         # blocks：[(x0, x1, 上, 下, 行)]，之後才排順序
+    blocks, used, tables = [], [], []                                         # blocks：[(x0, x1, 上, 下, 行)]，之後才排順序
     for g in sorted(_grids(page), key=lambda g: -(g["x1"] - g["x0"]) * (g["y1"] - g["y0"])):
         sp = [s for s in spans if id(s) not in used and _inside(s, g)]
         if len(sp) < 2:
             continue
-        ls = _table_lines(g, sp)
-        if ls:
+        if _table_lines(g, sp):
             used += [id(s) for s in sp]
-            blocks.append((g["x0"], g["x1"], g["y0"], g["y1"], ls))
+            tables.append((g, sp))
+    before = {} if before is None else before
+    prev, now = before.get("heads", []), []
+    same = lambda s: re.sub(r"[\d\s]+", "", s["str"])
+    above = {same(s) for s in spans if s["y"] <= H * 0.1}          # 頁面最上面的字：上一頁也有的是頁首，沒有的是新的標題（那就不是接著上一頁的表）
+    fresh = lambda s: s["y"] > H * 0.1 or same(s) not in before.get("above", above)
+    for g, sp in sorted(tables, key=lambda t: (t[0]["x0"] > W * 0.45, t[0]["y0"])):       # 左欄由上往下，再右欄：右欄開頭的表可能接左欄最後的
+        over = lambda x0, x1: x0 < g["x1"] and x1 > g["x0"]
+        top = not any(over(s["x"], s["x1"]) and s["y"] < g["y0"] and same(s) and fresh(s) for s in spans if id(s) not in used) and not any(t is not g and over(t["x0"], t["x1"]) and t["y1"] <= g["y0"] + 2 for t, _ in tables)
+        blocks.append((g["x0"], g["x1"], g["y0"], g["y1"], _table_lines(g, sp, prev + now, top)))
+        if g["head"]:
+            if len(g["ys"]) > 5:                                 # 只有兩三列的小框，第一列多半不是標題
+                now.append((g["cols"], g["head"], g["head_bold"]))
+    before.update(heads=now, above=above)
     done = set(used)
     free = [s for s in spans if id(s) not in done]
     stacked, box = _stacks(free)

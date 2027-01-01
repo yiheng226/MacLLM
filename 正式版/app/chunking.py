@@ -97,6 +97,9 @@ class Doc:
             else:
                 c = next((x for x in r["cands"] if x["zone"] == dz), None) or (r["cands"][0] if r["cands"] else None)
             r["label"] = c["val"] if c else None
+        if sum(r["label"] is not None for r in raw) < len(raw) * 0.3:      # 只有零星幾頁「像頁碼」：那是表格裡的字，不是頁碼
+            for r in raw:
+                r["label"] = None
 
         # 正文欄位的左右邊界：用整份文件裡夠長的文字片段來定，頁邊的章節標籤落在邊界外
         longs = [i for r in raw for i in r["items"] if len(i["str"].strip()) >= 30]
@@ -107,10 +110,11 @@ class Doc:
             col_l = xs[int(len(xs) * 0.02)]
             col_r = xe[min(len(xe) - 1, int(len(xe) * 0.98))]
 
+        heads = {}                     # 上一頁那些表格的標題，跨頁的表格要用
         for idx, r in enumerate(raw):  # 第二遍：組成一行一行
             p, H = idx + 1, r["H"]
             tag = lambda i: len(i["str"].strip()) <= 4 and (i["x1"] < col_l - 8 or i["x"] > col_r + 8)
-            _, _, rows = layout.read_page(self.pdf[idx], PGRE, keep=lambda i: not tag(i))
+            _, _, rows = layout.read_page(self.pdf[idx], PGRE, keep=lambda i: not tag(i), before=heads)
             pl = [Line(p=p, margin=False, **l) for l in rows]
             self.pages.append({"w": r["W"], "h": H, "lines": pl, "label": r["label"], "turned": r["turned"]})
             self.lines.extend(pl)
@@ -277,7 +281,7 @@ class Doc:
         out = {}
         for i, pg in enumerate(self.pages):
             num = {}
-            out[i + 1] = [[l.text, round(l.x0, 1), round(l.top, 1), round(l.x1, 1), round(l.bottom, 1), num.setdefault(l.blk, len(num)), 1 if l.head else 0] for l in pg["lines"]]
+            out[i + 1] = [[l.text, round(l.x0, 1), round(l.top, 1), round(l.x1, 1), round(l.bottom, 1), num.setdefault(l.blk, len(num)), int(l.head)] for l in pg["lines"]]
         return out
 
     # ------------------------------------------------------------------ 切法

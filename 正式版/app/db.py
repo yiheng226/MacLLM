@@ -37,7 +37,7 @@ CREATE TABLE IF NOT EXISTS meta(k TEXT PRIMARY KEY, v TEXT);
 CREATE TABLE IF NOT EXISTS fixes(id INTEGER PRIMARY KEY, question TEXT, answer TEXT, wrong TEXT, chunk_id INTEGER, user_id INTEGER, status TEXT, created TEXT, vec BLOB, vec_model TEXT);
 CREATE TABLE IF NOT EXISTS asked(key TEXT PRIMARY KEY, text TEXT, n INTEGER DEFAULT 0, last TEXT);
 """)
-for _sql in ("ALTER TABLE docs ADD COLUMN folder_id INTEGER", "ALTER TABLE conversations ADD COLUMN scope TEXT", "ALTER TABLE messages ADD COLUMN meta TEXT", "ALTER TABLE versions ADD COLUMN item TEXT"):
+for _sql in ("ALTER TABLE docs ADD COLUMN folder_id INTEGER", "ALTER TABLE conversations ADD COLUMN scope TEXT", "ALTER TABLE messages ADD COLUMN meta TEXT", "ALTER TABLE versions ADD COLUMN item TEXT", "ALTER TABLE versions ADD COLUMN reader INTEGER"):
     try:                       # 舊版的資料庫沒有這些欄位，補上；已經有的話會出錯，略過即可
         _con.execute(_sql)
         _con.commit()
