@@ -27,14 +27,14 @@ SYSTEM = (
     "How to write the answer:\n"
     "- After each statement put the number of the result it came from, like [3]. Put every number in its own brackets.\n"
     "- Copy codes and numbers exactly as they are written.\n"
+    "- When you name a part, give its part number too. When you give steps for a setting, start with how to get to that setting, such as the mode or menu and its number.\n"
     "- Answer in the same language as the question. Be concise. Do not describe how you searched.\n"
     f"- If the manuals do not have the answer, reply with exactly: {chat.NOT_FOUND}")
 
 
 # 放在問題旁邊才有用：放在最前面的指示裡，模型常常只照手冊那一句回答「這是什麼意思」就停了
-REMIND = ("(If something is wrong with the reader's product, they need to know what to do about it. If what you found only says what it means, look up how to fix that too, before you answer. Being told to check something is not enough: look up what to do when it is not right. "
-          "If the steps are written separately for each model and the reader did not say which one they have, ask with ask_reader. If nothing is wrong, answer only what was asked. "
-          "When you name a part, give its part number too. When you give steps for a setting, say which mode, menu or screen they are done in, with its number.)")
+REMIND = ("(If something is wrong with the reader's product, they need to know what to do about it. If what you found only says what it means, look up how to fix that too, before you answer. "
+          "If the steps are written separately for each model and the reader did not say which one they have, ask with ask_reader. If nothing is wrong, answer only what was asked.)")
 ASK_IF = "If the reader wants to know which products something is for, answer with all of them. If the answer is different for each product, use ask_reader instead of listing everything or picking one."
 
 
@@ -177,7 +177,7 @@ class Desk:
     # ---- 編號
     def put(self, c, text, page=None, rows=None):
         """把一段內容放上桌，回傳編號。c 是它屬於哪一個段落；只取其中幾行時，rows 是那幾行（用來框出位置）。"""
-        k = (c["cid"], page, tuple(rows[0][1:5]) if rows else None)
+        k = (c["cid"], page, tuple(rows[0][1:5]) + (len(rows), len(text)) if rows else None)
         if k in self.key:
             return self.key[k]
         self.seen.append({"c": c, "text": text, "page": page, "rows": rows})
@@ -216,7 +216,7 @@ class Desk:
         part = []
         near = [c for c in got if not exact or any(w in squash(c["text"]) for w in exact)]      # 問的號碼已經找到了：沒寫到它的段落只會混淆
         for c in near[:max(2, len(got) - 1)]:                # 最後是意思最像的幾段
-            t = self._best_part(c, str(query))
+            t = self._earlier_steps(c, self._best_part(c, str(query)))
             n = self.put(c, c["text"])
             out.append(f"[{n}] {self._where(c)}\n{t}")
             part += self._rows_in(c, t)
@@ -298,7 +298,10 @@ class Desk:
             if len(where) >= 3 and 3 <= len(vals) <= 60 and other * 5 <= len(vals):
                 text = f'Every "{name}" in the tables of this manual ({len(where)} pages): ' + ", ".join(f"{v} (page {p})" for v, p in vals.items()) + "."
                 c = self.chunk_at(i, first[0], first[1][0])
-                out += f"\n\n[{self.put(c, text, first[0], [first[1]])}] {self.docs[i]['name']}\n{text}"
+                text += " The details of each one are on its page."
+                n = self.put(c, text, first[0], [first[1]])
+                self.seen[n - 1]["items"] = [(v.split()[0], f"{v} (page {p})") for v, p in vals.items()]
+                out += f"\n\n[{n}] {self.docs[i]['name']}\n{text}"
         return out
 
     def _foreign(self, q, ds):
@@ -406,6 +409,10 @@ class Desk:
         """回答把一張表的大部分列都寫了，卻漏了幾列：回傳漏掉的那幾列。只用到其中幾列的（問的本來就是那幾列）不算。"""
         said = squash(answer)
         for n in sorted({int(x) for g in re.findall(r"\[([\d,\s]+)\]", answer) for x in g.split(",") if x.strip()}):
+            items = self.seen[n - 1].get("items") or [] if 0 < n <= len(self.seen) else []
+            miss = [t for v, t in items if squash(v) not in said]
+            if miss and len(miss) * 3 <= len(items):
+                return miss
             rows = [l[0] for l in (self.seen[n - 1]["rows"] or []) if self._is_row(l)] if 0 < n <= len(self.seen) else []
             if len(rows) < 5:
                 continue
@@ -470,6 +477,28 @@ class Desk:
     def _where(self, c):
         lab = "–".join(dict.fromkeys([c["labels"][0], c["labels"][-1]])) if c["kind"] == "pdf" and c["labels"] else ""
         return c["doc"] + (f", page {lab}" if lab else "") + (f" — {c['title']}" if c["title"] and c["kind"] in ("pdf", "docx") else "")
+
+    def _earlier_steps(self, c, t):
+        """這一截從第 3 步才開始：把前面幾步找回來放在最前面，不然不知道要先進哪個模式。中間隔著的表格跳過。"""
+        step = lambda s: int(m[1]) if (m := re.match(r"\(?(?:step\s*)?(\d{1,2})\s?[).、:]\s?(?=\D)", s, re.I)) else None
+        ls = [x for x in t.split("\n") if x != "…"]
+        at = next((i for i, x in enumerate(ls) if step(x)), None)
+        pages = (self.ix["pages"].get(c["doc_id"]) or {}).get("lines") or {}
+        if at is None or step(ls[at]) < 2:
+            return t
+        flow = [l[0] for p in range(max(1, c["pages"][0] - 1), c["pages"][-1] + 1) for l in pages.get(p) or []]
+        k = next((i for i in range(len(flow) - 1, -1, -1) if flow[i] == ls[at]), None)
+        got, need = [], step(ls[at]) - 1
+        while k and need and len(got) < 30:
+            k -= 1
+            if " | " in flow[k]:
+                continue
+            got.insert(0, flow[k])
+            n = step(flow[k])
+            if n is not None and n != need:
+                return t                                 # 接不起來：不是同一組步驟
+            need -= n is not None
+        return t if need or not got else "\n".join(x for x in got if x not in ls) + "\n" + t
 
     def _best_part(self, c, q, words=170):
         """長的段落只給最相關的那一截，免得幾次就把能讀的長度用完。"""
@@ -717,7 +746,7 @@ def run(user, q, s, hist=None, scope=None, should_stop=None, can_ask=True):
     msgs[-1]["content"] += "\n\n" + REMIND
     if gone:
         msgs[-1]["content"] += ("\n\n(Checked for you: " + ", ".join(f'"{w}"' for w in gone) + (" is" if len(gone) == 1 else " are") + " not written anywhere in any manual of this library. If that is a product, say first that there is no manual for it, and do not give another product's codes or steps for it.)")
-    steps, final, asked, fixed, told, again, listed = [], None, None, False, False, False, False
+    steps, final, asked, fixed, told, again, listed, first_model = [], None, None, False, False, False, False, False
     limit = s["numCtx"] * 0.75
     while True:
         last = len(steps) >= MAX_STEPS
@@ -775,6 +804,12 @@ def run(user, q, s, hist=None, scope=None, should_stop=None, can_ask=True):
                     desk.did.add(("ask", ""))
                     steps.append({"tool": name, "args": args, "s": r["total"], "found": 0})
                     msgs.append({"role": "tool", "tool_name": name, "content": "Give the possible answers as options, as they are written in the results. If you do not know them yet, look them up first."})
+                    continue
+                have = desk.products() if opts and not desk.named and not desk.brand and not first_model else []
+                if len(have) > 1 and not set(opts) & set(have) and not any(desk._is_product(w) for o in opts for w in desk._marked(o)) and not desk.same_kind(opts):
+                    first_model = True                   # 客人沒說是哪一台，它卻先問電壓、顏色：每一台的選項都不一樣，要先知道是哪一台
+                    steps.append({"tool": name, "args": args, "s": r["total"], "found": 0})
+                    msgs.append({"role": "tool", "tool_name": name, "content": "The reader has not said which product they have, and the library has this for: " + "; ".join(have[:16]) + ". The choices differ for each product, so ask that first, with all of these as the options."})
                     continue
                 asked = {"question": str(args.get("question") or "").strip()[:300], "options": opts[:12]}
                 break
