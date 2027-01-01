@@ -414,13 +414,13 @@ class Desk:
         return (sorted(some), [t for k, t in self.chapters(i).items() if k[0] == kind]) if len(some) > 1 else None
 
     def one_of(self, answer):
-        """回答只用了其中一個產品的手冊，別的產品也有寫到、客人又沒說是哪一個：回傳 (用了哪一個, 有寫到的全部)，沒有就回傳 None。"""
+        """回答只用了其中幾個產品的手冊，別的產品也有寫到、客人又沒說是哪一個：回傳 (用了哪一個, 有寫到的全部)，沒有就回傳 None。"""
         if self.named or self.brand:
             return None
         used = {self.seen[n - 1]["c"]["doc_id"] for g in re.findall(r"\[([\d,\s]+)\]", answer) for x in g.split(",") if x.strip() and 0 < (n := int(x)) <= len(self.seen)}
         have = self.product_groups(used)
         mine = [name for name, ids in have.items() if ids & used]
-        return (mine, list(have)) if len(mine) == 1 and len(have) > 1 else None
+        return (mine, list(have)) if mine and len(mine) < len(have) else None
 
     def left_out(self, answer):
         """回答把一張表的大部分列都寫了，卻漏了幾列：回傳漏掉的那幾列。只用到其中幾列的（問的本來就是那幾列）不算。"""
