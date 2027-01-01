@@ -222,8 +222,8 @@ class Desk:
             out.append((f"[{n}] {self._where(c)}\n{t}", [h[3][0] for h in mine] if len(mine) * 2 >= len(t.split("\n")) else None))
             part += mine
         tables, rest, full = self._tables(first, part)
-        out = [t for t, rows in out if not rows or not all(id(l) in full for l in rows)]         # 整張表都給了，就不再重複給其中幾列：太長會超過模型能讀的長度
-        return self._foreign(str(query), ds) + "\n\n".join(tables + out + rest) + self._same_column(first + part) + ("" if self.named else "".join(self._elsewhere(w, ds) for w in self._marked(str(query)))) + self._mixed(wrote or [h[0] for h in first] + [c["doc_id"] for c in got]) + self._parts()
+        out = [t for k, (t, rows) in enumerate(out) if k < 3 or not rows or not all(id(l) in full for l in rows)]        # 整張表都給了，就不再重複給其中幾列（最像的三列留著，才知道要看哪一列）：太長會超過模型能讀的長度
+        return self._foreign(str(query), ds) + "\n\n".join(out[:3] + tables + out[3:] + rest) + self._same_column(first + part) + ("" if self.named else "".join(self._elsewhere(w, ds) for w in self._marked(str(query)))) + self._mixed(wrote or [h[0] for h in first] + [c["doc_id"] for c in got]) + self._parts()
 
     def _tables(self, hits, also=()):
         """找到的是表格裡的幾列：把整張表接在後面（太長就說總共幾列），並附上表格上面寫的字，不然不知道這張表在講什麼、有沒有漏。"""
@@ -315,7 +315,18 @@ class Desk:
         if not ws or not flat:
             return ""
         have = [w for w in ws if any(squash(w) in f for f in flat)]
-        return "" if len(have) * 2 > len(ws) else "Note: most of these words are not written anywhere here, so the results below may be off. Search again with the words the manual itself would use, in the language the manual is written in (usually English).\n\n"
+        if len(have) * 2 > len(ws):
+            return ""
+        heads = ""
+        if len(ds) <= 2:                                     # 指定了手冊：把它自己的章節名稱給模型看，就知道它用哪些字
+            path = [[t.strip()[:60] for t in (c["title"] or "").split(" › ")] for d in ds for c in self.ix["chunks"] if c["doc_id"] == d["id"]]
+            for k in (0, -1):                                # 先看最大的章；章太少才看小節
+                names = list({re.sub(r"\d+", "#", t): t for t in (x[k] for x in path) if re.search(r"[^\W\d_]{3}", t)}.values())        # 只差號碼的（投影片 1、投影片 2）算一個
+                if len(names) >= 5:
+                    break
+            names = names[::-(-len(names) // 50) or 1]
+            heads = " Headings in this manual: " + "; ".join(names) + "." if len(names) > 2 else ""
+        return "Note: most of these words are not written anywhere here, so the results below may be off. Search again with the words the manual itself would use, in the language the manual is written in (usually English)." + heads + "\n\n"
 
     def _row_index(self, ds):
         idx = {}
