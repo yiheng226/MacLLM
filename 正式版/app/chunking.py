@@ -107,7 +107,7 @@ class Doc:
             col_l = xs[int(len(xs) * 0.02)]
             col_r = xe[min(len(xe) - 1, int(len(xe) * 0.98))]
 
-        heads = []                     # 上一頁那些表格的標題，跨頁的表格要用
+        heads = {}                     # 上一頁那些表格的標題，跨頁的表格要用
         for idx, r in enumerate(raw):  # 第二遍：組成一行一行
             p, H = idx + 1, r["H"]
             tag = lambda i: len(i["str"].strip()) <= 4 and (i["x1"] < col_l - 8 or i["x"] > col_r + 8)

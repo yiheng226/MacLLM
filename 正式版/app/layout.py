@@ -360,16 +360,19 @@ def read_page(page, last_num_re, keep=lambda s: True, before=None):
         if _table_lines(g, sp):
             used += [id(s) for s in sp]
             tables.append((g, sp))
-    prev, now = list(before or []), []
+    before = {} if before is None else before
+    prev, now = before.get("heads", []), []
+    same = lambda s: re.sub(r"[\d\s]+", "", s["str"])
+    above = {same(s) for s in spans if s["y"] <= H * 0.1}          # 頁面最上面的字：上一頁也有的是頁首，沒有的是新的標題（那就不是接著上一頁的表）
+    fresh = lambda s: s["y"] > H * 0.1 or same(s) not in before.get("above", above)
     for g, sp in sorted(tables, key=lambda t: (t[0]["x0"] > W * 0.45, t[0]["y0"])):       # 左欄由上往下，再右欄：右欄開頭的表可能接左欄最後的
         over = lambda x0, x1: x0 < g["x1"] and x1 > g["x0"]
-        top = not any(over(s["x"], s["x1"]) and H * 0.1 < s["y"] < g["y0"] for s in spans if id(s) not in used) and not any(t is not g and over(t["x0"], t["x1"]) and t["y1"] <= g["y0"] + 2 for t, _ in tables)
+        top = not any(over(s["x"], s["x1"]) and s["y"] < g["y0"] and same(s) and fresh(s) for s in spans if id(s) not in used) and not any(t is not g and over(t["x0"], t["x1"]) and t["y1"] <= g["y0"] + 2 for t, _ in tables)
         blocks.append((g["x0"], g["x1"], g["y0"], g["y1"], _table_lines(g, sp, prev + now, top)))
         if g["head"]:
             if len(g["ys"]) > 5:                                 # 只有兩三列的小框，第一列多半不是標題
                 now.append((g["cols"], g["head"], g["head_bold"]))
-    if before is not None:
-        before[:] = now
+    before.update(heads=now, above=above)
     done = set(used)
     free = [s for s in spans if id(s) not in done]
     stacked, box = _stacks(free)
