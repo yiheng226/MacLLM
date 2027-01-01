@@ -341,7 +341,9 @@ class Desk:
     def _rows(self, q, ds, k):
         idx = self._row_index(ds)
         out, seen = [], set()
-        for i, p, j, _ in chat.search.rank_rows(idx, q, k * 4):
+        rank = chat.search.rank_rows(idx, q, k * 4)
+        rank = sorted(rank, key=lambda h: squash(q) not in squash(self.ix["pages"][h[0]]["lines"][h[1]][h[2]][0]))      # 整個名稱一字不差寫在那一列的，排最前面
+        for i, p, j, _ in rank:
             lines = self.ix["pages"][i]["lines"][p]
             t, rows = _unit(lines, j)
             if (i, t) not in seen and len(out) < k:          # 同一列在好幾頁重複出現的只給一次
@@ -802,10 +804,12 @@ def run(user, q, s, hist=None, scope=None, should_stop=None, can_ask=True):
             bad = made_up(r["answer"], q, desk, said)
             if not desk.seen and not steps and not hist and not gone:
                 # 什麼都沒查就想回答：直接用客人的問題替它查一次，把結果放到它面前
-                res = desk.search(q)
-                steps.append({"tool": "search", "args": {"query": q, "by": "program"}, "s": r["total"], "found": len(desk.seen)})
-                yield {"type": "look", "tool": "search", "what": q[:120], "manual": "", "n": len(desk.seen)}
-                msgs += [{"role": "assistant", "content": "", "tool_calls": [{"function": {"name": "search", "arguments": {"query": q}}}]}, {"role": "tool", "tool_name": "search", "content": res[:int(limit * 1.6)]}]
+                code = next((w for w in desk._marked(q) if not desk._is_product(w) and desk._places(w, ds)), None)        # 有零件號碼、錯誤碼：照號碼把每一處都找出來
+                tool, arg = ("find_text", {"text": code}) if code else ("search", {"query": q})
+                res = desk.find_text(code) if code else desk.search(q)
+                steps.append({"tool": tool, "args": {**arg, "by": "program"}, "s": r["total"], "found": len(desk.seen)})
+                yield {"type": "look", "tool": tool, "what": (code or q)[:120], "manual": "", "n": len(desk.seen)}
+                msgs += [{"role": "assistant", "content": "", "tool_calls": [{"function": {"name": tool, "arguments": arg}}]}, {"role": "tool", "tool_name": tool, "content": res[:int(limit * 1.6)]}]
                 continue
             asks = can_ask and re.search(r"[?？]\s*(\[\d+\]|$|\n|[A-Z])", r["answer"]) is not None
             if not fixed and (bad or asks or not r["answer"].strip()):
