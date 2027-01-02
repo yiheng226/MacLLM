@@ -1,0 +1,174 @@
+{
+ "checks": [
+  {
+   "name": "「從表格匯入」按鈕不見了",
+   "ok": true,
+   "extra": ""
+  },
+  {
+   "name": "新增資料夾：點外面不會關",
+   "ok": true,
+   "extra": ""
+  },
+  {
+   "name": "新增資料夾：按 Esc 不會關",
+   "ok": true,
+   "extra": ""
+  },
+  {
+   "name": "新增資料夾：按 Cancel 會關",
+   "ok": true,
+   "extra": ""
+  },
+  {
+   "name": "加連結：點外面不會關",
+   "ok": true,
+   "extra": ""
+  },
+  {
+   "name": "加連結：按 Esc 不會關",
+   "ok": true,
+   "extra": ""
+  },
+  {
+   "name": "加連結：按 Cancel 會關",
+   "ok": true,
+   "extra": ""
+  },
+  {
+   "name": "加檔案：點外面不會關",
+   "ok": true,
+   "extra": ""
+  },
+  {
+   "name": "加檔案：按 Esc 不會關",
+   "ok": true,
+   "extra": ""
+  },
+  {
+   "name": "加檔案：按 Cancel 會關",
+   "ok": true,
+   "extra": ""
+  },
+  {
+   "name": "加連結：D:\\Manuals\\abc 1.pdf",
+   "ok": true,
+   "extra": "{'id': 1, 'name': 'D drive manual', 'kind': 'link', 'folder_id': None, 'updated': '2027-01-02 15:01', 'version': 1, 'pages': None, 'cut': None, 'caption': 'D drive manual', 'item': {'url': 'D:\\\\Manuals\\\\abc 1.pdf'}, 'chunks': 1, 'usable': True, 'status': 'ready', 'progress': 100, 'error': None, 'pen"
+  },
+  {
+   "name": "加連結：\\\\server\\manuals\\C361i",
+   "ok": true,
+   "extra": "{'id': 2, 'name': 'Shared folder', 'kind': 'link', 'folder_id': None, 'updated': '2027-01-02 15:01', 'version': 1, 'pages': None, 'cut': None, 'caption': 'Shared folder', 'item': {'url': '\\\\\\\\server\\\\manuals\\\\C361i'}, 'chunks': 1, 'usable': True, 'status': 'ready', 'progress': 100, 'error': None, 'p"
+  },
+  {
+   "name": "加連結：\"D:\\A B\\x.pdf\"",
+   "ok": true,
+   "extra": "{'id': 3, 'name': 'Quoted path', 'kind': 'link', 'folder_id': None, 'updated': '2027-01-02 15:01', 'version': 1, 'pages': None, 'cut': None, 'caption': 'Quoted path', 'item': {'url': 'D:\\\\A B\\\\x.pdf'}, 'chunks': 1, 'usable': True, 'status': 'ready', 'progress': 100, 'error': None, 'pending_version':"
+  },
+  {
+   "name": "加連結：https://example.com/a",
+   "ok": true,
+   "extra": "{'id': 4, 'name': 'Web page', 'kind': 'link', 'folder_id': None, 'updated': '2027-01-02 15:01', 'version': 1, 'pages': None, 'cut': None, 'caption': 'Web page', 'item': {'url': 'https://example.com/a'}, 'chunks': 1, 'usable': True, 'status': 'ready', 'progress': 100, 'error': None, 'pending_version'"
+  },
+  {
+   "name": "加連結：hkokok",
+   "ok": true,
+   "extra": "{'id': 5, 'name': 'Anything', 'kind': 'link', 'folder_id': None, 'updated': '2027-01-02 15:01', 'version': 1, 'pages': None, 'cut': None, 'caption': 'Anything', 'item': {'url': 'hkokok'}, 'chunks': 1, 'usable': True, 'status': 'ready', 'progress': 100, 'error': None, 'pending_version': None}"
+  },
+  {
+   "name": "D 槽路徑可以複製",
+   "ok": true,
+   "extra": ""
+  },
+  {
+   "name": "用區網網址打開時也能複製",
+   "ok": true,
+   "extra": ""
+  },
+  {
+   "name": "網頁連結照樣點得開",
+   "ok": true,
+   "extra": ""
+  },
+  {
+   "name": "一次選 3 個，都列出來",
+   "ok": true,
+   "extra": ""
+  },
+  {
+   "name": "再拖 4 個進視窗，共 7 個",
+   "ok": true,
+   "extra": ""
+  },
+  {
+   "name": "加檔案時填好的牌子和型號還在",
+   "ok": true,
+   "extra": ""
+  },
+  {
+   "name": "可以單獨拿掉一個",
+   "ok": true,
+   "extra": ""
+  },
+  {
+   "name": "有失敗的不擋其他的，最後列出哪幾個",
+   "ok": true,
+   "extra": "Add files to Batch\n\n4 added, 2 not added. The files below were not added:\n\nscan.pdf\nNo text can be read from this PDF. It may be a scan. It cannot be processed.\nnote.txt\nOnly PDF, Word, PNG and JPG files can be added.\nClose"
+  },
+  {
+   "name": "4 個檔案都進了打開的那個資料夾，處理完成",
+   "ok": true,
+   "extra": "{'guide3.pdf': ('ready', None), 'word.docx': ('ready', None), 'guide2.pdf': ('ready', None), 'guide1.pdf': ('ready', None)}"
+  },
+  {
+   "name": "整批都套用同一個牌子和型號",
+   "ok": true,
+   "extra": "[{'brand': 'bizhub', 'model': 'C361i, 308e'}, {'brand': 'bizhub', 'model': 'C361i, 308e'}, {'brand': 'bizhub', 'model': 'C361i, 308e'}, {'brand': 'bizhub', 'model': 'C361i, 308e'}]"
+  },
+  {
+   "name": "直接拖到資料夾裡，也是同一個視窗",
+   "ok": true,
+   "extra": ""
+  },
+  {
+   "name": "全部成功就自動關，不用一個一個確認",
+   "ok": true,
+   "extra": ""
+  },
+  {
+   "name": "不填牌子和型號也能加",
+   "ok": true,
+   "extra": ""
+  },
+  {
+   "name": "圖片什麼都沒填：說要填，不會關",
+   "ok": true,
+   "extra": ""
+  },
+  {
+   "name": "兩張圖可以用同一個型號",
+   "ok": true,
+   "extra": ""
+  },
+  {
+   "name": "PDF 事後修改：帶出原本填的",
+   "ok": true,
+   "extra": ""
+  },
+  {
+   "name": "PDF 事後修改：有存起來",
+   "ok": true,
+   "extra": ""
+  },
+  {
+   "name": "換新檔案後，牌子和型號還在",
+   "ok": true,
+   "extra": "{'id': 6, 'name': 'guide1.pdf', 'kind': 'pdf', 'folder_id': 1, 'updated': '2027-01-02 15:01', 'version': 2, 'pages': 1, 'cut': 'page', 'caption': None, 'item': {'brand': 'bizhub', 'model': 'C301i'}, 'chunks': 1, 'usable': True, 'status': 'ready', 'progress': 100, 'error': None, 'pending_version': No"
+  },
+  {
+   "name": "畫面沒有程式錯誤",
+   "ok": true,
+   "extra": "[]"
+  }
+ ]
+}
