@@ -15,17 +15,17 @@
   "cap": "Warranty claim form: send a claim for a broken printer that is still under warranty"
  },
  {
-  "how": "table",
+  "how": "put",
   "url": "https://intranet.example/prices",
   "cap": "Price list for ink and toner cartridges"
  },
  {
-  "how": "table",
+  "how": "put",
   "url": "https://intranet.example/service",
   "cap": "Service centre contacts: phone numbers, email addresses and opening hours"
  },
  {
-  "how": "table",
+  "how": "put",
   "url": "https://intranet.example/order",
   "cap": "Order form for new consumables and spare parts"
  }

@@ -138,51 +138,36 @@ CH.append(("Adding content", "Create folders", f"""
 {steps("On the <b>Documents</b> page, click <b>New folder</b> and type a name.", "Click <b>Create</b>.")}
 {img("05_folder")}
 {steps("The path at the top takes you back up; the folder tree on the left opens a folder with one click.", "The right side shows what is in the current folder.")}
-{tip("To add something to a folder, open that folder first, then click Add file, Add link or Import items. Folders can contain folders. You can also drag items onto another folder.")}
+{tip("To add something to a folder, open that folder first, then click Add file or Add link. Folders can contain folders. You can also drag items onto another folder.")}
 """))
-CH.append(("Adding content", "Add a manual (PDF or Word)", f"""
+CH.append(("Adding content", "Add manuals (PDF or Word)", f"""
+<p>You can add one file or many files at once. Open the folder they should go into, then click <b>Add file</b>.</p>
 {img("05_addfile")}
-{steps("Click <b>Add file</b>, then <b>Choose file</b>, and pick the manual (PDF or Word .docx).", "Click <b>Add file</b>.")}
-<p>The assistant checks the file first and shows what it found. There is nothing to choose:</p>
-{img("05_analysis")}
-{steps("Click <b>Start processing</b>.")}
-<p>If <b>Text can be read</b> says no, the file is a scan (pictures of pages). It cannot be used. Ask for a version with real text.</p>
-<p>When processing has finished, the file can be used in answers. People can keep asking questions while a file is being processed.</p>
-{tip("When there is a new edition of a manual, choose Replace in the card's “⋯” menu. People keep using the old one until the new one has finished processing. You can also drag files from your Mac straight onto the right side of the page.")}
+{steps("Click <b>Choose files</b> and select the manuals (PDF or Word .docx), or drag them from your computer into the box.", "The files you chose are listed here. Click × to take one out.",
+       "Brand (optional).", "Model (optional). If the manual covers several models, separate them with commas, for example C361i, C301i. Brand and Model are used for every file in the list, and help the assistant find the right manual.",
+       "Click <b>Add files</b>.")}
+<p>If a file cannot be added, the others still are, and the window shows which one and why. <b>No text can be read</b> means it is a scan; ask for a version with real text.</p>
+<p>Files can be used in answers once processing has finished. People can keep asking questions meanwhile.</p>
+{tip("For a new edition of a manual, choose Replace in the card's “⋯” menu. The old one stays in use until the new one is ready. You can also drag files straight onto the right side of the page.")}
 """))
 CH.append(("Adding content", "Add a product picture", f"""
 <p>Product photos, consumables, wiring diagrams and panel drawings can all be added. When a question is about them, the assistant shows the picture under the answer.</p>
 {img("07_addpic")}
-{steps("Click <b>Add file</b> and choose a PNG or JPG picture.", "Brand.", "Model: when a question contains this model number, this picture is shown. A model number can be used on one picture only.",
+{steps("Click <b>Add file</b> and choose one or more PNG or JPG pictures. The details below are used for every picture in the list.", "Brand.", "Model: when a question contains this model number, this picture is shown.",
        "Description: what the picture shows and when it is needed. When a question has no model number, the assistant finds pictures by these words, so write them the way customers would ask.",
        "More details (optional): group, category, item name, item code, weight, unit, colour.", "Click <b>Add file</b>.")}
 {tip("Fill in at least one of Brand, Model or Description. For pictures without a model number, such as wiring diagrams or panel drawings, a description is enough.")}
 """))
-CH.append(("Adding content", "Import many pictures and links from a table", f"""
-<p>When you have many pictures, adding them from a table is faster. Open the folder they should go into, then click <b>Import items</b>.</p>
-{img("08_import1")}
-{steps("Click <b>Download a blank table</b> and fill it in with Excel: one row per picture (or per link).",
-       "Choose the filled-in table (.csv or .xlsx).", "Choose the pictures (you can select many at once), then click <b>Check</b>.")}
-<table class='req'><tr><th>Column</th><th>What to fill in</th></tr>
-<tr><td>File</td><td>The picture's file name, exactly as on your Mac (for example PX-5800.png). Leave empty for a link.</td></tr>
-<tr><td>Link</td><td>The web address of a link (starting with http or https). Leave empty for a picture.</td></tr>
-<tr><td>Brand / Model / Description</td><td>For a picture, fill in at least one. For a link, fill in Description.</td></tr>
-<tr><td>Other columns</td><td>Group, Category, Item name, Item code, Weight, Unit, Color: optional.</td></tr></table>
-{img("08_import2")}
-{steps("Every row is checked. Rows with a problem show the reason (for example, no picture with that file name, or a model number already used) and are skipped.", "Click <b>Import</b> (the button shows how many will be imported).")}
-{img("08_import3")}
-{steps("When it has finished, it shows how many were imported and how many rows were skipped.")}
-"""))
 CH.append(("Adding content", "Add a link", f"""
-<p>Your own web pages, such as a driver download page, a warranty claim form or a price list, can be added as links. When a question is about them, the link is listed under the answer.</p>
+<p>Your own web pages, such as a driver download page, a warranty claim form or a price list, can be added as links. So can a file on a drive (D:\\Manuals\\abc.pdf) or in a shared folder (\\\\server\\manuals). When a question is about them, the link is listed under the answer.</p>
 {img("09_addlink")}
-{steps("Click <b>Add link</b> and paste the address (starting with http or https).", "Write a description: what the page is and when it is needed. The assistant finds links by these words.", "Click <b>Create</b>.")}
-{tip("Links are only listed under answers for people to open. They are not used to write the answer itself.")}
+{steps("Click <b>Add link</b> and paste the web address or the file path.", "Write a description: what it is and when it is needed. The assistant finds links by these words.", "Click <b>Create</b>.")}
+{tip("Links are only listed under answers for people to open. What is inside them is not read. A web address opens with one click. For a file path, click <b>Copy path</b> and paste it into File Explorer or Finder. To have the assistant answer from a file, add it with Add file.")}
 """))
 CH.append(("Adding content", "Edit, move or delete", f"""
 <p>Every card has a “⋯” button at its top right:</p>
 {img("10_menu")}
-{steps("Click “⋯” on the card.", "<b>Edit details</b>: change a picture's brand, model and description, or a link's address and description.", "<b>Move</b>: move it to another folder.")}
+{steps("Click “⋯” on the card.", "<b>Edit details</b>: change the brand and model of a manual, the brand, model and description of a picture, or the address and description of a link.", "<b>Move</b>: move it to another folder.")}
 <p>The menu also has Preview, Rename, Replace (new edition) and Delete.</p>
 {img("10_edit")}
 {steps("Change the model.", "Change the description.", "Click <b>Save</b>. The change takes effect at once.")}

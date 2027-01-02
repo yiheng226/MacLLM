@@ -70,11 +70,10 @@ with sync_playwright() as p:
         await fetch('/api/settings',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({settings:s})}); }""", MODEL)
     pg.click("nav.tabs button:has-text('Documents')")
     for f in ("Operating_Instructions.pdf", "出圖測試/Printex_Office_Printing_Guide.pdf"):
-        pg.click("button:has-text('Add file')"); pg.set_input_files("#fileIn", str(SRC / f)); pg.click("[data-form=upload] [data-act=submit]")
-        pg.wait_for_selector("[data-act=startproc]", timeout=60000); pg.wait_for_timeout(600); pg.click("[data-act=startproc]"); pg.wait_for_selector(".modal", state="detached")
+        pg.click("button:has-text('Add file')"); pg.set_input_files("#afIn", str(SRC / f)); pg.click("[data-form=addfiles] [data-act=submit]"); pg.wait_for_selector(".modal", state="detached", timeout=240000)
     for g in json.load(open(SRC / "出圖測試" / "描述圖.json")):
-        pg.click("button:has-text('Add file')"); pg.set_input_files("#fileIn", str(SRC / "出圖測試" / "圖片" / g["file"])); pg.fill("[data-form=upload] [name=cap]", g["cap"])
-        pg.click("[data-form=upload] [data-act=submit]"); pg.wait_for_selector(".modal", state="detached")
+        pg.click("button:has-text('Add file')"); pg.set_input_files("#afIn", str(SRC / "出圖測試" / "圖片" / g["file"])); pg.fill("[data-form=addfiles] [name=cap]", g["cap"])
+        pg.click("[data-form=addfiles] [data-act=submit]"); pg.wait_for_selector(".modal", state="detached")
     pg.wait_for_function("async()=>{const d=(await (await fetch('/api/docs')).json()).docs;return d.length===6&&d.every(x=>x.usable&&x.status==='ready')}", timeout=180000, polling=1000)
     pg.evaluate("async()=>{await fetch('/api/users',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:'bob',name:'Bob',password:'Passw0rd!x',role:'user'})})}")
     chk("6 份都處理完成", True)

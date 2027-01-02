@@ -75,14 +75,13 @@ with sync_playwright() as p:
 
     step("放入測試手冊（16 頁）")
     pg.click("nav.tabs button:has-text('Documents')"); pg.click("button:has-text('Add file')")
-    pg.set_input_files("#fileIn", str(HERE / "Printex_Office_Printing_Guide.pdf"))
-    pg.click("[data-form=upload] [data-act=submit]"); pg.wait_for_selector("[data-act=startproc]", timeout=60000)
-    pg.wait_for_timeout(1000); pg.click("[data-act=startproc]")
+    pg.set_input_files("#afIn", str(HERE / "Printex_Office_Printing_Guide.pdf"))
+    pg.click("[data-form=addfiles] [data-act=submit]"); pg.wait_for_selector(".modal", state="detached", timeout=240000)
 
     step("一張一張放入 9 張品項圖，照片之外填牌子、型號、描述等")
     for it in ITEMS:
         pg.click("button:has-text('Add file')")
-        pg.set_input_files("#fileIn", str(HERE / "圖片" / it["file"]))
+        pg.set_input_files("#afIn", str(HERE / "圖片" / it["file"]))
         for k in ("brand", "model"):
             if it.get(k):
                 pg.fill(f"[name=it_{k}]", it[k])
@@ -92,7 +91,7 @@ with sync_playwright() as p:
             pg.click(".itmore summary")
             for k in more:
                 pg.fill(f"[name=it_{k}]", it[k])
-        pg.click("[data-form=upload] [data-act=submit]")
+        pg.click("[data-form=addfiles] [data-act=submit]")
         pg.wait_for_selector(".modal", state="detached", timeout=30000)
         log(f"   放入 {it['file']}")
     pg.wait_for_function("""async()=>{ const d=(await (await fetch('/api/docs')).json()).docs; return d.length===10 && d.every(x=>x.status==='ready'&&x.usable); }""", timeout=300000, polling=1000)
@@ -103,8 +102,8 @@ with sync_playwright() as p:
     pg.wait_for_timeout(1500)
 
     step("檢查：牌子、型號、描述都沒填，系統要擋下")
-    pg.click("button:has-text('Add file')"); pg.set_input_files("#fileIn", str(HERE / "圖片" / "PX-3250.png"))
-    pg.click("[data-form=upload] [data-act=submit]"); pg.wait_for_timeout(800)
+    pg.click("button:has-text('Add file')"); pg.set_input_files("#afIn", str(HERE / "圖片" / "PX-3250.png"))
+    pg.click("[data-form=addfiles] [data-act=submit]"); pg.wait_for_timeout(800)
     chk("沒填任何一項會被擋下，選好的檔案還在", pg.locator(".modal .err").count() == 1 and "PX-3250.png" in pg.text_content("#fileName"))
     pg.click("[data-act=closemodal]")
 

@@ -14,7 +14,7 @@ from urllib.parse import unquote
 from fastapi import FastAPI, Request
 from fastapi.responses import FileResponse, JSONResponse, Response, StreamingResponse
 
-from . import access, auth, chat, db, docs, fixes, items_import, ollama, testing, word
+from . import access, auth, chat, db, docs, fixes, ollama, testing, word
 
 app = FastAPI()
 
@@ -262,9 +262,18 @@ async def commit(request: Request):
         return e
     b = await request.json()
     try:
-        return {"id": docs.commit_pdf(b.get("token"), b.get("replace_id"), folder_id=b.get("folder_id") or None)}
+        return {"id": docs.commit_pdf(b.get("token"), b.get("replace_id"), folder_id=b.get("folder_id") or None, brand_model=b.get("item") if isinstance(b.get("item"), dict) else None)}
     except ValueError as ex:
         return err(str(ex))
+
+
+def _item_header(request):
+    """跟著檔案一起送來的牌子、型號等資料。沒有送就回傳 None。"""
+    try:
+        v = json.loads(unquote(request.headers.get("x-item", "")) or "null")
+    except ValueError:
+        v = None
+    return v if isinstance(v, dict) else None
 
 
 @app.post("/api/docs/image")
@@ -279,20 +288,17 @@ async def add_image(request: Request):
     is_img = data[:8] == b"\x89PNG\r\n\x1a\n" or data[:3] == b"\xff\xd8\xff"      # 看檔案內容，不只看副檔名
     if not ext or not is_img:
         return err("Only PNG or JPG images are accepted.")
-    try:
-        item = json.loads(unquote(request.headers.get("x-item", "")) or "{}")
-    except ValueError:
-        return err("The item details could not be read.")
+    item = _item_header(request)
     rid, fid = request.headers.get("x-replace-id"), request.headers.get("x-folder-id")
     try:
-        return {"id": docs.commit_image(data, name, caption, ext, int(rid) if rid else None, folder_id=int(fid) if fid else None, item=item if isinstance(item, dict) else {})}
+        return {"id": docs.commit_image(data, name, caption, ext, int(rid) if rid else None, folder_id=int(fid) if fid else None, item=item or {})}
     except ValueError as ex:
         return err(str(ex))
 
 
 @app.post("/api/docs/link")
 async def add_link(request: Request):
-    """連結：只有網址和描述。系統不會去打開或讀取這個網址。"""
+    """連結：網址或檔案路徑，加上描述。系統不會去打開或讀取它。"""
     u, e = need(request, True)
     if e:
         return e
@@ -305,7 +311,7 @@ async def add_link(request: Request):
 
 @app.put("/api/docs/{doc_id}/item")
 async def edit_item(doc_id: int, request: Request):
-    """改圖片的牌子、型號、描述等資料，不用重新上傳照片。"""
+    """改牌子、型號、描述等資料，不用重新上傳檔案。"""
     u, e = need(request, True)
     if e:
         return e
@@ -315,28 +321,6 @@ async def edit_item(doc_id: int, request: Request):
     except ValueError as ex:
         return err(str(ex))
     return {"ok": True}
-
-
-@app.get("/api/items/template.csv")
-def items_template(request: Request):
-    u, e = need(request, True)
-    if e:
-        return e
-    return Response(items_import.template_csv(), media_type="text/csv", headers={"Content-Disposition": 'attachment; filename="items_template.csv"'})
-
-
-@app.post("/api/items/check")
-async def items_check(request: Request):
-    """一次匯入的第一步：讀表格、檢查每一列。圖片之後一張一張走原本的上傳。"""
-    u, e = need(request, True)
-    if e:
-        return e
-    try:
-        return items_import.check(await request.body(), unquote(request.headers.get("x-filename", "")))
-    except ValueError as ex:
-        return err(str(ex))
-    except Exception as ex:        # 表格格式出乎意料：說清楚，不要整個出錯
-        return err(f"The table could not be read ({type(ex).__name__}). Save it again as .xlsx or .csv.")
 
 
 @app.get("/api/suggest/all")
@@ -378,7 +362,7 @@ async def add_word(request: Request):
         return err("This file type is not accepted.")
     rid, fid = request.headers.get("x-replace-id"), request.headers.get("x-folder-id")
     try:
-        return {"id": docs.commit_word(data, name, int(rid) if rid else None, folder_id=int(fid) if fid else None)}
+        return {"id": docs.commit_word(data, name, int(rid) if rid else None, folder_id=int(fid) if fid else None, brand_model=_item_header(request))}
     except ValueError as ex:
         return err(str(ex))
     except Exception as ex:

@@ -132,8 +132,8 @@ class Desk:
         ws = self._marked(said)
         self.named = any(self._is_product(w) for w in ws)
         said_words = {w.lower() for w in re.findall(r"[^\W\d_]{4,}", said)}
-        self.brand = any(w.lower() in said_words for d in self.manuals() for w in re.findall(r"[^\W\d_]{4,}", re.sub(r"\.\w{2,5}$", "", d["name"])))
-        return [w for w in ws if not self._places(w, list(self.docs.values())) and not any(squash(w) in squash(d["name"]) for d in self.docs.values())]
+        self.brand = any(w.lower() in said_words for d in self.manuals() for w in re.findall(r"[^\W\d_]{4,}", re.sub(r"\.\w{2,5}$", "", d["name"]) + " " + d["item"].get("brand", "")))
+        return [w for w in ws if not self._places(w, list(self.docs.values())) and not any(squash(w) in squash(d["name"] + " " + self.tags(d)) for d in self.docs.values())]
 
     def _is_product(self, w):
         """這個字是不是某一本手冊的產品（寫在檔名或封面上），或某一章就是在講它。"""
@@ -151,11 +151,17 @@ class Desk:
         return self.chap[i]
 
     # ---- 文件
+    @staticmethod
+    def tags(d):
+        """管理員填的牌子和型號（可以好幾個）。"""
+        return " ".join(x for x in (d["item"].get("brand"), ", ".join(docs.models_of(d["item"]))) if x) if d["kind"] in ("pdf", "docx") else ""
+
     def cover(self, d):
         pages = self.ix["pages"].get(d["id"], {}).get("lines") or {}
         ls = [l[0] for p in (1, 2) for l in pages.get(p, [])]
         t = " ".join(ls) or " ".join(c["text"] for c in self.ix["chunks"] if c["doc_id"] == d["id"])[:400]
-        return " ".join(t.split()[:22])[:170]
+        tags = self.tags(d)
+        return (f"{tags} — " if tags else "") + " ".join(t.split()[:22])[:170]
 
     def listing(self, ds):
         return "\n".join(f"- {d['name']}" + (f" ({len(d['labels'])} pages)" if d["kind"] == "pdf" else "") + (f": {c}" if (c := self.cover(d)) else "") for d in ds)
@@ -471,7 +477,8 @@ class Desk:
         for g in groups:
             names = [re.split(r"[_\s]+", stem(d)) for d, _, _ in g]
             same = [w for w in names[0] if all(w in n for n in names)] or names[0]
-            out.setdefault(" ".join(same)[:80], set()).update(d["id"] for d, _, _ in g)
+            tags = list(dict.fromkeys(t for d, _, _ in g if (t := self.tags(d))))          # 管理員有填牌子和型號，就用它當名字
+            out.setdefault((" / ".join(tags) or " ".join(same))[:80], set()).update(d["id"] for d, _, _ in g)
         return out
 
     def choices(self, opts):

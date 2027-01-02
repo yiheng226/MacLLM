@@ -82,6 +82,7 @@ B = [
  ("M57",R59_["when"][1],"先講解決方法、先問是哪一台、「答案不對」：加了表格和頁碼的改動之後",MAC,THINK2,"03fe637","是（兩個視窗：管理員和 bob）",True,None,None,"合併前確認沒改壞。每一題的回答見「解決方法(M57)」"),
  ("M58","2027-01-01 23:17","出圖全面測試、描述與連結：加了表格和頁碼的改動之後",MAC,THINK2,"93fb8e9","是",True,None,None,"合併前確認沒改壞。之後只改送出答案前的確認，沒動到找圖片的部分，所以沒有重跑"),
  ("M59",R59_["when"][2],"只重測跟最後一個修改有關的題目（沒說哪一台、用號碼查機器、操作、舊換新、保養）",MAC,THINK2,"03fe637","是",True,None,None,"最後修改：只列出其中兩台時也要先問是哪一台。每一題的回答見「自己查(M59)」"),
+ ("M60","2027-01-02 15:10","加檔案（一次很多個、拖進視窗、牌子和型號）、加連結放檔案路徑、視窗按 Cancel 才關、拿掉從表格匯入",CLOUD,"沒有用真的模型（這一批只測畫面操作，不問 AI）","9f31e3c","否（無畫面瀏覽器，有截圖）",True,None,None,"使用者說這次不用測 AI 回答"),
  ("M14","2026-11-28 17:50","只有描述的圖能不能被叫出來、連結（網址＋描述）能不能被叫出來",MAC,"回答 phi4-mini、找資料 nomic-embed-text","f50ce5e","是",True,None,None,"跑全部測試 M12 的第三段。第一次跑發現：Mac 上的 Python 猜不出只有幾列的 CSV 用什麼分隔，整張讀不了；改成看表頭決定後重跑"),
 ]
 import json as _j0
@@ -374,6 +375,9 @@ for c in R42["fix"]["checks"]:
 for kind in dict.fromkeys(x["kind"] for x in R42["fix"]["solve"]):
     rs = [x for x in R42["fix"]["solve"] if x["kind"] == kind]; n_ = sum(x["ok"] for x in rs)
     add("M42", "先講解決方法", f"{kind} {len(rs)} 題", "全對（沒說型號的要 6 台列齊）", f"{n_} / {len(rs)} 題對", P if n_ == len(rs) else F, "見「解決方法(M42)」")
+# M60：加檔案、加連結
+for c in _j9.load(open("/home/claude/macllm/測試報告/結果/M60_加檔案.json"))["checks"]:
+    add("M60", "畫面操作", c["name"], "通過", "通過" if c["ok"] else "沒通過", P if c["ok"] else F, "" if c["ok"] else c["extra"])
 # M56～M59：表格、頁碼、清單、數量
 for b_, key_ in (("M56", "self"), ("M59", "last")):
     for c in R59_[key_]["checks"]:

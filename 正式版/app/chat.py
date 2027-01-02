@@ -187,7 +187,7 @@ def expand(q, groups):
 
 
 def _model_hit(model, text):
-    return bool(model) and re.search(r"(?<![A-Za-z0-9])" + re.escape(model) + r"(?![A-Za-z0-9])", text, re.I) is not None
+    return any(re.search(r"(?<![A-Za-z0-9])" + re.escape(m) + r"(?![A-Za-z0-9])", text, re.I) for m in docs.models_of({"model": model}))
 
 
 def _item_view(c, d, how):
