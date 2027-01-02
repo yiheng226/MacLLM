@@ -150,7 +150,7 @@ def _store_chunks(ver_id, doc_id, lst):
             [(ver_id, doc_id, c["idx"], c["title"], c["text"], json.dumps(c["pages"]), json.dumps({str(p): r for p, r in c["rects"].items()}), c["words"]) for c in lst])
 
 
-def commit_pdf(token, replace_id=None, background=True, folder_id=None):
+def commit_pdf(token, replace_id=None, background=True, folder_id=None, brand_model=None):
     """管理員看過檢查結果之後，開始處理。怎麼切由檢查結果決定。回傳文件編號。"""
     item = PENDING.get(token)
     if not item:
@@ -160,7 +160,7 @@ def commit_pdf(token, replace_id=None, background=True, folder_id=None):
     if not cut:
         raise ValueError("No text can be read from this PDF. It may be a scan.")
     doc_id, ver_id, ver = _new_version(replace_id, item["name"], "pdf", folder_id, cut=cut, pages=doc.an["pages"],
-                                       labels=json.dumps([pg["label"] for pg in doc.pages]), page_sizes=json.dumps([[pg["w"], pg["h"]] for pg in doc.pages]), params=json.dumps(doc.params))
+                                       labels=json.dumps([pg["label"] for pg in doc.pages]), page_sizes=json.dumps([[pg["w"], pg["h"]] for pg in doc.pages]), params=json.dumps(doc.params), item=doc_item(brand_model, replace_id))
     PENDING.pop(token, None)
     path = db.DATA / "files" / f"doc{doc_id}_v{ver}.pdf"
     path.write_bytes(item["data"])
@@ -178,14 +178,14 @@ def commit_pdf(token, replace_id=None, background=True, folder_id=None):
     return doc_id
 
 
-def commit_word(data, name, replace_id=None, background=True, folder_id=None):
+def commit_word(data, name, replace_id=None, background=True, folder_id=None, brand_model=None):
     """Word：直接讀文字、自動決定切法後開始處理。回傳文件編號。沒有讀到任何文字時不建立文件。"""
     s = db.settings()
     chunks, cut = word.cut(word.read(data), s["fxSize"], s["fxOver"], s["maxWords"])
     if not chunks:
         raise ValueError("No text could be read from this file.")
     doc_id, ver_id, ver = _new_version(replace_id, name, "docx", folder_id, cut=cut, pages=None, labels="[]", page_sizes="[]",
-                                       params=json.dumps({"fx_size": s["fxSize"], "fx_over": s["fxOver"], "max_words": s["maxWords"]}))
+                                       params=json.dumps({"fx_size": s["fxSize"], "fx_over": s["fxOver"], "max_words": s["maxWords"]}), item=doc_item(brand_model, replace_id))
     path = db.DATA / "files" / f"doc{doc_id}_v{ver}.docx"
     path.write_bytes(data)
     db.ex("UPDATE versions SET path = ? WHERE id = ?", (str(path), ver_id))
@@ -210,23 +210,23 @@ def clean_item(item):
     return {k: str(item.get(k) or "").strip()[:200] for k in ITEM_FIELDS if str(item.get(k) or "").strip()}
 
 
-def model_owner(model, except_doc=None):
-    """這個型號已經用在哪一張圖（不分大小寫）。回傳那張圖的名字，沒有就回傳 None。"""
-    if not model:
-        return None
-    for d in db.q("SELECT d.id, d.name, v.item FROM docs d JOIN versions v ON v.id = COALESCE(d.active_ver, (SELECT MAX(id) FROM versions WHERE doc_id = d.id)) WHERE d.kind = 'img'"):
-        if d["id"] != except_doc and (json.loads(d["item"] or "{}").get("model") or "").strip().lower() == model.strip().lower():
-            return d["name"]
-    return None
+def models_of(item):
+    """Model 可以填好幾個，用逗號分開：一份檔案常常是好幾台共用的。"""
+    return [m for m in (x.strip() for x in re.split(r"[,，、;；\n]", (item or {}).get("model") or "")) if m]
 
 
-def check_item(item, caption, except_doc=None):
-    """照片必填之外，牌子、型號、描述至少要有一個，不然沒有任何東西可以拿來找到這張圖。型號不能和別張圖重複。"""
+def doc_item(item, replace_id=None):
+    """PDF 和 Word 的牌子、型號。取代檔案時沒有另外給，就沿用原本的。"""
+    if item is None and replace_id:
+        old = db.one("SELECT v.item FROM docs d JOIN versions v ON v.id = d.active_ver WHERE d.id = ?", (replace_id,))
+        item = json.loads(old["item"] or "{}") if old else {}
+    return json.dumps({k: v for k, v in clean_item(item).items() if k in ("brand", "model")})
+
+
+def check_item(item, caption):
+    """照片必填之外，牌子、型號、描述至少要有一個，不然沒有任何東西可以拿來找到這張圖。"""
     if not (item.get("brand") or item.get("model") or (caption or "").strip()):
         raise ValueError("Fill in at least one of Brand, Model or Description.")
-    owner = model_owner(item.get("model"), except_doc)
-    if owner:
-        raise ValueError(f"Model {item['model']} is already used by {owner}.")
 
 
 def image_text(item, caption):
@@ -239,7 +239,7 @@ def image_text(item, caption):
 
 def commit_image(data, name, caption, ext, replace_id=None, background=True, folder_id=None, item=None):
     item, caption = clean_item(item), (caption or "").strip()
-    check_item(item, caption, replace_id)
+    check_item(item, caption)
     doc_id, ver_id, ver = _new_version(replace_id, name, "img", folder_id, cut=None, pages=1, caption=caption, labels="[]", page_sizes="[]", item=json.dumps(item))
     path = db.DATA / "files" / f"doc{doc_id}_v{ver}.{ext}"
     path.write_bytes(data)
@@ -256,11 +256,11 @@ def commit_image(data, name, caption, ext, replace_id=None, background=True, fol
     return doc_id
 
 
-# ---------------------------------------------------------------- 連結（客戶自己放的資料庫網址）：只有網址和描述，靠描述被找到
+# ---------------------------------------------------------------- 連結（網址，或電腦、公用資料夾裡的路徑）：只有位置和描述，靠描述被找到
 def check_link(url, caption):
-    url, caption = (url or "").strip(), (caption or "").strip()
-    if not re.match(r"^https?://[^\s]+$", url, re.I):
-        raise ValueError("The link must start with http:// or https://.")
+    url, caption = re.sub(r"\s+", " ", url or "").strip().strip('"').strip(), (caption or "").strip()      # Windows「複製路徑」會在前後加引號
+    if not url:
+        raise ValueError("Enter a link or a file path.")
     if not caption:
         raise ValueError("Links need a description.")
     return url[:2000], caption[:2000]
@@ -298,17 +298,20 @@ def commit_link(url, caption, replace_id=None, background=True, folder_id=None):
 def edit_item(doc_id, item, caption, background=True):
     """不用重新上傳照片，直接改品項資料和描述：改目前這一版的文字，重做比對。"""
     d = db.one("SELECT d.kind, d.folder_id, v.id AS ver_id, v.status FROM docs d JOIN versions v ON v.id = d.active_ver WHERE d.id = ?", (doc_id,))
-    if not d or d["kind"] not in ("img", "link"):
-        raise ValueError("No such image or link.")
+    if not d:
+        raise ValueError("No such file.")
     if d["status"] == "processing":
         raise ValueError("This file is still being processed. Try again when it has finished.")
+    if d["kind"] in ("pdf", "docx"):      # 牌子和型號不在內文裡，改了不用重新處理
+        db.ex("UPDATE versions SET item = ? WHERE id = ?", (doc_item(item or {}), d["ver_id"]))
+        return rebuild_index()
     if d["kind"] == "link":       # 連結只有網址和描述；名稱跟著描述改
         url, caption = check_link((item or {}).get("url"), caption)
         item, text = {"url": url}, caption
         db.ex("UPDATE docs SET name = ? WHERE id = ?", (link_name(caption, d["folder_id"], f"d:{doc_id}"), doc_id))
     else:
         item, caption = clean_item(item), (caption or "").strip()
-        check_item(item, caption, doc_id)
+        check_item(item, caption)
         text = image_text(item, caption)
     db.ex("UPDATE versions SET item = ?, caption = ?, status = 'processing', progress = 20 WHERE id = ?", (json.dumps(item), caption, d["ver_id"]))
     db.ex("DELETE FROM embeddings WHERE chunk_id IN (SELECT id FROM chunks WHERE ver_id = ?)", (d["ver_id"],))

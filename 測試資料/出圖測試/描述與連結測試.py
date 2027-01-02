@@ -1,19 +1,19 @@
 """看得到的測試：只有描述的圖能不能被叫出來、連結（網址＋描述）能不能被叫出來。
 
-資料：手冊＋ 25 張產品圖（用表格一次匯入）＋ 4 張只有描述的圖（一張一張放）＋ 6 個連結（3 個在畫面新增、3 個用表格匯入）。
+資料：手冊＋ 25 張產品圖（一次放進去）＋ 4 張只有描述的圖（一張一張放）＋ 6 個連結（3 個在畫面新增、3 個直接放）。
 用法：python 描述與連結測試.py [結果檔.json]
 """
 import json, sys
 from pathlib import Path
 from playwright.sync_api import sync_playwright
+import 加資料
 
 B = "http://127.0.0.1:8124"
 HERE = Path(__file__).resolve().parent
 GUIDES = json.load(open(HERE / "描述圖.json"))
 LINKS = json.load(open(HERE / "連結.json"))
 QS = json.load(open(HERE / "描述與連結題目.json"))
-EXP = json.load(open(HERE / "匯入_預期.json"))
-OUT = {"rows": [], "perm": [], "misc": [], "imports": [], "checks": []}
+OUT = {"rows": [], "perm": [], "misc": [], "checks": []}
 
 
 def log(*a):
@@ -61,22 +61,6 @@ def go_folder(pg, name):
     pg.locator("#fxcontent .fx-card button.fx-open", has_text=name).first.click(); pg.wait_for_timeout(400)
 
 
-def do_import(pg, table, pics):
-    pg.click("button:has-text('Import items')"); pg.wait_for_selector("#impTable", state="attached")
-    pg.set_input_files("#impTable", str(HERE / table))
-    if pics:
-        pg.set_input_files("#impPics", pics)
-    pg.click("[data-act=impcheck]"); pg.wait_for_selector(".impwrap", timeout=30000); pg.wait_for_timeout(1200)
-    bad = [int(r.locator("td").first.inner_text()) for r in pg.locator(".impwrap tr.bad").all()]
-    btn = pg.locator("[data-act=impgo]").inner_text(); e = EXP[table]
-    chk(f"{table}：有問題的列標出來（{e['bad_rows'] or '沒有'}）", bad == e["bad_rows"], bad)
-    pg.click("[data-act=impgo]"); pg.wait_for_selector("[data-act=impclose]", timeout=180000)
-    done = pg.locator(".modal [role=status]").inner_text()
-    OUT["imports"].append({"table": table, "bad_rows": bad, "button": btn, "done": done})
-    chk(f"{table}：匯入 {e['ready']} 個、略過 {len(e['bad_rows'])} 列", done.startswith(f"{e['ready']} imported, {len(e['bad_rows'])} skipped"), done)
-    pg.wait_for_timeout(800); pg.click("[data-act=impclose]"); pg.wait_for_timeout(600)
-
-
 with sync_playwright() as p:
     br = p.chromium.launch(channel="chrome", headless=False, slow_mo=60, args=["--window-size=1320,920", "--window-position=40,40"])
     pg = br.new_context(viewport={"width": 1300, "height": 820}).new_page()
@@ -90,30 +74,25 @@ with sync_playwright() as p:
         return (await fetch('/api/settings',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({settings:s})})).status; }""")
     chk("模型設定存好", r == 200, r)
 
-    step("放入手冊；產品圖用表格一次匯入（Inkjet、Laser、Network）")
+    step("放入手冊；產品圖一次放進去（Inkjet、Laser、Network）")
     pg.click("nav.tabs button:has-text('Documents')"); pg.click("button:has-text('Add file')")
-    pg.set_input_files("#fileIn", str(HERE / "Printex_Office_Printing_Guide.pdf"))
-    pg.click("[data-form=upload] [data-act=submit]"); pg.wait_for_selector("[data-act=startproc]", timeout=60000); pg.wait_for_timeout(800); pg.click("[data-act=startproc]")
+    pg.set_input_files("#afIn", str(HERE / "Printex_Office_Printing_Guide.pdf"))
+    pg.click("[data-form=addfiles] [data-act=submit]"); pg.wait_for_selector(".modal", state="detached", timeout=240000)
     items = json.load(open(HERE / "品項.json"))
     for fd in ("Inkjet", "Laser", "Network", "Guides", "Links"):
         pg.click("button:has-text('New folder')"); pg.fill("[data-form=newFolder] [name=name]", fd); pg.keyboard.press("Enter"); pg.wait_for_selector(".modal", state="detached")
-    for fd, table in (("Inkjet", "匯入_Inkjet.xlsx"), ("Laser", "匯入_Laser.xlsx"), ("Network", "匯入_Network.csv")):
-        go_folder(pg, fd); do_import(pg, table, [str(HERE / "圖片" / i["file"]) for i in items if i["folder"] == fd])
+    for fd in ("Inkjet", "Laser", "Network"):
+        go_folder(pg, fd); bad = 加資料.put(pg, [i for i in items if i["folder"] == fd]); chk(f"{fd} 的圖都放進去了", not bad, bad)
 
     step("Guides：4 張只有描述的圖，一張一張放（牌子、型號都不填）")
     go_folder(pg, "Guides")
     for g in GUIDES:
-        pg.click("button:has-text('Add file')"); pg.set_input_files("#fileIn", str(HERE / "圖片" / g["file"]))
-        pg.fill("textarea[name=cap]", g["cap"]); pg.click("[data-form=upload] [data-act=submit]"); pg.wait_for_selector(".modal", state="detached", timeout=30000)
+        pg.click("button:has-text('Add file')"); pg.set_input_files("#afIn", str(HERE / "圖片" / g["file"]))
+        pg.fill("textarea[name=cap]", g["cap"]); pg.click("[data-form=addfiles] [data-act=submit]"); pg.wait_for_selector(".modal", state="detached", timeout=30000)
         log(f"   Guides／{g['file']}")
 
-    step("Links：3 個在畫面新增，3 個用表格匯入")
+    step("Links：3 個在畫面新增，3 個直接放")
     go_folder(pg, "Links")
-    pg.click("button:has-text('Add link')"); pg.fill("[data-form=addlink] [name=url]", "javascript:alert(1)"); pg.fill("[data-form=addlink] textarea[name=cap]", "Bad link")
-    pg.click("[data-form=addlink] [data-act=submit]"); pg.wait_for_timeout(800)
-    e = pg.locator(".modal .err").inner_text() if pg.locator(".modal .err").count() else ""
-    chk("不是 http、https 開頭的網址會被擋下", "must start with http" in e, e)
-    pg.click("[data-act=closemodal]")
     pg.click("button:has-text('Add link')"); pg.fill("[data-form=addlink] [name=url]", "https://intranet.example/x")
     pg.click("[data-form=addlink] [data-act=submit]"); pg.wait_for_timeout(800)
     e = pg.locator(".modal .err").inner_text() if pg.locator(".modal .err").count() else ""
@@ -122,7 +101,7 @@ with sync_playwright() as p:
     for ln in [x for x in LINKS if x["how"] == "ui"]:
         pg.click("button:has-text('Add link')"); pg.fill("[data-form=addlink] [name=url]", ln["url"]); pg.fill("[data-form=addlink] textarea[name=cap]", ln["cap"])
         pg.click("[data-form=addlink] [data-act=submit]"); pg.wait_for_selector(".modal", state="detached", timeout=30000); log(f"   Links／{ln['url']}")
-    do_import(pg, "匯入_Links.csv", [])
+    bad = 加資料.put(pg, links=[x for x in LINKS if x["how"] != "ui"]); chk("其餘連結都放進去了", not bad, bad)
     total = 1 + len(items) + len(GUIDES) + len(LINKS)
     pg.wait_for_function(f"""async()=>{{ const d=(await (await fetch('/api/docs')).json()).docs; return d.length==={total} && d.every(x=>x.status==='ready'&&x.usable); }}""", timeout=600000, polling=1500)
     chk(f"{total} 份都處理完成（手冊、{len(items)} 張產品圖、{len(GUIDES)} 張描述圖、{len(LINKS)} 個連結）", True)

@@ -42,8 +42,7 @@ with sync_playwright() as p:
     model(pg, MODELS[0]); pg.click("nav.tabs button:has-text('Documents')")
     files = sorted(M.glob("*.pdf"), key=lambda f: f.stat().st_size)
     for f in files:
-        pg.click("button:has-text('Add file')"); pg.set_input_files("#fileIn", str(f)); pg.click("[data-form=upload] [data-act=submit]")
-        pg.wait_for_selector("[data-act=startproc]", timeout=240000); pg.wait_for_timeout(400); pg.click("[data-act=startproc]"); pg.wait_for_selector(".modal", state="detached", timeout=60000); log("放進", f.name)
+        pg.click("button:has-text('Add file')"); pg.set_input_files("#afIn", str(f)); pg.click("[data-form=addfiles] [data-act=submit]"); pg.wait_for_selector(".modal", state="detached", timeout=240000); log("放進", f.name)
     pg.wait_for_function(f"async()=>{{const d=(await (await fetch('/api/docs')).json()).docs;return d.length==={len(files)}&&d.every(x=>x.usable&&x.status==='ready')}}", timeout=600000, polling=2000)
     chk(f"{len(files)} 本手冊都處理完成（包含以前會被當成掃描檔拒收的三本）", True); pg.wait_for_timeout(500); pg.screenshot(path=str(SHOT / "手冊.png"))
     pg.click("nav.tabs button:has-text('Ask')")

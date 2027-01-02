@@ -58,22 +58,6 @@ for model, ports, name in SWITCH:
     items.append({"file": fn, "folder": "Network", "cap": f"Wiring diagram of the {model} rear panel: which cable goes into which port, the uplink port, and where the power cable goes."})
 json.dump(items, open(HERE / "品項.json", "w"), ensure_ascii=False, indent=1)
 
-# ---- 一次匯入用的表格：Laser 用 .xlsx、Network 用 .csv，各故意放幾列有問題的
-COLS = ["File", "Brand", "Model", "Description", "Group", "Category", "Item name", "Item code", "Weight", "Unit", "Color"]
-KEYS = ["file", "brand", "model", "cap", "group", "category", "item_name", "item_code", "weight", "unit", "color"]
-row = lambda it: [it.get(k, "") for k in KEYS]
-laser = [row(i) for i in items if i["folder"] == "Laser"] + [["PX-9999.png", "Printex", "PX-9999", "A printer whose picture was not chosen", "", "Printer", "", "", "", "", ""]]
-network = [row(i) for i in items if i["folder"] == "Network"] + [["NS-8.png", "NetLink", "NS-8", "Same model again", "", "Network", "", "", "", "", ""], ["NS-16.png", "", "", "", "", "", "", "", "", "", ""]]
-from openpyxl import Workbook
-wb = Workbook(); ws = wb.active; ws.title = "Items"; ws.append(COLS)
-for r in laser: ws.append(r)
-wb.save(HERE / "匯入_Laser.xlsx")
-import csv
-with open(HERE / "匯入_Network.csv", "w", newline="", encoding="utf-8-sig") as fh:
-    w = csv.writer(fh); w.writerow(COLS); w.writerows(network)
-IMPORT_EXPECT = {"匯入_Laser.xlsx": {"ready": 6, "bad_rows": [8]}, "匯入_Network.csv": {"ready": 4, "bad_rows": [6, 7]}}
-json.dump(IMPORT_EXPECT, open(HERE / "匯入_預期.json", "w"), ensure_ascii=False, indent=1)
-
 # ---- 手冊
 P = [("1 Safety and operating conditions", "Place the printers on a flat, stable surface away from direct sunlight. The operating temperature range for all printers is 10 to 32 degrees Celsius with 20 to 80 percent relative humidity. Do not block the ventilation openings. Keep ink and toner cartridges out of reach of children.")]
 for model, ink, name, desc, ppm, sizes, sheets in INKJET:
@@ -189,27 +173,11 @@ LINKS = [
  ("ui", "https://intranet.example/drivers/windows", "Driver download page for Windows computers"),
  ("ui", "https://intranet.example/drivers/mac", "Driver download page for Mac computers"),
  ("ui", "https://intranet.example/warranty", "Warranty claim form: send a claim for a broken printer that is still under warranty"),
- ("table", "https://intranet.example/prices", "Price list for ink and toner cartridges"),
- ("table", "https://intranet.example/service", "Service centre contacts: phone numbers, email addresses and opening hours"),
- ("table", "https://intranet.example/order", "Order form for new consumables and spare parts"),
+ ("put", "https://intranet.example/prices", "Price list for ink and toner cartridges"),
+ ("put", "https://intranet.example/service", "Service centre contacts: phone numbers, email addresses and opening hours"),
+ ("put", "https://intranet.example/order", "Order form for new consumables and spare parts"),
 ]
 json.dump([{"how": h, "url": u, "cap": c} for h, u, c in LINKS], open(HERE / "連結.json", "w"), ensure_ascii=False, indent=1)
-with open(HERE / "匯入_Links.csv", "w", newline="", encoding="utf-8-sig") as fh:
-    w = csv.writer(fh); w.writerow(["File", "Link", "Description"])
-    w.writerows([["", u, c] for h, u, c in LINKS if h == "table"] + [["", "ftp://intranet.example/old", "Old file server"]])
-inkjet = [row(i) for i in items if i["folder"] == "Inkjet"]
-wb2 = Workbook(); ws2 = wb2.active; ws2.append(COLS)
-for r in inkjet: ws2.append(r)
-wb2.save(HERE / "匯入_Inkjet.xlsx")
-with open(HERE / "匯入_Guides.csv", "w", newline="", encoding="utf-8-sig") as fh:
-    w = csv.writer(fh); w.writerow(["File", "Description"]); w.writerows([[fn, cap] for fn, cap in GUIDES])
-with open(HERE / "匯入_全部連結.csv", "w", newline="", encoding="utf-8-sig") as fh:
-    w = csv.writer(fh); w.writerow(["File", "Link", "Description"]); w.writerows([["", u, c] for h, u, c in LINKS])
-IMPORT_EXPECT["匯入_Guides.csv"] = {"ready": 4, "bad_rows": []}
-IMPORT_EXPECT["匯入_全部連結.csv"] = {"ready": 6, "bad_rows": []}
-IMPORT_EXPECT["匯入_Links.csv"] = {"ready": 3, "bad_rows": [5]}
-IMPORT_EXPECT["匯入_Inkjet.xlsx"] = {"ready": 15, "bad_rows": []}
-json.dump(IMPORT_EXPECT, open(HERE / "匯入_預期.json", "w"), ensure_ascii=False, indent=1)
 G = lambda n: n + ".png"
 WIN, MAC = "Driver download page for Windows computers", "Driver download page for Mac computers"
 WAR, PRICE = "Warranty claim form: send a claim for a broken printer that is still under warranty", "Price list for ink and toner cartridges"

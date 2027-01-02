@@ -1,6 +1,6 @@
 """盲測：用 gemma4 出的題目（盲測題目.json）打分數。這批題目不拿來調整程式。
 
-資料：手冊＋ 25 張產品圖＋ 4 張只有描述的圖＋ 6 個連結（全部用表格一次匯入）。每題開新對話，在畫面上問。
+資料：手冊＋ 25 張產品圖＋ 4 張只有描述的圖＋ 6 個連結（全部一次放進去）。每題開新對話，在畫面上問。
 判斷：
 - 圖：該出的那張有出（或在「哪一款」的候選裡）＝ 有找到；只出那一張＝ 剛好；出了別的、沒有它＝ 出錯；什麼都沒有＝ 沒出。
 - 連結：該出的那個在相關連結裡＝ 有找到；只有它＝ 剛好。
@@ -10,6 +10,8 @@
 import json, sys
 from pathlib import Path
 from playwright.sync_api import sync_playwright
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / '出圖測試'))
+import 加資料
 
 B = "http://127.0.0.1:8124"
 HERE = Path(__file__).resolve().parent
@@ -41,17 +43,6 @@ def go_folder(pg, name):
     pg.locator("#fxcontent .fx-card button.fx-open", has_text=name).first.click(); pg.wait_for_timeout(400)
 
 
-def do_import(pg, table, pics):
-    pg.click("button:has-text('Import items')"); pg.wait_for_selector("#impTable", state="attached")
-    pg.set_input_files("#impTable", str(SRC / table))
-    if pics:
-        pg.set_input_files("#impPics", pics)
-    pg.click("[data-act=impcheck]"); pg.wait_for_selector(".impwrap", timeout=30000); pg.wait_for_timeout(600)
-    pg.click("[data-act=impgo]"); pg.wait_for_selector("[data-act=impclose]", timeout=180000)
-    log(f"   {table}：{pg.locator('.modal [role=status]').inner_text()}")
-    pg.click("[data-act=impclose]"); pg.wait_for_timeout(500)
-
-
 def grade(x, m):
     imgs = m["items"] + m["choices"]
     if x["kind"] == "不相干":
@@ -70,21 +61,21 @@ with sync_playwright() as p:
     br = p.chromium.launch(channel="chrome", headless=False, slow_mo=40, args=["--window-size=1320,920", "--window-position=40,40"])
     pg = br.new_context(viewport={"width": 1300, "height": 820}).new_page()
     errs = []; pg.on("pageerror", lambda e: errs.append(str(e)))
-    log("\n▶ 設定管理員、模型，放入手冊；圖和連結全部用表格一次匯入")
+    log("\n▶ 設定管理員、模型，放入手冊；圖和連結全部一次放進去")
     pg.goto(B); pg.wait_for_selector("[data-form=setup]")
     pg.fill("[data-form=setup] [name=username]", "admin"); pg.fill("[data-form=setup] [name=name]", "Admin"); pg.fill("[data-form=setup] [name=password]", "Passw0rd!x")
     pg.click("[data-form=setup] [data-act=submit]"); pg.wait_for_selector("nav.tabs")
     pg.evaluate("""async()=>{ const s=(await (await fetch('/api/settings')).json()).settings; s.chatModel='gemma4:e4b'; s.embModel='nomic-embed-text:latest';
         await fetch('/api/settings',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({settings:s})}); }""")
     pg.click("nav.tabs button:has-text('Documents')"); pg.click("button:has-text('Add file')")
-    pg.set_input_files("#fileIn", str(SRC / "Printex_Office_Printing_Guide.pdf"))
-    pg.click("[data-form=upload] [data-act=submit]"); pg.wait_for_selector("[data-act=startproc]", timeout=60000); pg.wait_for_timeout(500); pg.click("[data-act=startproc]")
+    pg.set_input_files("#afIn", str(SRC / "Printex_Office_Printing_Guide.pdf"))
+    pg.click("[data-form=addfiles] [data-act=submit]"); pg.wait_for_selector(".modal", state="detached", timeout=240000)
     for fd in ("Inkjet", "Laser", "Network", "Guides", "Links"):
         pg.click("button:has-text('New folder')"); pg.fill("[data-form=newFolder] [name=name]", fd); pg.keyboard.press("Enter"); pg.wait_for_selector(".modal", state="detached")
-    for fd, table in (("Inkjet", "匯入_Inkjet.xlsx"), ("Laser", "匯入_Laser.xlsx"), ("Network", "匯入_Network.csv")):
-        go_folder(pg, fd); do_import(pg, table, [str(SRC / "圖片" / i["file"]) for i in ITEMS if i["folder"] == fd])
-    go_folder(pg, "Guides"); do_import(pg, "匯入_Guides.csv", [str(SRC / "圖片" / g["file"]) for g in json.load(open(SRC / "描述圖.json"))])
-    go_folder(pg, "Links"); do_import(pg, "匯入_全部連結.csv", [])
+    for fd in ("Inkjet", "Laser", "Network"):
+        go_folder(pg, fd); 加資料.put(pg, [i for i in ITEMS if i["folder"] == fd])
+    go_folder(pg, "Guides"); 加資料.put(pg, json.load(open(SRC / "描述圖.json")))
+    go_folder(pg, "Links"); 加資料.put(pg, links=json.load(open(SRC / "連結.json")))
     pg.wait_for_function("""async()=>{ const d=(await (await fetch('/api/docs')).json()).docs; return d.length===36 && d.every(x=>x.status==='ready'&&x.usable); }""", timeout=600000, polling=1500)
     chk("36 份都處理完成", True)
 

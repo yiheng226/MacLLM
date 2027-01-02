@@ -3,6 +3,8 @@
 import json, sys, time
 from pathlib import Path
 from playwright.sync_api import sync_playwright
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / '測試資料' / '出圖測試'))
+import 加資料
 B = "http://127.0.0.1:8140"
 SRC = Path(__file__).resolve().parent.parent / "測試資料" / "出圖測試"
 OUT = Path(sys.argv[1]); OUT.mkdir(parents=True, exist_ok=True)
@@ -62,45 +64,31 @@ with sync_playwright() as p:
         if fd == "Inkjet": shot(pg, "06_newfolder", ["[data-form=newFolder] [name=name]", "[data-form=newFolder] [data-act=submit]"])
         pg.keyboard.press("Enter"); pg.wait_for_selector(".modal", state="detached")
     pg.click("button:has-text('Add file')"); pg.wait_for_timeout(300)
-    pg.set_input_files("#fileIn", str(SRC / "Printex_Office_Printing_Guide.pdf")); pg.wait_for_timeout(400)
-    shot(pg, "05_addfile", ["#fileIn >> xpath=..", "[data-form=upload] [data-act=submit]"])
-    pg.click("[data-form=upload] [data-act=submit]"); pg.wait_for_selector("[data-act=startproc]", timeout=60000); pg.wait_for_timeout(700)
-    shot(pg, "05_analysis", ["[data-act=startproc]"])
-    pg.click("[data-act=startproc]"); pg.wait_for_timeout(2500)
+    pg.set_input_files("#afIn", [str(SRC / "Printex_Office_Printing_Guide.pdf"), str(SRC.parent / "Operating_Instructions.pdf")]); pg.wait_for_timeout(400)
+    shot(pg, "05_addfile", ["#afdrop", ".aflist", "[name=it_brand]", "[name=it_model]", "[data-form=addfiles] [data-act=submit]"])
+    pg.locator(".aflist li", has_text="Operating").locator("[data-act=afdel]").click()      # 後面的步驟只用第一本
+    pg.click("[data-form=addfiles] [data-act=submit]"); pg.wait_for_selector(".modal", state="detached", timeout=60000); pg.wait_for_timeout(2500)
     shot(pg, "05_docs", ["#fxcontent"], numbered=False)
     if STAGE < 3: print("錯誤", errs); sys.exit()
     # ---- 一張一張加圖
     folder(pg, "Inkjet")
     it = ITEMS[0]
-    pg.click("button:has-text('Add file')"); pg.set_input_files("#fileIn", str(SRC / "圖片" / it["file"])); pg.wait_for_timeout(400)
+    pg.click("button:has-text('Add file')"); pg.set_input_files("#afIn", str(SRC / "圖片" / it["file"])); pg.wait_for_timeout(400)
     pg.fill("[name=it_brand]", it["brand"]); pg.fill("[name=it_model]", it["model"]); pg.fill("textarea[name=cap]", it["cap"])
     pg.wait_for_timeout(300)
-    shot(pg, "07_addpic", ["#fileIn >> xpath=..", "[name=it_brand]", "[name=it_model]", "textarea[name=cap]", ".itmore summary", "[data-form=upload] [data-act=submit]"])
+    shot(pg, "07_addpic", ["#afdrop", "[name=it_brand]", "[name=it_model]", "textarea[name=cap]", ".itmore summary", "[data-form=addfiles] [data-act=submit]"])
     pg.click(".itmore summary"); pg.fill("[name=it_category]", it["category"]); pg.fill("[name=it_item_name]", it["item_name"]); pg.wait_for_timeout(300)
-    pg.click("[data-form=upload] [data-act=submit]"); pg.wait_for_selector(".modal", state="detached", timeout=30000)
-    # ---- 用表格一次匯入：Inkjet 其餘、Laser、Network、Guides、Links
-    def imp(fd, table, pics, shoot_it=False):
-        folder(pg, fd)
-        pg.click("button:has-text('Import items')"); pg.wait_for_selector("#impTable", state="attached"); pg.wait_for_timeout(300)
-        if shoot_it: shot(pg, "08_import1", ["a[href*='template']", "#impTable >> xpath=..", "#impPics >> xpath=.."])
-        pg.set_input_files("#impTable", str(SRC / table))
-        if pics: pg.set_input_files("#impPics", pics)
-        pg.wait_for_timeout(300); pg.click("[data-act=impcheck]"); pg.wait_for_selector(".impwrap", timeout=30000); pg.wait_for_timeout(600)
-        if shoot_it: shot(pg, "08_import2", [".impwrap", "[data-act=impgo]"])
-        pg.click("[data-act=impgo]"); pg.wait_for_selector("[data-act=impclose]", timeout=180000); pg.wait_for_timeout(300)
-        if shoot_it: shot(pg, "08_import3", [".modal [role=status]"])
-        pg.click("[data-act=impclose]"); pg.wait_for_timeout(400)
-    imp("Laser", "匯入_Laser.xlsx", [str(SRC / "圖片" / i["file"]) for i in ITEMS if i["folder"] == "Laser"], True)
-    imp("Inkjet", "匯入_Inkjet.xlsx", [str(SRC / "圖片" / i["file"]) for i in ITEMS if i["folder"] == "Inkjet" and i["file"] != it["file"]])
-    imp("Network", "匯入_Network.csv", [str(SRC / "圖片" / i["file"]) for i in ITEMS if i["folder"] == "Network"])
-    imp("Guides", "匯入_Guides.csv", [str(SRC / "圖片" / g["file"]) for g in json.load(open(SRC / "描述圖.json"))])
-    # ---- 加一個連結（其他用表格）
+    pg.click("[data-form=addfiles] [data-act=submit]"); pg.wait_for_selector(".modal", state="detached", timeout=30000)
+    # ---- 其餘的圖直接放進去
+    for fd, xs in (("Laser", None), ("Inkjet", None), ("Network", None), ("Guides", json.load(open(SRC / "描述圖.json")))):
+        folder(pg, fd); print("   沒放進去的", 加資料.put(pg, xs or [i for i in ITEMS if i["folder"] == fd and i["file"] != it["file"]]))
+    # ---- 加一個連結
     folder(pg, "Links")
     pg.click("button:has-text('Add link')"); pg.fill("[data-form=addlink] [name=url]", "https://intranet.example/drivers/windows")
     pg.fill("[data-form=addlink] textarea[name=cap]", "Driver download page for Windows computers"); pg.wait_for_timeout(300)
     shot(pg, "09_addlink", ["[data-form=addlink] [name=url]", "[data-form=addlink] textarea[name=cap]", "[data-form=addlink] [data-act=submit]"])
     pg.click("[data-form=addlink] [data-act=submit]"); pg.wait_for_selector(".modal", state="detached", timeout=30000)
-    imp("Links", "匯入_全部連結.csv", [])
+    加資料.put(pg, links=[x for x in json.load(open(SRC / "連結.json")) if x["url"] != "https://intranet.example/drivers/windows"])
     pg.wait_for_function("""async()=>{ const d=(await (await fetch('/api/docs')).json()).docs; return d.every(x=>x.status==='ready'); }""", timeout=120000, polling=1000)
     # ---- 改資料、搬移
     folder(pg, "Inkjet"); pg.wait_for_timeout(400)

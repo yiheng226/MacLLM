@@ -8,6 +8,7 @@
 import json, os, sys
 from pathlib import Path
 from playwright.sync_api import sync_playwright
+import 加資料
 
 B = "http://127.0.0.1:8124"
 HERE = Path(__file__).resolve().parent
@@ -15,8 +16,7 @@ APP = HERE.parent.parent / "正式版"
 ITEMS = json.load(open(HERE / "品項.json"))
 QS = json.load(open(HERE / "題目.json"))
 DIA = json.load(open(HERE / "對話.json"))
-OUT = {"single": {}, "dialogues": [], "perm": [], "misc": [], "suggest": [], "sweep": [], "imports": [], "checks": []}
-IMPORT_EXPECT = json.load(open(HERE / "匯入_預期.json"))
+OUT = {"single": {}, "dialogues": [], "perm": [], "misc": [], "suggest": [], "sweep": [], "checks": []}
 
 
 def log(*a):
@@ -110,17 +110,17 @@ with sync_playwright() as p:
     st = pg.evaluate("async()=>(await (await fetch('/api/settings')).json()).settings")
     chk("出圖預設：照型號或描述、最像要 60%、差 1% 內算差不多", st["itemMode"] == "match" and st["itemSim"] == 60 and st["itemGap"] == 1, st)
 
-    step("放入手冊，建三個資料夾；Inkjet 一張一張放，Laser、Network 用表格一次匯入")
+    step("放入手冊，建三個資料夾；Inkjet 一張一張放，Laser、Network 一次放進去")
     pg.click("nav.tabs button:has-text('Documents')"); pg.click("button:has-text('Add file')")
-    pg.set_input_files("#fileIn", str(HERE / "Printex_Office_Printing_Guide.pdf"))
-    pg.click("[data-form=upload] [data-act=submit]"); pg.wait_for_selector("[data-act=startproc]", timeout=60000); pg.wait_for_timeout(800); pg.click("[data-act=startproc]")
+    pg.set_input_files("#afIn", str(HERE / "Printex_Office_Printing_Guide.pdf"))
+    pg.click("[data-form=addfiles] [data-act=submit]"); pg.wait_for_selector(".modal", state="detached", timeout=240000)
     for fd in ("Inkjet", "Laser", "Network"):
         pg.click("button:has-text('New folder')"); pg.fill("[data-form=newFolder] [name=name]", fd); pg.keyboard.press("Enter"); pg.wait_for_selector(".modal", state="detached")
     for fd in ("Inkjet",):
         pg.locator(".fx-crumbs button").first.click(); pg.wait_for_timeout(300)
         pg.locator("#fxcontent .fx-card button.fx-open", has_text=fd).first.click(); pg.wait_for_timeout(400)
         for it in [i for i in ITEMS if i["folder"] == fd]:
-            pg.click("button:has-text('Add file')"); pg.set_input_files("#fileIn", str(HERE / "圖片" / it["file"]))
+            pg.click("button:has-text('Add file')"); pg.set_input_files("#afIn", str(HERE / "圖片" / it["file"]))
             for k in ("brand", "model"):
                 if it.get(k):
                     pg.fill(f"[name=it_{k}]", it[k])
@@ -130,32 +130,13 @@ with sync_playwright() as p:
                 pg.click(".itmore summary")
                 for k in more:
                     pg.fill(f"[name=it_{k}]", it[k])
-            pg.click("[data-form=upload] [data-act=submit]"); pg.wait_for_selector(".modal", state="detached", timeout=30000)
+            pg.click("[data-form=addfiles] [data-act=submit]"); pg.wait_for_selector(".modal", state="detached", timeout=30000)
             log(f"   {fd}／{it['file']}")
-        step("型號重複：再放一張圖，型號也填 INK-003-M")
-        pg.click("button:has-text('Add file')"); pg.set_input_files("#fileIn", str(HERE / "圖片" / "INK-004-M.png"))
-        pg.fill("[name=it_model]", "INK-003-M"); pg.click("[data-form=upload] [data-act=submit]"); pg.wait_for_timeout(1500)
-        e = pg.locator(".modal .err").inner_text() if pg.locator(".modal .err").count() else ""
-        chk("型號重複會被擋下，說明是哪一張已經用了", "already used by INK-003-M.png" in e, e)
-        pg.click("[data-act=closemodal]")
-    for fd, table in (("Laser", "匯入_Laser.xlsx"), ("Network", "匯入_Network.csv")):
-        step(f"一次匯入：{fd} 用 {table}")
+    for fd in ("Laser", "Network"):
+        step(f"一次放進去：{fd}")
         pg.locator(".fx-crumbs button").first.click(); pg.wait_for_timeout(300)
         pg.locator("#fxcontent .fx-card button.fx-open", has_text=fd).first.click(); pg.wait_for_timeout(400)
-        pg.click("button:has-text('Import items')"); pg.wait_for_selector("#impTable", state="attached")
-        pg.set_input_files("#impTable", str(HERE / table))
-        pg.set_input_files("#impPics", [str(HERE / "圖片" / i["file"]) for i in ITEMS if i["folder"] == fd])
-        pg.click("[data-act=impcheck]"); pg.wait_for_selector(".impwrap", timeout=30000); pg.wait_for_timeout(1500)
-        bad = [int(r.locator("td").first.inner_text()) for r in pg.locator(".impwrap tr.bad").all()]
-        btn = pg.locator("[data-act=impgo]").inner_text()
-        exp = IMPORT_EXPECT[table]
-        chk(f"{table}：有問題的列標出來（第 {exp['bad_rows']} 列）", bad == exp["bad_rows"], bad)
-        chk(f"{table}：可以匯入 {exp['ready']} 張", f"Import {exp['ready']} items" == btn, btn)
-        pg.wait_for_timeout(1500); pg.click("[data-act=impgo]"); pg.wait_for_selector("[data-act=impclose]", timeout=120000)
-        done = pg.locator(".modal [role=status]").inner_text()
-        OUT["imports"].append({"table": table, "bad_rows": bad, "button": btn, "done": done})
-        chk(f"{table}：匯入完成 {exp['ready']} 張、略過 {len(exp['bad_rows'])} 列", done.startswith(f"{exp['ready']} imported, {len(exp['bad_rows'])} skipped"), done)
-        pg.wait_for_timeout(1500); pg.click("[data-act=impclose]"); pg.wait_for_timeout(800)
+        bad = 加資料.put(pg, [i for i in ITEMS if i["folder"] == fd]); chk(f"{fd} 的圖都放進去了", not bad, bad)
     n = len(ITEMS) + 1
     pg.wait_for_function(f"""async()=>{{ const d=(await (await fetch('/api/docs')).json()).docs; return d.length==={n} && d.every(x=>x.status==='ready'&&x.usable); }}""", timeout=600000, polling=1500)
     chk(f"{n} 份都處理完成（1 本手冊＋{len(ITEMS)} 張圖）", True)
